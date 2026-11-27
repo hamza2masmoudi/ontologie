@@ -38,9 +38,18 @@ class Settings(BaseSettings):
     port: int = Field(default=8000, alias="PORT")
 
     # Paths
-    data_raw_path: Path = Field(default=Path("/app/data/raw"), alias="DATA_RAW_PATH")
-    ontology_path: Path = Field(default=Path("/app/ontology"), alias="ONTOLOGY_PATH")
-    web_path: Path = Field(default=Path("/app/web"), alias="WEB_PATH")
+    data_raw_path: Path = Field(
+        default_factory=lambda: Path("/app/data/raw") if Path("/app/data/raw").exists() else Path(__file__).resolve().parents[2] / "data" / "raw",
+        alias="DATA_RAW_PATH",
+    )
+    ontology_path: Path = Field(
+        default_factory=lambda: Path("/app/ontology") if Path("/app/ontology").exists() else Path(__file__).resolve().parents[2] / "ontology",
+        alias="ONTOLOGY_PATH",
+    )
+    web_path: Path = Field(
+        default_factory=lambda: Path("/app/web") if Path("/app/web").exists() else Path(__file__).resolve().parents[2] / "web",
+        alias="WEB_PATH",
+    )
 
     # Logging
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")

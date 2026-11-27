@@ -47,9 +47,22 @@ def fetch(
         console.print("[red]Erreur:[/red] Spécifier --all ou un source_id")
         raise typer.Exit(1)
 
-    # TODO: Implémenter fetchers par source
-    console.print("[yellow]NOT IMPLEMENTED YET[/yellow] — Fetchers à implémenter dans src/cartographe/ingest/fetchers.py")
-    console.print("Sources Tier 1: ai-act, nist-ai-rmf, nist-ai-600-1, nist-ai-100-2, mitre-atlas, owasp-llm-2025, owasp-llm-2026, owasp-agentic-2026")
+    from cartographe.ingest.fetchers import fetch_all_sources, vendor_cytoscape
+
+    results = fetch_all_sources(tier=tier, source_id=None if all_sources else source)
+    table = Table(title="Résultat Fetch")
+    table.add_column("Source")
+    table.add_column("Statut")
+    table.add_column("Fichiers")
+    table.add_column("Détail")
+    for r in results:
+        table.add_row(r.source_id, r.status, str(len(r.files)), r.reason[:80])
+    console.print(table)
+    try:
+        cyto = vendor_cytoscape()
+        console.print(f"[green]Cytoscape vendoré:[/green] {cyto}")
+    except Exception as exc:
+        console.print(f"[yellow]Cytoscape non vendoré:[/yellow] {exc}")
 
 
 @app.command()
