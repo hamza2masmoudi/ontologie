@@ -1,0 +1,723 @@
+# ontology/schema/kinds.yaml
+# Kinds par famille — source: terminologie.md §4, §6
+# Chaque kind hérite des propriétés communes + propriétés spécifiques listées
+
+families:
+  Element:
+    kinds:
+      Provision:
+        description: "Texte source adressable (article, clause, paragraphe, point, annexe, considérant)"
+        properties:
+          - name: number
+            type: string
+            required: true
+            description: "Numéro complet (ex: 'Art. 26(1)', 'Annexe III', 'Cons. 42')"
+          - name: title
+            type: string
+            required: false
+          - name: text
+            type: string
+            required: true
+            description: "Texte source ≤ 1200 caractères pour l'affichage"
+          - name: lifecycle_phase
+            type: string
+            required: false
+            enum: ["conception_depart", "conception_developpement", "verification_validation", "deploiement_technique", "exploitation_surveillance", "validation_continue", "retrait"]
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      Norm:
+        description: "Énoncé déontique : sujet, objet, condition, exception, force"
+        properties:
+          - name: force
+            type: string
+            required: true
+            enum: ["Obligation légale", "Exigence certifiable", "Exigence interne", "Recommandation", "Information"]
+          - name: authority
+            type: string
+            required: true
+            description: "Autorité émettrice (ex: 'UE', 'NIST', 'ISO', 'ANSSI', 'Interne')"
+          - name: subject
+            type: string
+            required: false
+            description: "Sujet de l'obligation (rôle ou concept)"
+          - name: object
+            type: string
+            required: false
+            description: "Objet de l'obligation"
+          - name: condition
+            type: string
+            required: false
+          - name: exception
+            type: string
+            required: false
+          - name: text
+            type: string
+            required: true
+            description: "Texte source ≤ 1200 caractères"
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      Method:
+        description: "Méthode ou cadre méthodologique (ex: EBIOS RM, AI RMF)"
+        properties:
+          - name: text
+            type: string
+            required: true
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      Guidance:
+        description: "Guide, recommandation, bonne pratique sans force normative"
+        properties:
+          - name: text
+            type: string
+            required: true
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      InternalRequirement:
+        description: "Exigence de l'organisation issue d'une analyse de risques"
+        properties:
+          - name: text
+            type: string
+            required: true
+          - name: source_ref
+            type: string
+            required: false
+            description: "Référence interne (ex: 'IA-CYB-005')"
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      AmendingAct:
+        description: "Acte modificatif (ex: Règlement Omnibus 2026/1744)"
+        properties:
+          - name: text
+            type: string
+            required: true
+          - name: valid_from
+            type: string
+            required: true
+            format: date
+          - name: valid_to
+            type: string
+            required: false
+            format: date
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+
+  Acteur:
+    kinds:
+      Entity:
+        description: "Personne physique ou morale (instance)"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: legal_form
+            type: string
+            required: false
+          - name: identifier
+            type: string
+            required: false
+            description: "SIREN, VAT, LEI, etc."
+          - name: type
+            type: string
+            required: false
+            enum: ["human", "non_human_identity"]
+            description: "Pour identité d'agent logiciel (OP2)"
+      Role:
+        description: "Type de rôle relatif à un système (pas une entité)"
+        properties:
+          - name: label
+            type: string
+            required: true
+            enum: ["Fournisseur", "Déployeur", "Opérateur", "Source de risque", "Mandataire", "Importateur", "Distributeur", "Fabricant de produit"]
+          - name: description
+            type: string
+            required: true
+          - name: source_authority
+            type: string
+            required: true
+            enum: ["AI Act", "ISO", "EBIOS", "ATLAS", "Interne"]
+          - name: lifecycle_phase
+            type: string
+            required: false
+
+  SystemeIA:
+    kinds:
+      AISystem:
+        description: "Système à base de machine produisant des sorties influençant un environnement, autonomie variable — unité de qualification juridique"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: intended_use
+            type: string
+            required: false
+          - name: autonomy_level
+            type: string
+            required: false
+            enum: ["faible", "moyenne", "élevée", "variable"]
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      Model:
+        description: "Composant qui calcule les inférences ; prédictif, génératif, de fondation"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: type
+            type: string
+            required: true
+            enum: ["predictif", "generatif", "fondation", "autre"]
+          - name: modality
+            type: string
+            required: false
+            enum: ["text", "image", "audio", "video", "multimodal", "tabular", "autre"]
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      Application:
+        description: "Assemblage logiciel : modèle, données, outils, interface"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: type
+            type: string
+            required: true
+            enum: ["chatbot", "assistant", "llm_app", "rag", "agentic", "autre"]
+          - name: description
+            type: string
+            required: false
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      Agent:
+        description: "Application qui planifie et appelle des outils ; autonomie en attribut"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: planning_capability
+            type: boolean
+            required: false
+          - name: tool_use
+            type: boolean
+            required: false
+          - name: memory
+            type: boolean
+            required: false
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      Component:
+        description: "Donnée, index vectoriel, outil, serveur MCP, entrée non fiable, pipeline MLOps, registre, infrastructure d'inférence, interface utilisateur"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: role_in_lifecycle
+            type: string
+            required: true
+            enum: ["entrainement", "fine_tuning", "evaluation", "corpus_recuperation", "entree_inference", "sortie", "index_vectoriel", "outil", "serveur_mcp", "entree_non_fiable", "memoire_persistante", "pipeline_mlops", "registre_modeles", "infrastructure_inference", "interface_utilisateur", "autre"]
+          - name: sensitivity_schema
+            type: string
+            required: false
+            description: "Référence schéma sensibilité (C1-C4, RGPD, interne)"
+          - name: sensitivity_level
+            type: string
+            required: false
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      UseCase:
+        description: "Utilisation voulue par le fournisseur, contexte inclus (usage prévu AI Act 3(12))"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: context
+            type: string
+            required: false
+          - name: sector
+            type: string
+            required: false
+          - name: lifecycle_phase
+            type: string
+            required: false
+      RiskClass:
+        description: "Statut attribué par règle (classe haut risque, modèle à usage général, modèle à risque systémique, système soumis transparence art. 50, tous systèmes)"
+        properties:
+          - name: label
+            type: string
+            required: true
+            enum: ["classe_haut_risque", "modele_usage_general", "modele_risque_systemique", "systeme_transparence_art50", "tous_systemes_ia"]
+          - name: article
+            type: string
+            required: true
+            description: "Article qualificateur (ex: 'Art. 6(2)', 'Art. 51', 'Art. 50')"
+          - name: condition
+            type: string
+            required: false
+            description: "Condition d'application (pour defeasible)"
+          - name: defeasible
+            type: boolean
+            required: false
+            default: false
+          - name: lifecycle_phase
+            type: string
+            required: false
+
+  VoletAttaque:
+    kinds:
+      Tactic:
+        description: "Objectif de l'adversaire (pourquoi) — nœud dédié optionnel (OP1)"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: source
+            type: string
+            required: true
+            enum: ["ATLAS", "EBIOS", "NIST_100-2"]
+          - name: lifecycle_phase
+            type: string
+            required: false
+      Technique:
+        description: "Manière d'atteindre une tactique ; sous-techniques par PART_OF"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: platform
+            type: array
+            items: string
+            required: false
+            enum: ["predictive_ai", "generative_ai", "agentic_ai", "enterprise"]
+          - name: lifecycle_phase
+            type: string
+            required: true
+            enum: ["conception_depart", "conception_developpement", "verification_validation", "deploiement_technique", "exploitation_surveillance", "validation_continue", "retrait"]
+          - name: is_subtechnique
+            type: boolean
+            required: false
+            default: false
+      Vulnerability:
+        description: "Faiblesse rendant un dommage possible"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: cwe_id
+            type: string
+            required: false
+          - name: lifecycle_phase
+            type: string
+            required: false
+      Harm:
+        description: "Conséquence négative sur personne, organisation, valeur métier"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: severity
+            type: string
+            required: false
+            enum: ["faible", "moyenne", "elevee", "critique"]
+          - name: lifecycle_phase
+            type: string
+            required: false
+      RiskScenario:
+        description: "Source de risque, chemin d'attaque, événement redouté, avec gravité et vraisemblance (calqué EBIOS)"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: gravity
+            type: string
+            required: false
+            enum: ["negligeable", "mineure", "significative", "majeure", "catastrophique"]
+          - name: likelihood
+            type: string
+            required: false
+            enum: ["tres_faible", "faible", "moyenne", "elevee", "tres_elevee"]
+          - name: risk_level
+            type: string
+            required: false
+            description: "Niveau calculé (attribut, pas nœud)"
+          - name: lifecycle_phase
+            type: string
+            required: false
+      ProhibitedUse:
+        description: "Usage prohibé par la loi (AI Act art. 5)"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: article
+            type: string
+            required: true
+            default: "Art. 5"
+          - name: lifecycle_phase
+            type: string
+            required: false
+      Incident:
+        description: "Occurrence observée ; 'grave' en attribut (AI Act 3(49), études de cas ATLAS)"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: gravity
+            type: string
+            required: false
+            enum: ["non_grave", "grave"]
+          - name: date
+            type: string
+            required: false
+            format: date
+          - name: source_case_study
+            type: string
+            required: false
+          - name: lifecycle_phase
+            type: string
+            required: false
+
+  VoletDefense:
+    kinds:
+      ControlObjective:
+        description: "Résultat à atteindre, indépendant de la technologie (sous-catégories NIST, résultats CSF, objectifs ISO)"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: framework
+            type: string
+            required: false
+            enum: ["NIST_AI_RMF", "NIST_CSF", "ISO_42001", "EBIOS", "Interne"]
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      ControlImplementation:
+        description: "Dispositif précis réduisant un risque (mitigations ATLAS, stratégies OWASP, mesures EBIOS, D3FEND, sauvegardes 800-53)"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: type
+            type: string
+            required: false
+            enum: ["technique", "organisationnelle", "physique", "contractuelle"]
+          - name: framework
+            type: string
+            required: false
+            enum: ["ATLAS", "OWASP", "EBIOS", "D3FEND", "NIST_800-53", "Interne"]
+          - name: lifecycle_phase
+            type: string
+            required: false
+          - name: platforms
+            type: array
+            items: string
+            required: false
+      EvidenceType:
+        description: "Artefact démontrant qu'une mesure opère"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: format
+            type: string
+            required: false
+            enum: ["document", "log", "test_report", "certificat", "attestation", "autre"]
+          - name: lifecycle_phase
+            type: string
+            required: false
+
+  Pilotage:
+    kinds:
+      Sanction:
+        description: "Conséquence administrative attachée à la violation d'une norme (AI Act art. 99)"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: max_amount_eur
+            type: integer
+            required: false
+          - name: max_turnover_percent
+            type: number
+            required: false
+          - name: target
+            type: string
+            required: true
+            enum: ["personne_physique", "personne_morale", "pme", "autre"]
+          - name: article
+            type: string
+            required: true
+          - name: lifecycle_phase
+            type: string
+            required: false
+      Milestone:
+        description: "Événement juridique daté (mise sur le marché, mise en service, début d'application)"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: date
+            type: string
+            required: true
+            format: date
+          - name: description
+            type: string
+            required: false
+          - name: regulation
+            type: string
+            required: true
+            enum: ["AI_Act", "Omnibus", "Autre"]
+          - name: valid_from
+            type: string
+            required: false
+            format: date
+          - name: valid_to
+            type: string
+            required: false
+            format: date
+          - name: lifecycle_phase
+            type: string
+            required: false
+      Exception:
+        description: "Dérogation conditionnelle à une norme (Excel onglet 3, AI Act 6(3))"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: condition
+            type: string
+            required: true
+          - name: defeasible
+            type: boolean
+            required: false
+            default: true
+          - name: lifecycle_phase
+            type: string
+            required: false
+      KRI:
+        description: "Indicateur de risque clé"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: metric
+            type: string
+            required: false
+          - name: threshold
+            type: string
+            required: false
+          - name: lifecycle_phase
+            type: string
+            required: false
+      RiskAcceptance:
+        description: "Acceptation de risque résiduel"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: residual_risk_level
+            type: string
+            required: false
+          - name: approver
+            type: string
+            required: false
+          - name: date
+            type: string
+            required: false
+            format: date
+          - name: lifecycle_phase
+            type: string
+            required: false
+      Finding:
+        description: "Constat d'audit ou de revue"
+        properties:
+          - name: name
+            type: string
+            required: true
+          - name: description
+            type: string
+            required: false
+          - name: severity
+            type: string
+            required: false
+            enum: ["mineur", "majeur", "critique"]
+          - name: status
+            type: string
+            required: false
+            enum: ["ouvert", "en_cours", "resolu", "accepte"]
+          - name: lifecycle_phase
+            type: string
+            required: false
+
+# Propriétés communes à TOUS les nœuds (provenance R3)
+common_properties:
+  - name: id
+    type: string
+    required: true
+    description: "Identifiant unique: {source_id}:{version}:{id_local} ou concept:{famille}:{slug}"
+  - name: label_fr
+    type: string
+    required: true
+  - name: label_en
+    type: string
+    required: false
+  - name: aliases
+    type: array
+    items: string
+    required: false
+  - name: definition
+    type: string
+    required: false
+  - name: source_id
+    type: string
+    required: true
+  - name: source_version
+    type: string
+    required: true
+  - name: source_ref
+    type: string
+    required: true
+    description: "Localisateur précis: 'Art. 26(1)', 'GOVERN 1.1', 'LLM06:2025', etc."
+  - name: source_url
+    type: string
+    required: true
+  - name: retrieved_at
+    type: string
+    required: true
+    format: date-time
+  - name: asserted_by
+    type: string
+    required: true
+    enum: ["source", "rule", "llm", "human", "spec"]
+  - name: confidence
+    type: number
+    required: true
+    minimum: 0
+    maximum: 1
+  - name: review_status
+    type: string
+    required: true
+    enum: ["validated", "unreviewed", "needs_human_review"]
+  - name: valid_from
+    type: string
+    required: false
+    format: date
+  - name: valid_to
+    type: string
+    required: false
+    format: date
+  - name: evidence
+    type: array
+    required: false
+    items:
+      type: object
+      properties:
+        source_id: {type: string}
+        version: {type: string}
+        locator: {type: string}
+        quote: {type: string, maxLength: 25}
+      required: ["source_id", "version", "locator", "quote"]
+    description: "Preuves R4 — quote ≤ 25 mots retrouvée littéralement dans le fichier brut"

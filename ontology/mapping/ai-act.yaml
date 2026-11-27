@@ -1,0 +1,345 @@
+# ontology/mapping/ai-act.yaml
+# Table de mapping AI Act → kinds v4 — source: terminologie.md §4, mission §4
+# Décrit : type d'entrée source → (famille, kind) et types de relations source → arêtes
+
+source_id: "ai-act"
+version: "2024-1689+2026-1744"
+mapping_date: "2026-11-27"
+mapped_by: "spec"
+
+# Types d'entrée source (structure EUR-Lex XML)
+source_entry_types:
+  - xpath: "//article"
+    target:
+      family: "Element"
+      kind: "Provision"
+    id_pattern: "ai-act:{version}:art-{number}"
+    properties:
+      number: "@number"
+      title: "title"
+      text: "text()"
+    provenance:
+      source_ref: "Art. {number}"
+      locator: "Art. {number}"
+
+  - xpath: "//article//paragraph"
+    target:
+      family: "Element"
+      kind: "Provision"
+    id_pattern: "ai-act:{version}:art-{article_num}-para-{para_num}"
+    properties:
+      number: "concat('Art. ', @article_num, '(', @para_num, ')')"
+      text: "text()"
+    provenance:
+      source_ref: "Art. {article_num}({para_num})"
+      locator: "Art. {article_num}({para_num})"
+
+  - xpath: "//annex"
+    target:
+      family: "Element"
+      kind: "Provision"
+    id_pattern: "ai-act:{version}:annex-{letter}"
+    properties:
+      number: "concat('Annex ', @letter)"
+      title: "title"
+      text: "text()"
+    provenance:
+      source_ref: "Annex {letter}"
+      locator: "Annex {letter}"
+
+  - xpath: "//recital"
+    target:
+      family: "Element"
+      kind: "Provision"
+    id_pattern: "ai-act:{version}:recital-{number}"
+    properties:
+      number: "concat('Recital ', @number)"
+      text: "text()"
+    provenance:
+      source_ref: "Recital {number}"
+      locator: "Recital {number}"
+
+# Extraction Norm depuis Provision (paragraphe avec marqueur modal)
+norm_extraction:
+  modality_markers:
+    obligation: ["shall", "must", "doit", "obligation"]
+    prohibition: ["shall not", "must not", "shall be prohibited", "ne doit pas", "est interdit", "est prohibé"]
+    recommendation: ["should", "recommande", "encourage"]
+    permission: ["may", "peut", "est autorisé"]
+  force_mapping:
+    "shall": "Obligation légale"
+    "must": "Obligation légale"
+    "doit": "Obligation légale"
+    "shall not": "Obligation légale"
+    "must not": "Obligation légale"
+    "shall be prohibited": "Obligation légale"
+    "ne doit pas": "Obligation légale"
+    "est interdit": "Obligation légale"
+    "est prohibé": "Obligation légale"
+    "should": "Recommandation"
+    "recommande": "Recommandation"
+    "encourage": "Recommandation"
+    "may": "Information"
+    "peut": "Information"
+    "est autorisé": "Information"
+  norm_id_pattern: "ai-act:{version}:norm-{provision_id}-{seq}"
+  authority: "UE"
+
+# IMPOSES_ON : détection destinataire dans le texte
+imposes_on_detection:
+  role_keywords:
+    "provider": "Fournisseur"
+    "fournisseur": "Fournisseur"
+    "deployer": "Déployeur"
+    "déployeur": "Déployeur"
+    "operator": "Opérateur"
+    "opérateur": "Opérateur"
+    "authorised representative": "Mandataire"
+    "mandataire": "Mandataire"
+    "importer": "Importateur"
+    "importateur": "Importateur"
+    "distributor": "Distributeur"
+    "distributeur": "Distributeur"
+    "product manufacturer": "Fabricant de produit"
+    "fabricant de produit": "Fabricant de produit"
+  evidence_required: true
+  quote_max_words: 25
+
+# APPLIES_TO : classes visées
+applies_to_detection:
+  class_keywords:
+    "high-risk AI system": "RiskClass:HautRisque"
+    "système d'IA à haut risque": "RiskClass:HautRisque"
+    "general-purpose AI model": "RiskClass:ModeleUsageGeneral"
+    "modèle d'IA à usage général": "RiskClass:ModeleUsageGeneral"
+    "systemic risk": "RiskClass:ModeleRisqueSystemique"
+    "risque systémique": "RiskClass:ModeleRisqueSystemique"
+    "transparency": "RiskClass:TransparenceArt50"
+    "transparence": "RiskClass:TransparenceArt50"
+  evidence_required: true
+
+# Art. 5 : ProhibitedUse
+prohibited_use_extraction:
+  article: "Art. 5"
+  xpath: "//article[@number='5']//paragraph"
+  id_pattern: "ai-act:{version}:prohibited-{letter}"
+  kind: "VoletAttaque:ProhibitedUse"
+  practices:
+    - letter: "a"
+      name: "Manipulation subliminale"
+    - letter: "b"
+      name: "Exploitation vulnérabilités groupes"
+    - letter: "c"
+      name: "Notation sociale"
+    - letter: "d"
+      name: "Identification biométrique temps réel"
+    - letter: "e"
+      name: "Catégorisation biométrique"
+    - letter: "f"
+      name: "Inférence émotions lieu travail/éducation"
+    - letter: "g"
+      name: "Scoring social"
+    - letter: "h"
+      name: "Prédiction crimes"
+  evidence_required: true
+
+# Annexe III : UseCase + QUALIFIES_AS haut risque (Art. 6(2), defeasible)
+annex_iii_extraction:
+  xpath: "//annex[@letter='III']//point"
+  usecase_id_pattern: "ai-act:{version}:usecase-annex3-{number}"
+  qualifies_as:
+    target: "RiskClass:HautRisque"
+    article: "Art. 6(2)"
+    defeasible: true
+    condition: "Extrait du texte Art. 6(3) — si usage ne présente pas risque significatif"
+  evidence_required: true
+
+# Art. 6(3) : Exception
+article_6_3_exception:
+  xpath: "//article[@number='6']//paragraph[@number='3']"
+  exception_id: "ai-act:{version}:exception-art6-3"
+  kind: "Pilotage:Exception"
+  condition: "Texte Art. 6(3) — usage prévu ne présente pas risque significatif pour santé/sécurité/droits fondamentaux"
+  defeasible: true
+  evidence_required: true
+
+# Art. 50 : UseCase transparence
+article_50_extraction:
+  xpath: "//article[@number='50']//paragraph"
+  usecase_id_pattern: "ai-act:{version}:usecase-art50-{para}"
+  qualifies_as:
+    target: "RiskClass:TransparenceArt50"
+    article: "Art. 50"
+    defeasible: false
+  situations:
+    - "système interagissant avec personnes physiques"
+    - "contenu synthétique généré"
+    - "reconnaissance émotions"
+    - "catégorisation biométrique"
+  evidence_required: true
+
+# Art. 99 + 101 : Sanctions (parsing paliers + renvois articles)
+sanction_extraction:
+  article: "Art. 99"
+  xpath: "//article[@number='99']//paragraph"
+  sanction_id_pattern: "ai-act:{version}:sanction-art99-{para}"
+  kind: "Pilotage:Sanction"
+  tiers:
+    - paragraph: "4"
+      max_amount_eur: 35000000
+      max_turnover_percent: 7.0
+      target: "personne_morale"
+      article_refs: ["Art. 5"]
+    - paragraph: "5"
+      max_amount_eur: 15000000
+      max_turnover_percent: 3.0
+      target: "personne_morale"
+      article_refs: ["Art. 8", "Art. 9", "Art. 10", "Art. 11", "Art. 12", "Art. 13", "Art. 14", "Art. 15", "Art. 25", "Art. 43", "Art. 47", "Art. 48"]
+    - paragraph: "6"
+      max_amount_eur: 7500000
+      max_turnover_percent: 1.0
+      target: "personne_morale"
+      article_refs: ["Art. 16", "Art. 22", "Art. 23", "Art. 24", "Art. 26", "Art. 27", "Art. 28", "Art. 29", "Art. 30", "Art. 31", "Art. 32", "Art. 33", "Art. 34", "Art. 35", "Art. 36", "Art. 37", "Art. 38", "Art. 39", "Art. 40", "Art. 41", "Art. 42", "Art. 44", "Art. 45", "Art. 46", "Art. 49", "Art. 50", "Art. 52", "Art. 53", "Art. 54", "Art. 55", "Art. 56", "Art. 57", "Art. 58", "Art. 59", "Art. 60", "Art. 61", "Art. 62", "Art. 63", "Art. 64", "Art. 65", "Art. 66", "Art. 67", "Art. 68", "Art. 69", "Art. 70", "Art. 71", "Art. 72", "Art. 73", "Art. 74", "Art. 75", "Art. 76", "Art. 77", "Art. 78", "Art. 79", "Art. 80", "Art. 81", "Art. 82", "Art. 83", "Art. 84", "Art. 85", "Art. 86", "Art. 87", "Art. 88", "Art. 89", "Art. 90", "Art. 91", "Art. 92", "Art. 93", "Art. 94", "Art. 95", "Art. 96", "Art. 97", "Art. 98"]
+    - paragraph: "7"
+      max_amount_eur: 7500000
+      max_turnover_percent: 1.0
+      target: "personne_morale"
+      article_refs: ["fausses déclarations"]
+    - paragraph: "8"
+      rule: "PME — minimum entre montant et % CA"
+  evidence_required: true
+  parsed_from_text: true
+
+# Art. 113 + dispositions application : Milestones
+milestone_extraction:
+  article: "Art. 113"
+  xpath: "//article[@number='113']//paragraph"
+  milestones:
+    - id: "ai-act:{version}:milestone-entry-into-force"
+      name: "Entrée en vigueur"
+      date: "2024-08-01"
+      regulation: "AI_Act"
+      milestone_type: "debut_application"
+    - id: "ai-act:{version}:milestone-prohibitions"
+      name: "Interdictions Art. 5 applicables"
+      date: "2025-02-02"
+      regulation: "AI_Act"
+      milestone_type: "debut_application"
+      applies_to: ["ProhibitedUse"]
+    - id: "ai-act:{version}:milestone-gpai"
+      name: "Dispositions GPAI applicables"
+      date: "2025-08-02"
+      regulation: "AI_Act"
+      milestone_type: "debut_application"
+      applies_to: ["RiskClass:ModeleUsageGeneral"]
+    - id: "ai-act:{version}:milestone-highrisk-annex3"
+      name: "Haut risque Annexe III applicable"
+      date: "2026-08-02"
+      regulation: "AI_Act"
+      milestone_type: "debut_application"
+      applies_to: ["RiskClass:HautRisque"]
+    - id: "ai-act:{version}:milestone-highrisk-annex1"
+      name: "Haut risque Annexe I applicable"
+      date: "2027-08-02"
+      regulation: "AI_Act"
+      milestone_type: "debut_application"
+      applies_to: ["RiskClass:HautRisque"]
+
+# Omnibus 2026/1744 : AmendingAct + MODIFIES
+omnibus_mapping:
+  source_id: "ai-act"
+  version: "2026-1744"
+  amending_act_id: "ai-act:2026-1744:amending-act-omnibus"
+  kind: "Element:AmendingAct"
+  valid_from: "2026-07-27"
+  modifies:
+    - target: "Milestone:ApplicationHautRisqueAnnexeIII"
+      modification_type: "amend"
+      valid_from: "2027-12-02"
+      valid_to: "2026-08-02"
+    - target: "Milestone:ApplicationHautRisqueAnnexeI"
+      modification_type: "amend"
+      valid_from: "2028-08-02"
+      valid_to: "2027-08-02"
+    - target: "ProhibitedUse:nouvelles"
+      modification_type: "add"
+      valid_from: "2026-12-02"
+  evidence_required: true
+
+# Relations source → arêtes
+source_relations:
+  - source_type: "Provision paragraph with modality"
+    target_edge: "EXPRESSES"
+    domain: "Element:Provision"
+    range: "Element:Norm"
+    attributes:
+      modality_marker: "extracted"
+
+  - source_type: "Norm with role keyword"
+    target_edge: "IMPOSES_ON"
+    domain: "Element:Norm"
+    range: "Acteur:Role"
+    attributes:
+      detection_method: "explicit_text"
+      evidence: "required"
+
+  - source_type: "Norm with class keyword"
+    target_edge: "APPLIES_TO"
+    domain: "Element:Norm"
+    range: "SystemeIA:*"
+    attributes:
+      applicability_level: "direct"
+
+  - source_type: "Art. 5 practice"
+    target_edge: "PART_OF"
+    domain: "VoletAttaque:ProhibitedUse"
+    range: "Element:Provision"
+    attributes: {}
+
+  - source_type: "Annex III use case"
+    target_edge: "QUALIFIES_AS"
+    domain: "SystemeIA:UseCase"
+    range: "SystemeIA:RiskClass"
+    attributes:
+      article: "Art. 6(2)"
+      defeasible: true
+
+  - source_type: "Art. 6(3)"
+    target_edge: "EXCEPTION_TO"
+    domain: "Pilotage:Exception"
+    range: "Element:Norm"
+    attributes:
+      condition: "extracted"
+      defeasible: true
+
+  - source_type: "Art. 50 situation"
+    target_edge: "QUALIFIES_AS"
+    domain: "SystemeIA:UseCase"
+    range: "SystemeIA:RiskClass"
+    attributes:
+      article: "Art. 50"
+      defeasible: false
+
+  - source_type: "Art. 99 tier"
+    target_edge: "SANCTIONED_BY"
+    domain: "Element:Norm"
+    range: "Pilotage:Sanction"
+    attributes:
+      article_reference: "parsed"
+      parsed_from_text: true
+
+  - source_type: "Art. 113 milestone"
+    target_edge: "MILESTONE_FOR"
+    domain: "Pilotage:Milestone"
+    range: "Element:Norm|Element:Provision|SystemeIA:RiskClass"
+    attributes:
+      milestone_type: "assigned"
+
+  - source_type: "Omnibus modifies"
+    target_edge: "MODIFIES"
+    domain: "Element:AmendingAct"
+    range: "Element:Provision|Element:Norm|Pilotage:Milestone"
+    attributes:
+      modification_type: "amend|add"
+      valid_from: "required"
+      valid_to: "optional"

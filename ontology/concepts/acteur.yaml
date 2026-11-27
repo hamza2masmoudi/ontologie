@@ -1,0 +1,135 @@
+# ontology/concepts/acteur.yaml
+# Concepts canoniques famille Acteur — source: terminologie.md §4 (Glossaire canonique) + extensions
+# asserted_by: spec, source_id: terminologie-v0.1
+
+concepts:
+  - id: "concept:Acteur:Entity"
+    label_fr: "Entité"
+    label_en: "Entity"
+    aliases: ["organisation", "personne physique", "personne morale"]
+    definition: "Personne physique ou morale (instance). L'acteur = humain ou organisation uniquement (C2)."
+    authority: "AI Act ; ISO"
+    rationale: "Distinction Entity (instance) vs Role (type relatif à un système) ; agent logiciel ≠ acteur (P2, OP2)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:Acteur:Role"
+    label_fr: "Rôle"
+    label_en: "Role"
+    aliases: ["rôle", "fonction"]
+    definition: "Type de rôle relatif à un système (pas une entité). Libellés canoniques AI Act en français."
+    authority: "AI Act"
+    rationale: "Rôles ISO = intersects, jamais equal (C2)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  # Rôles canoniques AI Act (libellés français)
+  - id: "concept:Acteur:Fournisseur"
+    label_fr: "Fournisseur"
+    label_en: "Provider"
+    aliases: ["provider", "fabricant"]
+    definition: "Développe ou fait développer, met sur le marché ou en service sous son nom (AI Act 3(3))."
+    authority: "AI Act 3(3)"
+    rationale: "Rôle canonique AI Act ; ISO 'provider' = intersects (C2)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:Acteur:Deployeur"
+    label_fr: "Déployeur"
+    label_en: "Deployer"
+    aliases: ["deployer", "utilisateur professionnel"]
+    definition: "Utilise un système sous son autorité, hors usage personnel non professionnel (AI Act 3(4))."
+    authority: "AI Act 3(4)"
+    rationale: "'Déploiement' reste technique, ne désigne pas l'acte juridique (C8, R13)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:Acteur:Operateur"
+    label_fr: "Opérateur"
+    label_en: "Operator"
+    aliases: ["operator", "parapluie"]
+    definition: "Parapluie : Fournisseur, fabricant de produit, déployeur, mandataire, importateur, distributeur (AI Act 3(8))."
+    authority: "AI Act 3(8)"
+    rationale: "Distinct de l'opérateur technique (C2)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:Acteur:Mandataire"
+    label_fr: "Mandataire"
+    label_en: "Authorised Representative"
+    aliases: ["representant autorise", "mandataire UE"]
+    definition: "Personne établie dans l'UE mandatée par un fournisseur hors UE (AI Act)."
+    authority: "AI Act"
+    rationale: "Rôle canonique AI Act"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:Acteur:Importateur"
+    label_fr: "Importateur"
+    label_en: "Importer"
+    aliases: ["importeur"]
+    definition: "Personne établie dans l'UE qui met un système d'IA sur le marché UE (AI Act)."
+    authority: "AI Act"
+    rationale: "Rôle canonique AI Act"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:Acteur:Distributeur"
+    label_fr: "Distributeur"
+    label_en: "Distributor"
+    aliases: ["distributeur"]
+    definition: "Personne dans la chaîne d'approvisionnement qui met un système à disposition sur le marché UE (AI Act)."
+    authority: "AI Act"
+    rationale: "Rôle canonique AI Act"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:Acteur:FabricantDeProduit"
+    label_fr: "Fabricant de produit"
+    label_en: "Product Manufacturer"
+    aliases: ["fabricant produit", "product manufacturer"]
+    definition: "Fabricant d'un produit intégrant un système d'IA à haut risque (AI Act)."
+    authority: "AI Act"
+    rationale: "Rôle canonique AI Act (parapluie opérateur)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  # Rôle cyber
+  - id: "concept:Acteur:SourceDeRisque"
+    label_fr: "Source de risque"
+    label_en: "Risk Source"
+    aliases: ["adversary", "threat actor", "source de menace"]
+    definition: "Acteur dont les actions peuvent causer un événement redouté, intentionnel ou non (EBIOS RM, ATLAS)."
+    authority: "EBIOS RM ; ATLAS"
+    rationale: "Rôle contextuel ; doit pouvoir être non malveillant (biais, dérive) (C2)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  # Identité non humaine pour agent logiciel (OP2)
+  - id: "concept:Acteur:IdentiteNonHumaine"
+    label_fr: "Identité non humaine"
+    label_en: "Non-human Identity"
+    aliases: ["agent identity", "software identity", "identity of AI agent"]
+    definition: "Identité d'un agent logiciel — Acteur › Entity de type 'identité non humaine' reliée à l'agent (recommandation OP2)."
+    authority: "Excel interne (IA-CYB-005)"
+    rationale: "Point ouvert OP2 — recommandation : Acteur › Entity type identité non humaine"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true

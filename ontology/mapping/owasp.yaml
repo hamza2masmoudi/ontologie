@@ -1,0 +1,150 @@
+# ontology/mapping/owasp.yaml
+# Table de mapping OWASP LLM Top 10 (2025, 2026) + Agentic 2026 → kinds v4
+# source: mission §4.6, terminologie.md C4, ontology/curated/owasp_kinds.yaml
+
+source_id: "owasp"
+version: "multi-edition"
+mapping_date: "2026-11-27"
+mapped_by: "spec"
+
+# Chaque édition est un jeu de nœuds distinct (identité = source, version, id)
+# LLM06 désigne des concepts différents selon les années
+
+editions:
+  - edition_id: "owasp-llm-2025"
+    version: "2025"
+    source_url: "https://genai.owasp.org/resource/owasp-genai-llm-top-10-2025/"
+    base_path: "data/raw/owasp-llm/2025/"
+    entry_pattern: "LLM{num:02d}:2025"
+
+  - edition_id: "owasp-llm-2026"
+    version: "2026"
+    source_url: "https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/"
+    base_path: "data/raw/owasp-llm/2026/"
+    entry_pattern: "LLM{num:02d}:2026"
+
+  - edition_id: "owasp-agentic-2026"
+    version: "2026-agentic"
+    source_url: "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/"
+    base_path: "data/raw/owasp-agentic/2026/"
+    entry_pattern: "ASI{num:02d}:2026"
+
+# Typage des entrées (depuis ontology/curated/owasp_kinds.yaml)
+# Règle C4 : kind primaire + kinds secondaires selon question (pourquoi/comment/quelle faille/quel mal)
+
+# Parsing HTML/Markdown depuis pages OWASP
+source_entry_types:
+  - selector: ".risk-entry, .llm-risk, section[id^='llm']"
+    target:
+      family: "VoletAttaque"
+      kind: "from_owasp_kinds_yaml"
+    id_pattern: "{edition_id}:{risk_id}"
+    properties:
+      name: "title"
+      definition: "description"
+      edition: "edition_id"
+    provenance:
+      source_ref: "{risk_id}"
+      locator: "{risk_id}"
+
+  - selector: ".mitigation, .prevention-strategy, .prevention"
+    target:
+      family: "VoletDefense"
+      kind: "ControlImplementation"
+    id_pattern: "{edition_id}:mitigation-{risk_id}-{seq}"
+    properties:
+      name: "title"
+      description: "description"
+      framework: "OWASP"
+      type: "technique"
+    provenance:
+      source_ref: "{risk_id} mitigation"
+      locator: "{risk_id} mitigation"
+
+# Relations
+source_relations:
+  - source_type: "Risk Entry"
+    target_edge: "MITIGATES"
+    domain: "VoletDefense:ControlImplementation"
+    range: "VoletAttaque:*"
+    attributes:
+      mitigation_type: "preventive"
+      effectiveness: "unknown"
+    # La mesure MITIGATES le risque/technique/vulnérabilité/dommage de l'entrée
+
+  - source_type: "Risk Entry (native mappings)"
+    target_edge: "MAPS_TO"
+    domain: "VoletAttaque:*"
+    range: "*"
+    attributes:
+      relation: "from_source"
+      rationale: "from_source_mapping"
+      asserted_by: "source"
+      confidence: 0.9
+      review_status: "unreviewed"
+    # Correspondances ATLAS, ATT&CK, CWE, NIST fournies par OWASP
+
+  - source_type: "Cross-edition mapping"
+    target_edge: "EQUIVALENT_TO|RENAMED_TO|SUPERSEDES"
+    domain: "VoletAttaque:*"
+    range: "VoletAttaque:*"
+    attributes:
+      asserted_by: "rule"
+      confidence: 0.8
+      review_status: "needs_human_review"
+    # Depuis ontology/curated/owasp_kinds.yaml version_mappings
+
+# Native mappings OWASP (exemples fournis par la source)
+native_mappings:
+  - source: "owasp-llm-2025"
+    risk: "LLM01:2025"
+    mappings:
+      - target: "mitre-atlas:latest:technique-AML.T0001"
+        relation: "intersects"
+        rationale: "Prompt Injection ~ AML.T0001"
+      - target: "nist-ai-100-2:E2025:attack-type-prompt-injection"
+        relation: "equal"
+        rationale: "Same technique"
+
+  - source: "owasp-llm-2025"
+    risk: "LLM06:2025"
+    mappings:
+      - target: "mitre-atlas:latest:technique-AML.T0045"
+        relation: "intersects"
+        rationale: "Excessive Agency ~ AML.T0045"
+
+# Version mappings (depuis owasp_kinds.yaml)
+version_mappings_ref: "ontology/curated/owasp_kinds.yaml"
+
+# Édition Agentic
+agentic_entries:
+  - risk_id: "ASI01:2026"
+    primary_kind: "VoletAttaque:Technique"
+    secondary_kinds: ["VoletAttaque:Vulnerability"]
+  - risk_id: "ASI02:2026"
+    primary_kind: "VoletAttaque:Technique"
+    secondary_kinds: ["VoletAttaque:Vulnerability"]
+  - risk_id: "ASI03:2026"
+    primary_kind: "VoletAttaque:Technique"
+    secondary_kinds: ["VoletAttaque:Vulnerability"]
+  - risk_id: "ASI04:2026"
+    primary_kind: "VoletAttaque:Vulnerability"
+    secondary_kinds: ["VoletAttaque:Technique"]
+  - risk_id: "ASI05:2026"
+    primary_kind: "VoletAttaque:Harm"
+    secondary_kinds: ["VoletAttaque:Technique"]
+  - risk_id: "ASI06:2026"
+    primary_kind: "VoletAttaque:Technique"
+    secondary_kinds: ["VoletAttaque:Harm"]
+  - risk_id: "ASI07:2026"
+    primary_kind: "VoletAttaque:Technique"
+    secondary_kinds: ["VoletAttaque:Harm"]
+  - risk_id: "ASI08:2026"
+    primary_kind: "VoletAttaque:Technique"
+    secondary_kinds: ["VoletAttaque:Harm"]
+  - risk_id: "ASI09:2026"
+    primary_kind: "VoletAttaque:Vulnerability"
+    secondary_kinds: ["VoletAttaque:Technique"]
+  - risk_id: "ASI10:2026"
+    primary_kind: "VoletAttaque:Vulnerability"
+    secondary_kinds: ["VoletAttaque:Harm"]

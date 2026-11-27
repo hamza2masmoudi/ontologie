@@ -1,0 +1,197 @@
+# ontology/concepts/voletdefense.yaml
+# Concepts canoniques famille VoletDefense — source: terminologie.md §4 (Glossaire canonique)
+# asserted_by: spec, source_id: terminologie-v0.1
+
+concepts:
+  - id: "concept:VoletDefense:ControlObjective"
+    label_fr: "Objectif de contrôle"
+    label_en: "Control Objective"
+    aliases: ["objectif de contrôle", "outcome", "subcategory", "résultat attendu", "objectif sécurité"]
+    definition: "Résultat à atteindre, indépendant de la technologie. Reçoit les sous-catégories NIST, résultats CSF, objectifs ISO."
+    authority: "NIST ; ISO"
+    rationale: "C5 : niveau où les référentiels convergent ; distinct de Norm (énoncé) et Measure (implémentation)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:VoletDefense:ControlImplementation"
+    label_fr: "Mesure"
+    label_en: "Control Implementation"
+    aliases: ["mesure", "mitigation", "countermeasure", "safeguard", "mesure de sécurité", "contrôle technique"]
+    definition: "Dispositif précis réduisant un risque. Reçoit mitigations ATLAS, stratégies OWASP, mesures EBIOS, contre-mesures D3FEND, sauvegardes NIST 800-53."
+    authority: "ATLAS ; OWASP ; EBIOS ; NIST 800-53"
+    rationale: "C5 : 'contrôle' évité ; 'mesure' = implémentation précise ; granularité plus fine que ControlObjective"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:VoletDefense:EvidenceType"
+    label_fr: "Preuve"
+    label_en: "Evidence Type"
+    aliases: ["preuve", "evidence", "artefact de preuve", "moyen de preuve"]
+    definition: "Artefact démontrant qu'une mesure opère. Distingue conforme et démontré."
+    authority: "ISO 42001 ; audit"
+    rationale: "C5 : quatrième étage défense (preuve) ; distinct de la mesure elle-même"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  # Exemples d'Objectifs de contrôle (NIST AI RMF sous-catégories)
+  - id: "concept:VoletDefense:ControlObjective:GOVERN_1_1"
+    label_fr: "Gouvernance : politiques et procédures"
+    label_en: "Governance: Policies and Procedures"
+    aliases: ["GOVERN 1.1", "politiques IA", "gouvernance IA"]
+    definition: "L'organisation établit et communique des politiques et procédures pour la gestion des risques IA."
+    authority: "NIST AI RMF"
+    rationale: "Sous-catégorie NIST AI RMF → ControlObjective"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:ControlObjective:MAP_1_1"
+    label_fr: "Cartographie : contexte et risques"
+    label_en: "Map: Context and Risks"
+    aliases: ["MAP 1.1", "cartographie risques", "contexte système"]
+    definition: "Le contexte d'utilisation et les risques sont identifiés et documentés."
+    authority: "NIST AI RMF"
+    rationale: "Sous-catégorie NIST AI RMF → ControlObjective"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:ControlObjective:MEASURE_1_1"
+    label_fr: "Mesure : indicateurs de risque"
+    label_en: "Measure: Risk Indicators"
+    aliases: ["MEASURE 1.1", "indicateurs risque", "KRI", "métriques"]
+    definition: "Des indicateurs de risque sont définis, surveillés et rapportés."
+    authority: "NIST AI RMF"
+    rationale: "Sous-catégorie NIST AI RMF → ControlObjective"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:ControlObjective:MANAGE_1_1"
+    label_fr: "Gestion : priorisation et traitement"
+    label_en: "Manage: Prioritization and Treatment"
+    aliases: ["MANAGE 1.1", "traitement risques", "priorisation"]
+    definition: "Les risques sont priorisés et traités selon leur niveau."
+    authority: "NIST AI RMF"
+    rationale: "Sous-catégorie NIST AI RMF → ControlObjective"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  # Exemples de Mesures (ATLAS mitigations, OWASP stratégies, EBIOS)
+  - id: "concept:VoletDefense:ControlImplementation:InputValidation"
+    label_fr: "Validation des entrées"
+    label_en: "Input Validation"
+    aliases: ["validation entrée", "input sanitization", "prompt filtering"]
+    definition: "Validation et filtrage des entrées utilisateur avant transmission au modèle (mitigation Prompt Injection)."
+    authority: "OWASP ; ATLAS ; NIST 800-53"
+    rationale: "Mesure technique précise → ControlImplementation ; MITIGATES PromptInjection"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:ControlImplementation:LeastPrivilege"
+    label_fr: "Privilèges minimaux"
+    label_en: "Least Privilege"
+    aliases: ["moindre privilège", "least privilege", "permissions minimales"]
+    definition: "Restriction des permissions/outils accessibles aux agents/LLM au strict nécessaire (mitigation Excessive Agency)."
+    authority: "OWASP ; ATLAS ; NIST 800-53"
+    rationale: "Mesure organisationnelle/technique → ControlImplementation ; MITIGATES ExcessiveAgency"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:ControlImplementation:DataIntegrity"
+    label_fr: "Intégrité des données"
+    label_en: "Data Integrity"
+    aliases: ["intégrité données", "data provenance", "signature données"]
+    definition: "Vérification de l'intégrité et de la provenance des données d'entraînement/fine-tuning (mitigation Data Poisoning)."
+    authority: "NIST AI 100-2 ; ATLAS ; EBIOS"
+    rationale: "Mesure → ControlImplementation ; MITIGATES DataPoisoning"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:ControlImplementation:ModelMonitoring"
+    label_fr: "Surveillance du modèle"
+    label_en: "Model Monitoring"
+    aliases: ["monitoring modèle", "drift detection", "performance monitoring"]
+    definition: "Surveillance continue des performances, dérive, anomalies en production (post-market monitoring AI Act)."
+    authority: "AI Act Art. 17, 61 ; NIST AI RMF ; ISO 42001"
+    rationale: "Mesure → ControlImplementation ; MITIGATES Evasion, dérive"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:ControlImplementation:HumanOversight"
+    label_fr: "Supervision humaine"
+    label_en: "Human Oversight"
+    aliases: ["supervision humaine", "human in the loop", "HITL", "validation humaine"]
+    definition: "Mise en place d'une validation humaine pour les décisions à impact élevé (AI Act Art. 14)."
+    authority: "AI Act Art. 14 ; NIST AI RMF ; ISO 42001"
+    rationale: "Mesure organisationnelle → ControlImplementation ; MITIGATES décisions automatisées risquées"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:ControlImplementation:AdversarialTraining"
+    label_fr: "Entraînement adversarial"
+    label_en: "Adversarial Training"
+    aliases: ["entraînement adversarial", "adversarial robustness", "robustesse"]
+    definition: "Inclusion d'exemples adversariaux dans l'entraînement pour améliorer la robustesse (mitigation Evasion)."
+    authority: "NIST AI 100-2 ; ATLAS ; NIST AI RMF"
+    rationale: "Mesure technique → ControlImplementation ; MITIGATES Evasion"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  # Types de preuves
+  - id: "concept:VoletDefense:EvidenceType:TestReport"
+    label_fr: "Rapport de test"
+    label_en: "Test Report"
+    aliases: ["rapport de test", "test results", "benchmarks"]
+    definition: "Résultats de tests automatisés (benchmarks, red teaming, évaluation)."
+    authority: "ISO 42001 ; audit"
+    rationale: "EVIDENCED_BY ControlObjective/ControlImplementation"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:EvidenceType:LogAudit"
+    label_fr: "Journal d'audit"
+    label_en: "Audit Log"
+    aliases: ["audit log", "journal", "traces", "logs"]
+    definition: "Traces horodatées des opérations (inférences, accès, modifications)."
+    authority: "ISO 42001 ; AI Act Art. 12 (traçabilité)"
+    rationale: "EVIDENCED_BY ControlImplementation (surveillance, traçabilité)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:EvidenceType:Certificate"
+    label_fr: "Certificat"
+    label_en: "Certificate"
+    aliases: ["certificat", "certification", "attestation tierce"]
+    definition: "Attestation par tiers indépendant (ex: certification ISO 42001)."
+    authority: "ISO 42001"
+    rationale: "EVIDENCED_BY ControlObjective (conformité système de management)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletDefense:EvidenceType:Documentation"
+    label_fr: "Documentation technique"
+    label_en: "Technical Documentation"
+    aliases: ["documentation", "fiche technique", "model card", "data sheet"]
+    definition: "Documentation structurée du système/modèle (model card, data sheet, fiche technique AI Act Annexe IV)."
+    authority: "AI Act Annexe IV ; ISO 42001"
+    rationale: "EVIDENCED_BY ControlObjective (transparence, traçabilité)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"

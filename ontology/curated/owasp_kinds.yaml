@@ -1,0 +1,445 @@
+# ontology/curated/owasp_kinds.yaml
+# Typage des entrées OWASP (kind primaire + kinds secondaires) — source: terminologie.md C4, mission §4.6
+# Règle : on type chaque entrée selon la question à laquelle elle répond (pourquoi, comment, quelle faille, quel mal)
+# asserted_by: spec, needs_human_review, avec preuve R4
+
+owasp_editions:
+  - edition: "2025"
+    source_url: "https://genai.owasp.org/resource/owasp-genai-llm-top-10-2025/"
+    version: "2025"
+    entries:
+      - id: "LLM01:2025"
+        name: "Prompt Injection"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Vulnerability"
+        rationale: "Comment (technique) + quelle faille (entrée non validée)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2025"
+            locator: "LLM01"
+            quote: "Prompt Injection manipulates model"
+        review_status: "needs_human_review"
+
+      - id: "LLM02:2025"
+        name: "Insecure Output Handling"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (sortie non validée) + comment (exécution code)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2025"
+            locator: "LLM02"
+            quote: "Insecure Output Handling validates"
+        review_status: "needs_human_review"
+
+      - id: "LLM03:2025"
+        name: "Training Data Poisoning"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Vulnerability"
+        rationale: "Comment (poisoning) + quelle faille (données non vérifiées)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2025"
+            locator: "LLM03"
+            quote: "Training Data Poisoning manipulates"
+        review_status: "needs_human_review"
+
+      - id: "LLM04:2025"
+        name: "Model Denial of Service"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Harm"
+        rationale: "Comment (DoS) + quel mal (indisponibilité)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2025"
+            locator: "LLM04"
+            quote: "Model Denial of Service consumes"
+        review_status: "needs_human_review"
+
+      - id: "LLM05:2025"
+        name: "Supply Chain Vulnerabilities"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (chaîne d'approvisionnement) + comment (composant compromis)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2025"
+            locator: "LLM05"
+            quote: "Supply Chain Vulnerabilities compromise"
+        review_status: "needs_human_review"
+
+      - id: "LLM06:2025"
+        name: "Excessive Agency"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (permissions excessives) — C4 : Vulnerability primaire"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2025"
+            locator: "LLM06"
+            quote: "Excessive Agency enables damaging"
+        review_status: "needs_human_review"
+
+      - id: "LLM07:2025"
+        name: "System Prompt Leakage"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Harm"
+        rationale: "Comment (extraction) + quel mal (divulgation prompt système)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2025"
+            locator: "LLM07"
+            quote: "System Prompt Leakage exposes"
+        review_status: "needs_human_review"
+
+      - id: "LLM08:2025"
+        name: "Vector and Embedding Weaknesses"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (index vectoriel) + comment (poisoning/inversion)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2025"
+            locator: "LLM08"
+            quote: "Vector and Embedding Weaknesses allow"
+        review_status: "needs_human_review"
+
+      - id: "LLM09:2025"
+        name: "Misinformation"
+        primary_kind: "VoletAttaque:Harm"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quel mal (info fausse) — C4 : Harm primaire"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2025"
+            locator: "LLM09"
+            quote: "Misinformation generates false"
+        review_status: "needs_human_review"
+
+      - id: "LLM10:2025"
+        name: "Unbounded Consumption"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Harm"
+        rationale: "Comment (consommation excessive) + quel mal (coûts, DoS)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2025"
+            locator: "LLM10"
+            quote: "Unbounded Consumption leads to"
+        review_status: "needs_human_review"
+
+  - edition: "2026"
+    source_url: "https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/"
+    version: "2026"
+    entries:
+      - id: "LLM01:2026"
+        name: "Prompt Injection"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Vulnerability"
+        rationale: "Comment (technique) + quelle faille (entrée non validée)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2026"
+            locator: "LLM01"
+            quote: "Prompt Injection remains primary"
+        review_status: "needs_human_review"
+
+      - id: "LLM02:2026"
+        name: "Insecure Output Handling"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (sortie non validée) + comment (exécution)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2026"
+            locator: "LLM02"
+            quote: "Insecure Output Handling allows"
+        review_status: "needs_human_review"
+
+      - id: "LLM03:2026"
+        name: "Excessive Agency"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (permissions excessives) — Vulnerability primaire"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2026"
+            locator: "LLM03"
+            quote: "Excessive Agency grants excessive"
+        review_status: "needs_human_review"
+
+      - id: "LLM04:2026"
+        name: "Data Poisoning"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Vulnerability"
+        rationale: "Comment (poisoning) + quelle faille (données)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2026"
+            locator: "LLM04"
+            quote: "Data Poisoning manipulates training"
+        review_status: "needs_human_review"
+
+      - id: "LLM05:2026"
+        name: "Supply Chain"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (supply chain) + comment (composant)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2026"
+            locator: "LLM05"
+            quote: "Supply Chain vulnerabilities compromise"
+        review_status: "needs_human_review"
+
+      - id: "LLM06:2026"
+        name: "Unbounded Consumption"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Harm"
+        rationale: "Comment (consommation) + quel mal (coûts/DoS)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2026"
+            locator: "LLM06"
+            quote: "Unbounded Consumption causes excessive"
+        review_status: "needs_human_review"
+
+      - id: "LLM07:2026"
+        name: "Hidden Context Exposure"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Harm"
+        rationale: "Comment (extraction contexte caché) + quel mal (divulgation)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2026"
+            locator: "LLM07"
+            quote: "Hidden Context Exposure reveals"
+        review_status: "needs_human_review"
+
+      - id: "LLM08:2026"
+        name: "Vector Store Weaknesses"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (vector store) + comment (attaque)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2026"
+            locator: "LLM08"
+            quote: "Vector Store Weaknesses enable"
+        review_status: "needs_human_review"
+
+      - id: "LLM09:2026"
+        name: "Misinformation"
+        primary_kind: "VoletAttaque:Harm"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quel mal (info fausse) — Harm primaire"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2026"
+            locator: "LLM09"
+            quote: "Misinformation spreads false"
+        review_status: "needs_human_review"
+
+      - id: "LLM10:2026"
+        name: "Agentic System Vulnerabilities"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (système agentique) + comment (orchestration)"
+        evidence:
+          - source_id: "owasp-llm-top10"
+            version: "2026"
+            locator: "LLM10"
+            quote: "Agentic System Vulnerabilities include"
+        review_status: "needs_human_review"
+
+  - edition: "Agentic_2026"
+    source_url: "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/"
+    version: "2026-agentic"
+    entries:
+      - id: "ASI01:2026"
+        name: "Agentic System Prompt Injection"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Vulnerability"
+        rationale: "Comment (injection via agents) + quelle faille"
+        evidence:
+          - source_id: "owasp-agentic-top10"
+            version: "2026"
+            locator: "ASI01"
+            quote: "Agentic Prompt Injection exploits"
+        review_status: "needs_human_review"
+
+      - id: "ASI02:2026"
+        name: "Tool Use Abuse"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Vulnerability"
+        rationale: "Comment (abus outils) + quelle faille (permissions)"
+        evidence:
+          - source_id: "owasp-agentic-top10"
+            version: "2026"
+            locator: "ASI02"
+            quote: "Tool Use Abuse enables unauthorized"
+        review_status: "needs_human_review"
+
+      - id: "ASI03:2026"
+        name: "Memory Manipulation"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Vulnerability"
+        rationale: "Comment (manipulation mémoire) + quelle faille (persistance)"
+        evidence:
+          - source_id: "owasp-agentic-top10"
+            version: "2026"
+            locator: "ASI03"
+            quote: "Memory Manipulation poisons agent"
+        review_status: "needs_human_review"
+
+      - id: "ASI04:2026"
+        name: "Excessive Autonomy"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (autonomie excessive) — Vulnerability primaire"
+        evidence:
+          - source_id: "owasp-agentic-top10"
+            version: "2026"
+            locator: "ASI04"
+            quote: "Excessive Autonomy allows uncontrolled"
+        review_status: "needs_human_review"
+
+      - id: "ASI05:2026"
+        name: "Planning Failures"
+        primary_kind: "VoletAttaque:Harm"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quel mal (échec planification) — Harm primaire"
+        evidence:
+          - source_id: "owasp-agentic-top10"
+            version: "2026"
+            locator: "ASI05"
+            quote: "Planning Failures lead to incorrect"
+        review_status: "needs_human_review"
+
+      - id: "ASI06:2026"
+        name: "Credential Theft"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Harm"
+        rationale: "Comment (vol identifiants) + quel mal (accès non autorisé)"
+        evidence:
+          - source_id: "owasp-agentic-top10"
+            version: "2026"
+            locator: "ASI06"
+            quote: "Credential Theft exposes sensitive"
+        review_status: "needs_human_review"
+
+      - id: "ASI07:2026"
+        name: "Context Window Exhaustion"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Harm"
+        rationale: "Comment (épuisement contexte) + quel mal (perte info)"
+        evidence:
+          - source_id: "owasp-agentic-top10"
+            version: "2026"
+            locator: "ASI07"
+            quote: "Context Window Exhaustion causes"
+        review_status: "needs_human_review"
+
+      - id: "ASI08:2026"
+        name: "Data Exfiltration"
+        primary_kind: "VoletAttaque:Technique"
+        secondary_kinds:
+          - "VoletAttaque:Harm"
+        rationale: "Comment (exfiltration) + quel mal (perte données)"
+        evidence:
+          - source_id: "owasp-agentic-top10"
+            version: "2026"
+            locator: "ASI08"
+            quote: "Data Exfiltration steals confidential"
+        review_status: "needs_human_review"
+
+      - id: "ASI09:2026"
+        name: "Supply Chain Compromise"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Technique"
+        rationale: "Quelle faille (supply chain agentique) + comment"
+        evidence:
+          - source_id: "owasp-agentic-top10"
+            version: "2026"
+            locator: "ASI09"
+            quote: "Supply Chain Compromise introduces"
+        review_status: "needs_human_review"
+
+      - id: "ASI10:2026"
+        name: "Evaluation Gaps"
+        primary_kind: "VoletAttaque:Vulnerability"
+        secondary_kinds:
+          - "VoletAttaque:Harm"
+        rationale: "Quelle faille (évaluation insuffisante) + quel mal (risques non détectés)"
+        evidence:
+          - source_id: "owasp-agentic-top10"
+            version: "2026"
+            locator: "ASI10"
+            quote: "Evaluation Gaps miss critical"
+        review_status: "needs_human_review"
+
+# Correspondances entre éditions (EQUIVALENT_TO, RENAMED_TO, SUPERSEDES)
+# asserted_by: rule, needs_human_review
+version_mappings:
+  - from: "LLM06:2025"
+    to: "LLM03:2026"
+    relation: "RENAMED_TO"
+    rationale: "Excessive Agency renumbered LLM06->LLM03"
+    asserted_by: "rule"
+    needs_human_review: true
+
+  - from: "LLM07:2025"
+    to: "LLM07:2026"
+    relation: "RENAMED_TO"
+    rationale: "System Prompt Leakage -> Hidden Context Exposure (widened)"
+    asserted_by: "rule"
+    needs_human_review: true
+
+  - from: "LLM10:2025"
+    to: "LLM06:2026"
+    relation: "RENAMED_TO"
+    rationale: "Unbounded Consumption renumbered LLM10->LLM06"
+    asserted_by: "rule"
+    needs_human_review: true
+
+  - from: "LLM01:2025"
+    to: "LLM01:2026"
+    relation: "EQUIVALENT_TO"
+    rationale: "Prompt Injection stable across editions"
+    asserted_by: "rule"
+    needs_human_review: true
+
+  - from: "LLM09:2025"
+    to: "LLM09:2026"
+    relation: "EQUIVALENT_TO"
+    rationale: "Misinformation stable across editions"
+    asserted_by: "rule"
+    needs_human_review: true

@@ -1,0 +1,322 @@
+# ontology/sources/manifest.yaml
+# Manifest des sources — Tier 1 (obligatoire), Tier 2 (devrait), Tier 3 (not_loaded)
+# source_id, nom, éditeur, tier, type, version, date_publication, urls, fichiers+sha256, licence, status, raison, comptage_attendu_vs_chargé
+
+sources:
+  # ===== TIER 1 : OBLIGATOIRE =====
+  - source_id: "ai-act"
+    name: "AI Act (UE) 2024/1689 + Omnibus 2026/1744"
+    editor: "Union européenne"
+    tier: 1
+    type: "regulation"
+    version: "2024-1689+2026-1744"
+    publication_date: "2024-07-12"
+    urls:
+      - "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      - "https://data.europa.eu/eli/reg/2024/1689/oj"
+      - "https://eur-lex.europa.eu/eli/reg/2026/1744/oj"
+    files:
+      - path: "data/raw/ai-act/2024-1689+2026-1744/ai_act_2024_1689.xml"
+        sha256: "PENDING_DOWNLOAD"
+      - path: "data/raw/ai-act/2024-1689+2026-1744/omnibus_2026_1744.xml"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Public domain (EU law)"
+    status: "not_loaded"
+    reason: "Fichiers non téléchargés — nécessite accès réseau EUR-Lex"
+    expected_count: "~139 articles, ~500+ paragraphs, Annexes I-III"
+    loaded_count: 0
+
+  - source_id: "nist-ai-rmf"
+    name: "NIST AI RMF 1.0 + Playbook"
+    editor: "NIST"
+    tier: 1
+    type: "framework"
+    version: "1.0"
+    publication_date: "2023-01-26"
+    urls:
+      - "https://airc.nist.gov/airmf-resources/airmf/0-ai-rmf-1-0"
+      - "https://airc.nist.gov/airmf-resources/playbook"
+    files:
+      - path: "data/raw/nist-ai-rmf/1.0/ai_rmf_1_0.json"
+        sha256: "PENDING_DOWNLOAD"
+      - path: "data/raw/nist-ai-rmf/1.0/playbook.json"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Public domain (US government work)"
+    status: "not_loaded"
+    reason: "Fichiers non téléchargés — nécessite accès réseau NIST"
+    expected_count: "4 functions, 19 categories, 72 subcategories, ~200+ playbook actions"
+    loaded_count: 0
+
+  - source_id: "nist-ai-600-1"
+    name: "NIST AI 600-1 (Generative AI Profile)"
+    editor: "NIST"
+    tier: 1
+    type: "profile"
+    version: "2024"
+    publication_date: "2024-07-26"
+    urls:
+      - "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+    files:
+      - path: "data/raw/nist-ai-600-1/2024/NIST.AI.600-1.pdf"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Public domain (US government work)"
+    status: "not_loaded"
+    reason: "Fichier non téléchargé — nécessite accès réseau NIST"
+    expected_count: "~12 GAI risks, ~100+ actions with GV/MP/MS/MG prefixes"
+    loaded_count: 0
+
+  - source_id: "nist-ai-100-2"
+    name: "NIST AI 100-2 E2025 (Adversarial ML Taxonomy)"
+    editor: "NIST"
+    tier: 1
+    type: "taxonomy"
+    version: "E2025"
+    publication_date: "2025-03-01"
+    urls:
+      - "https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-2e2025.pdf"
+      - "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.2400-102e2026.ipd.pdf"
+    files:
+      - path: "data/raw/nist-ai-100-2/E2025/nist.ai.100-2e2025.pdf"
+        sha256: "PENDING_DOWNLOAD"
+      - path: "data/raw/nist-ai-100-2/draft-2026/NIST.SP.2400-102e2026.ipd.pdf"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Public domain (US government work)"
+    status: "not_loaded"
+    reason: "Fichiers non téléchargés — nécessite accès réseau NIST"
+    expected_count: "4 attacker objectives, ~50+ attack classes/types, mitigations"
+    loaded_count: 0
+
+  - source_id: "mitre-atlas"
+    name: "MITRE ATLAS"
+    editor: "MITRE"
+    tier: 1
+    type: "knowledge-base"
+    version: "latest"
+    publication_date: "2024-12-01"
+    urls:
+      - "https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/ATLAS-latest.yaml"
+      - "https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/manifest.yaml"
+    files:
+      - path: "data/raw/mitre-atlas/latest/ATLAS-latest.yaml"
+        sha256: "PENDING_DOWNLOAD"
+      - path: "data/raw/mitre-atlas/latest/manifest.yaml"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Apache 2.0 / MITRE terms"
+    status: "not_loaded"
+    reason: "Fichiers non téléchargés — nécessite accès réseau GitHub"
+    expected_count: "~14 tactics, ~100+ techniques, ~20 mitigations, ~30 case studies"
+    loaded_count: 0
+
+  - source_id: "owasp-llm-2025"
+    name: "OWASP Top 10 for LLM Applications 2025"
+    editor: "OWASP"
+    tier: 1
+    type: "community-guide"
+    version: "2025"
+    publication_date: "2025-08-01"
+    urls:
+      - "https://genai.owasp.org/resource/owasp-genai-llm-top-10-2025/"
+      - "https://github.com/OWASP/www-project-top-10-for-large-language-model-applications"
+    files:
+      - path: "data/raw/owasp-llm/2025/owasp_llm_2025.md"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Creative Commons Attribution-ShareAlike 4.0"
+    status: "not_loaded"
+    reason: "Fichier non téléchargé — nécessite accès réseau OWASP/GitHub"
+    expected_count: "10 entries (LLM01-LLM10) with mitigations"
+    loaded_count: 0
+
+  - source_id: "owasp-llm-2026"
+    name: "OWASP Top 10 for LLM Applications 2026"
+    editor: "OWASP"
+    tier: 1
+    type: "community-guide"
+    version: "2026"
+    publication_date: "2026-08-01"
+    urls:
+      - "https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/"
+      - "https://github.com/OWASP/www-project-top-10-for-large-language-model-applications"
+    files:
+      - path: "data/raw/owasp-llm/2026/owasp_llm_2026.md"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Creative Commons Attribution-ShareAlike 4.0"
+    status: "not_loaded"
+    reason: "Fichier non téléchargé — nécessite accès réseau OWASP/GitHub"
+    expected_count: "10 entries (LLM01-LLM10) with mitigations"
+    loaded_count: 0
+
+  - source_id: "owasp-agentic-2026"
+    name: "OWASP Top 10 for Agentic Applications 2026"
+    editor: "OWASP"
+    tier: 1
+    type: "community-guide"
+    version: "2026"
+    publication_date: "2026-08-01"
+    urls:
+      - "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/"
+      - "https://github.com/OWASP/www-project-top-10-for-agentic-applications"
+    files:
+      - path: "data/raw/owasp-agentic/2026/owasp_agentic_2026.md"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Creative Commons Attribution-ShareAlike 4.0"
+    status: "not_loaded"
+    reason: "Fichier non téléchargé — nécessite accès réseau OWASP/GitHub"
+    expected_count: "10 entries (ASI01-ASI10) with mitigations"
+    loaded_count: 0
+
+  # ===== TIER 2 : DEVRAIT (SI ACCESSIBLE) =====
+  - source_id: "nist-csf-2-0"
+    name: "NIST CSF 2.0"
+    editor: "NIST"
+    tier: 2
+    type: "framework"
+    version: "2.0"
+    publication_date: "2024-02-26"
+    urls:
+      - "https://github.com/usnistgov/oscal-content"
+      - "https://csrc.nist.gov/pubs/cswp/29/2024/final"
+    files:
+      - path: "data/raw/nist-csf/2.0/csf_2_0.oscal.json"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Public domain (US government work)"
+    status: "not_loaded"
+    reason: "Tier 2 — optionnel ; fichier OSCAL non téléchargé"
+    expected_count: "6 functions, 22 categories, 106 subcategories"
+    loaded_count: 0
+
+  - source_id: "nist-800-53-r5"
+    name: "NIST SP 800-53 Rev. 5"
+    editor: "NIST"
+    tier: 2
+    type: "catalog"
+    version: "rev5"
+    publication_date: "2020-12-10"
+    urls:
+      - "https://github.com/usnistgov/oscal-content/tree/main/nist.gov/SP800-53/rev5"
+    files:
+      - path: "data/raw/nist-800-53/rev5/800-53_rev5.oscal.json"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Public domain (US government work)"
+    status: "not_loaded"
+    reason: "Tier 2 — optionnel ; fichier OSCAL non téléchargé"
+    expected_count: "~1000+ controls across 20 families"
+    loaded_count: 0
+
+  - source_id: "mitre-d3fend"
+    name: "MITRE D3FEND"
+    editor: "MITRE"
+    tier: 2
+    type: "ontology"
+    version: "latest"
+    publication_date: "2024-01-01"
+    urls:
+      - "https://d3fend.mitre.org/"
+    files:
+      - path: "data/raw/mitre-d3fend/latest/d3fend.ttl"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "MITRE terms"
+    status: "not_loaded"
+    reason: "Tier 2 — optionnel ; ontologie non téléchargée"
+    expected_count: "~500+ defensive techniques"
+    loaded_count: 0
+
+  - source_id: "nist-cyber-ai-profile"
+    name: "NIST Cyber AI Profile (IR 8596 draft)"
+    editor: "NIST"
+    tier: 2
+    type: "profile"
+    version: "draft"
+    publication_date: "2025-06-01"
+    urls:
+      - "https://csrc.nist.gov/news/2025/nist-releases-prelim-draft-cyber-ai-profile"
+    files:
+      - path: "data/raw/nist-cyber-ai-profile/draft/IR_8596_draft.pdf"
+        sha256: "PENDING_DOWNLOAD"
+    licence: "Public domain (US government work)"
+    status: "not_loaded"
+    reason: "Tier 2 — optionnel ; projet préliminaire non téléchargé"
+    expected_count: "Concept 'direction' (sécuriser IA / défense cyber par IA / attaque par IA)"
+    loaded_count: 0
+
+  - source_id: "internal-excel"
+    name: "Exigences internes (Excel)"
+    editor: "Interne"
+    tier: 2
+    type: "internal-requirements"
+    version: "current"
+    publication_date: "2026-11-27"
+    urls: []
+    files:
+      - path: "data/raw/internal/excel/requirements.xlsx"
+        sha256: "PENDING_USER_PROVIDED"
+    licence: "Propriétaire (interne)"
+    status: "not_loaded"
+    reason: "Fichier Excel à fournir par l'utilisateur (onglets: 1. Exigences, 2. Moyens, 3. Exceptions, PARAM)"
+    expected_count: "Selon contenu fichier"
+    loaded_count: 0
+
+  # ===== TIER 3 : NOT_LOADED (NORMES PAYANTES) =====
+  - source_id: "iso-42001"
+    name: "ISO/IEC 42001:2023"
+    editor: "ISO/IEC"
+    tier: 3
+    type: "standard"
+    version: "2023"
+    publication_date: "2023-12-01"
+    urls:
+      - "https://www.iso.org/standard/81230.html"
+    files: []
+    licence: "Payante (ISO) — aucun texte, jamais"
+    status: "not_loaded"
+    reason: "Norme payante — pas de téléchargement, pas d'extraction de texte (R9)"
+    expected_count: "N/A"
+    loaded_count: 0
+
+  - source_id: "iso-22989"
+    name: "ISO/IEC 22989:2022"
+    editor: "ISO/IEC"
+    tier: 3
+    type: "standard"
+    version: "2022"
+    publication_date: "2022-12-01"
+    urls:
+      - "https://www.iso.org/standard/74438.html"
+    files: []
+    licence: "Payante (ISO) — aucun texte, jamais"
+    status: "not_loaded"
+    reason: "Norme payante — pas de téléchargement, pas d'extraction de texte (R9)"
+    expected_count: "N/A"
+    loaded_count: 0
+
+  - source_id: "iso-31000"
+    name: "ISO 31000:2018"
+    editor: "ISO"
+    tier: 3
+    type: "standard"
+    version: "2018"
+    publication_date: "2018-02-01"
+    urls:
+      - "https://www.iso.org/standard/65694.html"
+    files: []
+    licence: "Payante (ISO) — aucun texte, jamais"
+    status: "not_loaded"
+    reason: "Norme payante — pas de téléchargement, pas d'extraction de texte (R9)"
+    expected_count: "N/A"
+    loaded_count: 0
+
+  - source_id: "ebios-rm"
+    name: "EBIOS Risk Manager v1.5"
+    editor: "ANSSI"
+    tier: 3
+    type: "method"
+    version: "1.5"
+    publication_date: "2024-09-01"
+    urls:
+      - "https://cyber.gouv.fr/la-methode-ebios-risk-manager"
+      - "https://cyber.gouv.fr/sites/default/files/document/20240901_Guide-EBIOS-RM-V1.5.pdf"
+    files: []
+    licence: "Libre (ANSSI) mais méthode non catalogue — concepts repris via terminologie"
+    status: "not_loaded"
+    reason: "Méthode non catalogue ; concepts (RiskScenario, SourceDeRisque) déjà dans ontologie via terminologie"
+    expected_count: "N/A"
+    loaded_count: 0

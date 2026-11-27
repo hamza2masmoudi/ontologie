@@ -1,0 +1,156 @@
+# ontology/mapping/mitre-atlas.yaml
+# Table de mapping MITRE ATLAS (format v6 YAML) → kinds v4
+# source: mission §4.5, ATLAS format v6
+
+source_id: "mitre-atlas"
+version: "latest"
+mapping_date: "2026-11-27"
+mapped_by: "spec"
+
+# Format v6 keys: format-version, collection, matrix, tactics, techniques, mitigations, case-studies, relationships
+# Version = collection.version
+
+source_entry_types:
+  - yaml_path: "$.tactics[*]"
+    target:
+      family: "VoletAttaque"
+      kind: "Tactic"
+    id_pattern: "mitre-atlas:{version}:tactic-{tactic_id}"
+    properties:
+      name: "name"
+      label_fr: "name"
+      label_en: "name"
+      definition: "description"
+      source: "ATLAS"
+    provenance:
+      source_ref: "Tactic {tactic_id}"
+      locator: "Tactic {tactic_id}"
+
+  - yaml_path: "$.techniques[*]"
+    target:
+      family: "VoletAttaque"
+      kind: "Technique"
+    id_pattern: "mitre-atlas:{version}:technique-{technique_id}"
+    properties:
+      name: "name"
+      label_fr: "name"
+      label_en: "name"
+      definition: "description"
+      platform: "platforms"
+      lifecycle_phase: "lifecycle_phase"
+      is_subtechnique: "is_subtechnique"
+    provenance:
+      source_ref: "Technique {technique_id}"
+      locator: "Technique {technique_id}"
+
+  - yaml_path: "$.mitigations[*]"
+    target:
+      family: "VoletDefense"
+      kind: "ControlImplementation"
+    id_pattern: "mitre-atlas:{version}:mitigation-{mitigation_id}"
+    properties:
+      name: "name"
+      description: "description"
+      framework: "ATLAS"
+      type: "technique"
+    provenance:
+      source_ref: "Mitigation {mitigation_id}"
+      locator: "Mitigation {mitigation_id}"
+
+  - yaml_path: "$.case-studies[*]"
+    target:
+      family: "VoletAttaque"
+      kind: "Incident"
+    id_pattern: "mitre-atlas:{version}:case-study-{case_id}"
+    properties:
+      name: "name"
+      description: "description"
+      gravity: "gravity"
+      date: "date"
+      source_case_study: "ATLAS"
+    provenance:
+      source_ref: "Case Study {case_id}"
+      locator: "Case Study {case_id}"
+
+# Relations depuis relationships (format v6)
+source_relations:
+  - source_type: "Technique -> Tactic"
+    target_edge: "ACHIEVES_TACTIC"
+    domain: "VoletAttaque:Technique"
+    range: "VoletAttaque:Tactic"
+    relationship_type: "achieves_tactic"
+    attributes: {}
+
+  - source_type: "Technique -> Technique (parent)"
+    target_edge: "PART_OF"
+    domain: "VoletAttaque:Technique"
+    range: "VoletAttaque:Technique"
+    relationship_type: "subtechnique_of"
+    attributes:
+      type: "subclass"
+
+  - source_type: "Technique -> Mitigation"
+    target_edge: "MITIGATES"
+    domain: "VoletDefense:ControlImplementation"
+    range: "VoletAttaque:Technique"
+    relationship_type: "mitigates"
+    attributes:
+      mitigation_type: "preventive"
+      effectiveness: "unknown"
+    # Inverse: Mitigation MITIGATES Technique
+
+  - source_type: "Case Study -> Technique"
+    target_edge: "INSTANCE_OF"
+    domain: "VoletAttaque:Incident"
+    range: "VoletAttaque:Technique"
+    relationship_type: "instance_of"
+    attributes:
+      case_study_id: "from_case_study"
+
+  - source_type: "Technique -> Platform"
+    target_edge: "TARGETS"
+    domain: "VoletAttaque:Technique"
+    range: "SystemeIA:Component"
+    relationship_type: "targets_platform"
+    attributes:
+      targeting_method: "explicit"
+    platform_mapping:
+      "predictive_ai": "SystemeIA:Component:ModelePredictif"
+      "generative_ai": "SystemeIA:Component:ModeleGeneratif"
+      "agentic_ai": "SystemeIA:Component:Agent"
+      "enterprise": "SystemeIA:AISystem"
+
+  - source_type: "Technique -> Lifecycle Phase"
+    target_property: "lifecycle_phase"
+    mapping:
+      "development": "conception_developpement"
+      "deployment": "deploiement_technique"
+      "operation": "exploitation_surveillance"
+
+# Mitigations -> ControlImplementation
+mitigation_relations:
+  - source_type: "Mitigation"
+    target_edge: "MITIGATES"
+    domain: "VoletDefense:ControlImplementation"
+    range: "VoletAttaque:Technique"
+    attributes:
+      mitigation_type: "preventive"
+      effectiveness: "unknown"
+    # Résolution cible via technique_id dans relationships
+
+# Tactiques ATLAS connues (pour validation)
+known_tactics:
+  - "reconnaissance"
+  - "resource_development"
+  - "initial_access"
+  - "ml_model_access"
+  - "execution"
+  - "persistence"
+  - "privilege_escalation"
+  - "defense_evasion"
+  - "credential_access"
+  - "discovery"
+  - "collection"
+  - "ml_attack_staging"
+  - "exfiltration"
+  - "impact"

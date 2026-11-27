@@ -1,0 +1,73 @@
+# ontology/concepts/element.yaml
+# Concepts canoniques famille Element — source: terminologie.md §4 (Glossaire canonique)
+# asserted_by: spec, source_id: terminologie-v0.1
+
+concepts:
+  - id: "concept:Element:Provision"
+    label_fr: "Disposition"
+    label_en: "Provision"
+    aliases: ["article", "clause", "paragraphe", "point", "annexe", "considérant"]
+    definition: "Texte source adressable (article, clause, paragraphe, point, annexe, considérant) d'un acte juridique ou normatif."
+    authority: "AI Act ; NIST"
+    rationale: "Distinction texte ≠ norme (C5) ; granularité paragraphe pour obligations/interdictions (OP5)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:Element:Norm"
+    label_fr: "Norme"
+    label_en: "Norm"
+    aliases: ["obligation", "exigence", "requirement", "règle"]
+    definition: "Énoncé déontique : sujet, objet, condition, exception, force. Porte la relation n-aire."
+    authority: "AI Act ; ISO"
+    rationale: "Force normative en attribut (C6) ; distinction énoncé/résultat/implémentation (C5)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:Element:Method"
+    label_fr: "Méthode"
+    label_en: "Method"
+    aliases: ["cadre méthodologique", "framework"]
+    definition: "Méthode ou cadre méthodologique structuré (ex: EBIOS RM, AI RMF)."
+    authority: "ANSSI ; NIST"
+    rationale: "Niveau cadre, non prescriptif direct"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:Element:Guidance"
+    label_fr: "Guide"
+    label_en: "Guidance"
+    aliases: ["recommandation", "bonne pratique", "orientation"]
+    definition: "Guide, recommandation, bonne pratique sans force normative contraignante."
+    authority: "OWASP ; EBIOS ; NIST"
+    rationale: "Force = Recommandation ou Information (C6)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:Element:InternalRequirement"
+    label_fr: "Exigence interne"
+    label_en: "Internal Requirement"
+    aliases: ["exigence organisation", "politique interne"]
+    definition: "Exigence de l'organisation issue d'une analyse de risques (Excel interne)."
+    authority: "Excel interne"
+    rationale: "Couche organisation distincte du légal (C5, C6)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:Element:AmendingAct"
+    label_fr: "Acte modificatif"
+    label_en: "Amending Act"
+    aliases: ["règlement modificatif", "acte d'amendement"]
+    definition: "Acte juridique modifiant un texte antérieur (ex: Règlement Omnibus 2026/1744)."
+    authority: "UE"
+    rationale: "Gestion versions avec valid_from/valid_to pour as_of (Omnibus)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true

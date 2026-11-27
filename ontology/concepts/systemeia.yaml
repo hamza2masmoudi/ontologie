@@ -1,0 +1,522 @@
+# ontology/concepts/systemeia.yaml
+# Concepts canoniques famille SystemeIA — source: terminologie.md §4 + extensions mission (§3)
+# asserted_by: spec, source_id: terminologie-v0.1
+
+concepts:
+  # Concepts canoniques du glossaire
+  - id: "concept:SystemeIA:AISystem"
+    label_fr: "Système d'IA"
+    label_en: "AI System"
+    aliases: ["AI system", "système IA"]
+    definition: "Système à base de machine qui produit des sorties influençant un environnement, autonomie variable. Unité de qualification juridique (AI Act 3(1), NIST)."
+    authority: "AI Act 3(1) ; NIST"
+    rationale: "P1 : ce qu'est l'objet ≠ comment le droit le qualifie"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Model"
+    label_fr: "Modèle d'IA"
+    label_en: "AI Model"
+    aliases: ["AI model", "LLM", "modèle de fondation", "foundation model"]
+    definition: "Composant qui calcule les inférences ; prédictif, génératif, de fondation. Le modèle n'est pas l'objet réglementé."
+    authority: "AI Act ; NIST"
+    rationale: "Distinction système/modèle (C1) ; GPAI = qualification pas type"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Application"
+    label_fr: "Application d'IA"
+    label_en: "AI Application"
+    aliases: ["chatbot", "assistant", "LLM app", "application LLM"]
+    definition: "Assemblage logiciel : modèle, données, outils, interface. Échelle des menaces OWASP."
+    authority: "OWASP"
+    rationale: "C1 : application ≠ système ≠ modèle ; sous-concepts chatbot, assistant"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Agent"
+    label_fr: "Agent"
+    label_en: "Agent"
+    aliases: ["AI agent", "agentic system", "agent logiciel"]
+    definition: "Application qui planifie et appelle des outils ; autonomie en attribut, pas un type (OWASP, ISO 22989)."
+    authority: "OWASP ; ISO 22989"
+    rationale: "Frontière modèle-composant / modèle-acteur (C1) ; autonomie = attribut"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component"
+    label_fr: "Composant"
+    label_en: "Component"
+    aliases: ["composant", "élément"]
+    definition: "Granularité d'applicabilité : donnée, index vectoriel, outil, serveur MCP, entrée non fiable, pipeline MLOps, registre, infrastructure d'inférence, interface utilisateur."
+    authority: "NIST ; ISO 22989"
+    rationale: "C9 : données classées par rôle dans le cycle ; sensibilité = attribut"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:UseCase"
+    label_fr: "Usage prévu"
+    label_en: "Intended Use"
+    aliases: ["intended purpose", "finalité", "cas d'usage"]
+    definition: "Utilisation voulue par le fournisseur, contexte inclus. Pivot de la classification (AI Act 3(12))."
+    authority: "AI Act 3(12)"
+    rationale: "Pivot qualification haut risque (Annexe III) et transparence (Art. 50)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:RiskClass"
+    label_fr: "Qualification réglementaire"
+    label_en: "Regulatory Qualification"
+    aliases: ["haut risque", "GPAI", "classe de risque", "risk class"]
+    definition: "Statut attribué par règle : classe haut risque, modèle à usage général, modèle à risque systémique, système soumis transparence (art. 50), tous systèmes d'IA."
+    authority: "AI Act"
+    rationale: "P1 : ce qu'est le système ≠ comment le droit le qualifie"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  # Qualifications RiskClass (AI Act) — extensions marquées needs_human_review
+  - id: "concept:SystemeIA:RiskClass:HautRisque"
+    label_fr: "Classe haut risque"
+    label_en: "High-risk Class"
+    aliases: ["haut risque", "high-risk AI system", "système IA à haut risque"]
+    definition: "Système d'IA relevant de l'Annexe III (Art. 6(2)) ou de l'Annexe I (Art. 6(1)), qualification defeasible Art. 6(3)."
+    authority: "AI Act Art. 6, Annexe III, Annexe I"
+    rationale: "Qualification réglementaire par règle ; defeasible = true pour Annexe III"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:RiskClass:ModeleUsageGeneral"
+    label_fr: "Modèle d'IA à usage général"
+    label_en: "General-purpose AI Model"
+    aliases: ["GPAI", "general-purpose AI model", "modèle usage général"]
+    definition: "Modèle d'IA entraîné avec une grande quantité de données, capable d'exécuter une large gamme de tâches (AI Act Art. 51)."
+    authority: "AI Act Art. 51"
+    rationale: "Distinct du système qui l'intègre (C1)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:RiskClass:ModeleRisqueSystemique"
+    label_fr: "Modèle à risque systémique"
+    label_en: "Systemic Risk Model"
+    aliases: ["risque systémique", "systemic risk model", "GPAI risque systémique"]
+    definition: "Modèle d'IA à usage général présentant un risque systémique selon critères Art. 52 (puissance calcul, utilisateurs, etc.)."
+    authority: "AI Act Art. 52"
+    rationale: "Notion propre aux GPAI (C3)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:RiskClass:TransparenceArt50"
+    label_fr: "Système soumis à transparence (Art. 50)"
+    label_en: "System Subject to Transparency (Art. 50)"
+    aliases: ["transparence art 50", "système interagissant personnes", "contenus générés"]
+    definition: "Systèmes interagissant avec des personnes physiques, générant du contenu synthétique, reconnaissance d'émotions, catégorisation biométrique (AI Act Art. 50)."
+    authority: "AI Act Art. 50"
+    rationale: "Obligations de transparence spécifiques"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:RiskClass:TousSystemesIA"
+    label_fr: "Tous systèmes d'IA"
+    label_en: "All AI Systems"
+    aliases: ["tous systèmes", "all AI systems"]
+    definition: "Champ d'application minimal AI Act : tous systèmes d'IA (ex: Art. 4 formation, Art. 5 interdictions)."
+    authority: "AI Act"
+    rationale: "Base pour interdictions Art. 5 et formation Art. 4"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  # Extensions : arbre Component (rôles dans le cycle) — mission §3
+  - id: "concept:SystemeIA:Component:ModelePredictif"
+    label_fr: "Modèle prédictif"
+    label_en: "Predictive Model"
+    aliases: ["predictive model", "modèle discriminatif"]
+    definition: "Modèle qui prédit une cible (classification, régression) — type de Model."
+    authority: "NIST ; AI Act"
+    rationale: "Sous-type de Model pour granularité applicabilité"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:ModeleGeneratif"
+    label_fr: "Modèle génératif"
+    label_en: "Generative Model"
+    aliases: ["generative model", "GenAI model", "LLM"]
+    definition: "Modèle qui génère du contenu (texte, image, code, audio) — type de Model."
+    authority: "NIST ; AI Act"
+    rationale: "Sous-type de Model ; couvert par 'contenus' dans sorties AI Act"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:ModeleFondation"
+    label_fr: "Modèle de fondation"
+    label_en: "Foundation Model"
+    aliases: ["foundation model", "base model", "pre-trained model"]
+    definition: "Modèle pré-entraîné sur large corpus, adaptable à de multiples tâches en aval."
+    authority: "NIST ; AI Act (GPAI)"
+    rationale: "Base des GPAI ; distinction pré-entraînement / fine-tuning"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:ArtefactModele"
+    label_fr: "Artefact de modèle"
+    label_en: "Model Artifact"
+    aliases: ["model artifact", "model checkpoint", "poids du modèle"]
+    definition: "Fichier sérialisé contenant l'architecture et les poids d'un modèle (ex: .pt, .bin, .safetensors, ONNX)."
+    authority: "NIST ; ISO 22989"
+    rationale: "Composant distinct du modèle conceptuel ; cible d'attaques (supply chain)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:DonneesEntrainement"
+    label_fr: "Données d'entraînement"
+    label_en: "Training Data"
+    aliases: ["training data", "corpus entraînement", "dataset entraînement"]
+    definition: "Données utilisées pour l'entraînement initial du modèle (rôle dans le cycle : entraînement). Cible de poisoning (NIST AI 100-2)."
+    authority: "NIST AI 100-2 ; ISO 8183"
+    rationale: "C9 : données classées par rôle ; poisoning = attaque sur ce composant"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:DonneesFineTuning"
+    label_fr: "Données de fine-tuning"
+    label_en: "Fine-tuning Data"
+    aliases: ["fine-tuning data", "données adaptation", "instruction tuning data"]
+    definition: "Données utilisées pour l'adaptation spécialisée d'un modèle pré-entraîné (rôle : fine-tuning)."
+    authority: "NIST ; ISO 8183"
+    rationale: "Rôle distinct dans le cycle ; cible d'injection d'instructions"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:DonneesEvaluation"
+    label_fr: "Données d'évaluation"
+    label_en: "Evaluation Data"
+    aliases: ["evaluation data", "test set", "benchmark data", "red teaming data"]
+    definition: "Données utilisées pour l'évaluation, tests, benchmarks, red teaming (rôle : évaluation)."
+    authority: "NIST ; ISO 8183"
+    rationale: "Rôle dans le cycle ; intégrité critique pour validation"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:CorpusRecuperation"
+    label_fr: "Corpus de récupération"
+    label_en: "Retrieval Corpus"
+    aliases: ["retrieval corpus", "knowledge base", "vector store content", "RAG corpus"]
+    definition: "Corpus de documents indexés pour la récupération (RAG) — rôle : corpus de récupération."
+    authority: "NIST ; OWASP"
+    rationale: "Composant clé des applications RAG ; cible injection/poisoning"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:EntreeInference"
+    label_fr: "Entrée d'inférence"
+    label_en: "Inference Input"
+    aliases: ["inference input", "prompt", "user input", "entrée utilisateur"]
+    definition: "Donnée fournie au modèle lors de l'inférence (prompt, entrée utilisateur, fichier) — rôle : entrée d'inférence."
+    authority: "NIST ; OWASP"
+    rationale: "Cible directe Prompt Injection, jailbreak ; rôle cycle distinct"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:SortieModele"
+    label_fr: "Sortie du modèle"
+    label_en: "Model Output"
+    aliases: ["model output", "generation", "completion", "réponse modèle"]
+    definition: "Contenu généré par le modèle (texte, code, image, décision) — rôle : sortie."
+    authority: "NIST ; AI Act (contenus)"
+    rationale: "AI Act ajoute 'contenus' aux sorties ; vecteur exfiltration, désinformation"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:IndexVectoriel"
+    label_fr: "Index vectoriel / Embeddings"
+    label_en: "Vector Index / Embeddings"
+    aliases: ["vector index", "embeddings", "vector store", "index sémantique"]
+    definition: "Structure d'indexation vectorielle pour recherche sémantique (RAG) — composant technique."
+    authority: "NIST ; OWASP"
+    rationale: "Composant critique RAG ; cible extraction, inversion, poisoning"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:OutilAPI"
+    label_fr: "Outil / API"
+    label_en: "Tool / API"
+    aliases: ["tool", "API", "function calling", "plugin", "action"]
+    definition: "Fonction externe appelable par un agent/Modèle (API, fonction, plugin) — composant technique."
+    authority: "OWASP ; NIST"
+    rationale: "Surface d'attaque Excessive Agency, appel non autorisé"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:ServeurMCP"
+    label_fr: "Serveur MCP"
+    label_en: "MCP Server"
+    aliases: ["MCP server", "Model Context Protocol server"]
+    definition: "Serveur exposant des outils/ressources via Model Context Protocol — composant d'infrastructure agentique."
+    authority: "OWASP Agentic ; Anthropic"
+    rationale: "Nouveau composant pour architectures agentiques ; surface d'attaque"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:EntreeNonFiable"
+    label_fr: "Entrée non fiable"
+    label_en: "Untrusted Input"
+    aliases: ["untrusted input", "external input", "données tierces", "entrée externe"]
+    definition: "Donnée provenant d'une source non contrôlée (web, utilisateur, API tierce) — composant de risque."
+    authority: "NIST ; OWASP"
+    rationale: "Source principale injections, poisoning ; à traiter comme composant distinct"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:MemoirePersistante"
+    label_fr: "Mémoire persistante"
+    label_en: "Persistent Memory"
+    aliases: ["persistent memory", "long-term memory", "agent memory", "conversation history"]
+    definition: "Stockage étatique persistant entre sessions (historique, contexte long, base de connaissances agent) — composant."
+    authority: "OWASP Agentic ; NIST"
+    rationale: "Composant clé agents ; cible injection persistante, exfiltration"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:PipelineMLOps"
+    label_fr: "Pipeline MLOps / Registre"
+    label_en: "MLOps Pipeline / Registry"
+    aliases: ["MLOps pipeline", "model registry", "CI/CD ML", "pipeline déploiement"]
+    definition: "Pipeline d'intégration/déploiement continu pour modèles (entraînement, validation, déploiement, monitoring) — composant infrastructure."
+    authority: "NIST ; ISO 22989"
+    rationale: "Surface d'attaque supply chain ; registre modèles = cible"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:InfrastructureInference"
+    label_fr: "Infrastructure d'inférence"
+    label_en: "Inference Infrastructure"
+    aliases: ["inference infrastructure", "serving infrastructure", "GPU cluster", "model serving"]
+    definition: "Infrastructure d'hébergement et de service du modèle (GPU, conteneurs, load balancer, API gateway) — composant infrastructure."
+    authority: "NIST ; ISO 22989"
+    rationale: "Cible attaques disponibilité, side-channel, extraction"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Component:InterfaceUtilisateur"
+    label_fr: "Interface utilisateur"
+    label_en: "User Interface"
+    aliases: ["UI", "frontend", "chat interface", "API endpoint"]
+    definition: "Interface d'interaction avec le système d'IA (chat web, API, widget, application mobile) — composant."
+    authority: "NIST ; OWASP"
+    rationale: "Point d'entrée utilisateur ; cible XSS, injection, abuse"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  # Extensions : Application sous-concepts
+  - id: "concept:SystemeIA:Application:Chatbot"
+    label_fr: "Chatbot"
+    label_en: "Chatbot"
+    aliases: ["chatbot", "conversational agent", "dialogue system"]
+    definition: "Application d'IA à interface conversationnelle textuelle."
+    authority: "OWASP"
+    rationale: "Sous-type Application ; cible OWASP LLM Top 10"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:SystemeIA:Application:Assistant"
+    label_fr: "Assistant"
+    label_en: "Assistant"
+    aliases: ["assistant", "AI assistant", "virtual assistant", "copilot"]
+    definition: "Application d'IA assistantant l'utilisateur dans des tâches (rédaction, code, analyse)."
+    authority: "OWASP"
+    rationale: "Sous-type Application ; usage professionnel fréquent"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:SystemeIA:Application:LLMApp"
+    label_fr: "Application LLM"
+    label_en: "LLM Application"
+    aliases: ["LLM app", "application LLM", "GenAI app"]
+    definition: "Application intégrant un LLM comme composant central (RAG, agent, chaînage)."
+    authority: "OWASP"
+    rationale: "Échelle des menaces OWASP (C1)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  # Phases de cycle de vie (ISO 22989 + NIST/OCDE) — C8, mission §3
+  - id: "concept:SystemeIA:LifecyclePhase:ConceptionDepart"
+    label_fr: "Conception de départ"
+    label_en: "Initial Conception"
+    aliases: ["initial conception", "idéation", "design initial"]
+    definition: "Phase d'idéation, définition des objectifs, analyse de faisabilité (ISO 22989)."
+    authority: "ISO 22989"
+    rationale: "Vocabulaire ISO 22989 pour attribut lifecycle_phase (C8)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:LifecyclePhase:ConceptionDeveloppement"
+    label_fr: "Conception et développement"
+    label_en: "Design and Development"
+    aliases: ["design", "développement", "entraînement", "training"]
+    definition: "Phase de conception détaillée, entraînement, développement du système (ISO 22989)."
+    authority: "ISO 22989"
+    rationale: "Inclut entraînement modèle ; phase critique pour sécurité by design"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:LifecyclePhase:VerificationValidation"
+    label_fr: "Vérification et validation"
+    label_en: "Verification and Validation"
+    aliases: ["V&V", "test", "évaluation", "red teaming", "audit"]
+    definition: "Phase de tests, évaluation, red teaming, validation avant déploiement (ISO 22989)."
+    authority: "ISO 22989"
+    rationale: "Phase où s'appliquent exigences Art. 9 (gestion risques), Art. 15 (robustesse)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:LifecyclePhase:DeploiementTechnique"
+    label_fr: "Déploiement technique"
+    label_en: "Technical Deployment"
+    aliases: ["déploiement", "mise en production", "serving", "deployment"]
+    definition: "Phase de mise en production technique (≠ acte juridique mise en service) (ISO 22989, C8)."
+    authority: "ISO 22989"
+    rationale: "C8 : 'Déploiement' ne désigne jamais l'acte juridique"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:LifecyclePhase:ExploitationSurveillance"
+    label_fr: "Exploitation et surveillance"
+    label_en: "Operation and Monitoring"
+    aliases: ["exploitation", "production", "monitoring", "supervision", "post-market monitoring"]
+    definition: "Phase d'exploitation en production avec surveillance continue (ISO 22989 ; post-market monitoring AI Act)."
+    authority: "ISO 22989 ; AI Act"
+    rationale: "Phase où surviennent évasion, atteintes confidentialité (NIST AI 100-2)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:LifecyclePhase:ValidationContinue"
+    label_fr: "Validation continue"
+    label_en: "Continuous Validation"
+    aliases: ["validation continue", "continuous evaluation", "re-training", "monitoring performance"]
+    definition: "Phase de ré-évaluation continue, re-entraînement, détection dérive (ISO 22989)."
+    authority: "ISO 22989"
+    rationale: "Validation continue = exigence Art. 9, 17 (surveillance post-marché)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:LifecyclePhase:Retrait"
+    label_fr: "Retrait"
+    label_en: "Retirement"
+    aliases: ["retrait", "décommissionnement", "end of life", "sunset"]
+    definition: "Phase de retrait du marché, décommissionnement, fin de vie (ISO 22989)."
+    authority: "ISO 22989"
+    rationale: "Fin du cycle ; obligations de retrait Art. 20, 65"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  # Directions (mission §3, terminologie §3, §7)
+  - id: "concept:SystemeIA:Direction:SecuriserIA"
+    label_fr: "Sécuriser les systèmes d'IA"
+    label_en: "Securing AI Systems"
+    aliases: ["AI security", "sécurité de l'IA", "protection systèmes IA", "cyber pour IA"]
+    definition: "Direction : protéger les systèmes d'IA contre les attaques (cybersécurité appliquée à l'IA). Cadre : NIST Cyber AI Profile, IR 8596, projet préliminaire."
+    authority: "NIST Cyber AI Profile (IR 8596 draft)"
+    rationale: "Trois directions détectées par le moteur (§5.1) ; celle-ci = défense cyber de l'IA"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Direction:DefenseCyberParIA"
+    label_fr: "Défense cyber assistée par IA"
+    label_en: "AI-assisted Cyber Defense"
+    aliases: ["IA pour la cyber", "cyber defense with AI", "SOC assisté par IA", "détection par IA"]
+    definition: "Direction : utiliser l'IA comme outil de défense cybersécurité (SOC, détection, pentest assisté). Cadre : NIST Cyber AI Profile, IR 8596."
+    authority: "NIST Cyber AI Profile (IR 8596 draft)"
+    rationale: "IA utilisée comme outil de défense ⇒ implique aussi direction 'Sécuriser les systèmes d'IA' (§5.1)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:SystemeIA:Direction:AttaqueParIA"
+    label_fr: "Attaque assistée par IA"
+    label_en: "AI-assisted Attack"
+    aliases: ["IA pour l'attaque", "offensive AI", "attaques par IA", "phishing par IA", "malware par IA"]
+    definition: "Direction : utiliser l'IA pour conduire des attaques cyber (phishing, malware, recon, exploitation). Cadre : NIST Cyber AI Profile, IR 8596."
+    authority: "NIST Cyber AI Profile (IR 8596 draft)"
+    rationale: "Attaque assistée par IA = direction distincte ; MITRE ATLAS couvre techniques"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true

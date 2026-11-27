@@ -1,0 +1,534 @@
+# ontology/schema/edges.yaml
+# Arêtes de l'ontologie — source: terminologie.md §6, mission §3
+# Liste blanche : le validateur rejette toute arête non listée ici
+# Chaque arête : domain (famille/kind), range (famille/kind), attributs obligatoires, cardinalités, contraintes
+
+edges:
+  # Hiérarchie et composition
+  PART_OF:
+    description: "Composition ou partie de (hiérarchie)"
+    domain:
+      - family: "*"
+        kinds: ["*"]
+    range:
+      - family: "*"
+        kinds: ["*"]
+    attributes:
+      - name: type
+        type: string
+        required: false
+        enum: ["composition", "membership", "subpart"]
+    cardinality: "many-to-many"
+    constraints: []
+
+  SUBCLASS_OF:
+    description: "Sous-classe / spécialisation (taxonomie)"
+    domain:
+      - family: "*"
+        kinds: ["*"]
+    range:
+      - family: "*"
+        kinds: ["*"]
+    attributes: []
+    cardinality: "many-to-one"
+    constraints:
+      - "no_cycles"
+      - "same_family_preferred"
+
+  # Element → Norm
+  EXPRESSES:
+    description: "Une Provision exprime une Norm (un par paragraphe contenant obligation/interdiction)"
+    domain:
+      - family: "Element"
+        kinds: ["Provision"]
+    range:
+      - family: "Element"
+        kinds: ["Norm"]
+    attributes:
+      - name: modality_marker
+        type: string
+        required: true
+        enum: ["shall", "shall_not", "shall_be_prohibited", "must", "must_not", "recommande", "peut"]
+    cardinality: "one-to-many"
+    constraints:
+      - "provision_must_contain_modality_marker"
+
+  # Norm → Role
+  IMPOSES_ON:
+    description: "Une Norm s'impose à un Rôle (destinataire détecté dans le texte)"
+    domain:
+      - family: "Element"
+        kinds: ["Norm"]
+    range:
+      - family: "Acteur"
+        kinds: ["Role"]
+    attributes:
+      - name: detection_method
+        type: string
+        required: true
+        enum: ["explicit_text", "contextual_inference", "annex_reference"]
+      - name: evidence
+        type: array
+        required: true
+        items:
+          type: object
+          properties:
+            source_id: {type: string}
+            version: {type: string}
+            locator: {type: string}
+            quote: {type: string, maxLength: 25}
+          required: ["source_id", "version", "locator", "quote"]
+    cardinality: "many-to-many"
+    constraints:
+      - "evidence_required_R4"
+      - "if_role_unknown_no_edge"
+
+  # Norm/ControlObjective/ControlImplementation → SystemeIA concepts
+  APPLIES_TO:
+    description: "Norme, objectif de contrôle ou mesure s'applique à un concept SystemeIA"
+    domain:
+      - family: "Element"
+        kinds: ["Norm"]
+      - family: "VoletDefense"
+        kinds: ["ControlObjective", "ControlImplementation"]
+    range:
+      - family: "SystemeIA"
+        kinds: ["AISystem", "Model", "Application", "Agent", "Component", "UseCase", "RiskClass"]
+    attributes:
+      - name: applicability_level
+        type: string
+        required: true
+        enum: ["direct", "inherited", "conditional"]
+      - name: condition
+        type: string
+        required: false
+    cardinality: "many-to-many"
+    constraints: []
+
+  # Technique/Vulnerability/Harm → SystemeIA concepts
+  TARGETS:
+    description: "Technique, Vulnérabilité ou Dommage vise un concept SystemeIA"
+    domain:
+      - family: "VoletAttaque"
+        kinds: ["Technique", "Vulnerability", "Harm"]
+    range:
+      - family: "SystemeIA"
+        kinds: ["AISystem", "Model", "Application", "Agent", "Component", "UseCase"]
+    attributes:
+      - name: targeting_method
+        type: string
+        required: true
+        enum: ["explicit", "inferred_from_platform", "inferred_from_lifecycle"]
+    cardinality: "many-to-many"
+    constraints: []
+
+  # Norm → ControlObjective
+  REQUIRES:
+    description: "Une Norm exige un Objectif de contrôle"
+    domain:
+      - family: "Element"
+        kinds: ["Norm"]
+    range:
+      - family: "VoletDefense"
+        kinds: ["ControlObjective"]
+    attributes:
+      - name: requirement_strength
+        type: string
+        required: true
+        enum: ["mandatory", "recommended", "conditional"]
+    cardinality: "many-to-many"
+    constraints: []
+
+  # ControlImplementation → ControlObjective
+  ACHIEVES:
+    description: "Une Mesure atteint un Objectif de contrôle"
+    domain:
+      - family: "VoletDefense"
+        kinds: ["ControlImplementation"]
+    range:
+      - family: "VoletDefense"
+        kinds: ["ControlObjective"]
+    attributes:
+      - name: coverage
+        type: string
+        required: true
+        enum: ["full", "partial", "complementary"]
+    cardinality: "many-to-many"
+    constraints: []
+
+  # ControlImplementation/ControlObjective → Technique/Vulnerability/Harm/RiskScenario
+  MITIGATES:
+    description: "Mesure ou Objectif atténue Technique, Vulnérabilité, Dommage ou Scénario de risque"
+    domain:
+      - family: "VoletDefense"
+        kinds: ["ControlImplementation", "ControlObjective"]
+    range:
+      - family: "VoletAttaque"
+        kinds: ["Technique", "Vulnerability", "Harm", "RiskScenario"]
+    attributes:
+      - name: mitigation_type
+        type: string
+        required: true
+        enum: ["preventive", "detective", "corrective", "compensating"]
+      - name: effectiveness
+        type: string
+        required: false
+        enum: ["high", "medium", "low", "unknown"]
+    cardinality: "many-to-many"
+    constraints:
+      - "NO_MITIGATES_TO_ProhibitedUse"
+      - "mitigation_type_required"
+
+  # Technique → Vulnerability
+  EXPLOITS:
+    description: "Une Technique exploite une Vulnérabilité"
+    domain:
+      - family: "VoletAttaque"
+        kinds: ["Technique"]
+    range:
+      - family: "VoletAttaque"
+        kinds: ["Vulnerability"]
+    attributes:
+      - name: exploit_method
+        type: string
+        required: false
+    cardinality: "many-to-many"
+    constraints: []
+
+  # Technique → Tactic
+  ACHIEVES_TACTIC:
+    description: "Une Technique atteint une Tactique (pourquoi)"
+    domain:
+      - family: "VoletAttaque"
+        kinds: ["Technique"]
+    range:
+      - family: "VoletAttaque"
+        kinds: ["Tactic"]
+    attributes: []
+    cardinality: "many-to-one"
+    constraints: []
+
+  # Technique/Vulnerability → Harm
+  CAUSES:
+    description: "Technique ou Vulnérabilité cause un Dommage"
+    domain:
+      - family: "VoletAttaque"
+        kinds: ["Technique", "Vulnerability"]
+    range:
+      - family: "VoletAttaque"
+        kinds: ["Harm"]
+    attributes:
+      - name: causal_link
+        type: string
+        required: true
+        enum: ["direct", "indirect", "facilitating"]
+    cardinality: "many-to-many"
+    constraints: []
+
+  # Incident → Technique
+  INSTANCE_OF:
+    description: "Un Incident est une instance d'une Technique (études de cas ATLAS)"
+    domain:
+      - family: "VoletAttaque"
+        kinds: ["Incident"]
+    range:
+      - family: "VoletAttaque"
+        kinds: ["Technique"]
+    attributes:
+      - name: case_study_id
+        type: string
+        required: false
+    cardinality: "many-to-one"
+    constraints: []
+
+  # ControlObjective/ControlImplementation → EvidenceType
+  EVIDENCED_BY:
+    description: "Objectif ou Mesure est prouvé par un Type de preuve"
+    domain:
+      - family: "VoletDefense"
+        kinds: ["ControlObjective", "ControlImplementation"]
+    range:
+      - family: "VoletDefense"
+        kinds: ["EvidenceType"]
+    attributes:
+      - name: evidence_role
+        type: string
+        required: true
+        enum: ["demonstrates", "supports", "verifies"]
+    cardinality: "many-to-many"
+    constraints: []
+
+  # Norm → Sanction
+  SANCTIONED_BY:
+    description: "Une Norm est sanctionnée par une Sanction (attachée à la Norme, jamais au système)"
+    domain:
+      - family: "Element"
+        kinds: ["Norm"]
+    range:
+      - family: "Pilotage"
+        kinds: ["Sanction"]
+    attributes:
+      - name: article_reference
+        type: string
+        required: true
+        description: "Renvoi d'article parsé (ex: 'Art. 99(4)')"
+      - name: parsed_from_text
+        type: boolean
+        required: true
+        default: true
+    cardinality: "many-to-many"
+    constraints:
+      - "sanction_attached_to_norm_not_system"
+      - "article_reference_parsed_not_manual"
+
+  # Exception → Norm
+  EXCEPTION_TO:
+    description: "Une Exception déroge à une Norm"
+    domain:
+      - family: "Pilotage"
+        kinds: ["Exception"]
+    range:
+      - family: "Element"
+        kinds: ["Norm"]
+    attributes:
+      - name: condition
+        type: string
+        required: true
+      - name: defeasible
+        type: boolean
+        required: true
+        default: true
+    cardinality: "many-to-one"
+    constraints: []
+
+  # UseCase/Application/Component/Model → RiskClass
+  QUALIFIES_AS:
+    description: "Un cas d'usage, application, composant ou modèle qualifie une classe de risque réglementaire"
+    domain:
+      - family: "SystemeIA"
+        kinds: ["UseCase", "Application", "Component", "Model"]
+    range:
+      - family: "SystemeIA"
+        kinds: ["RiskClass"]
+    attributes:
+      - name: article
+        type: string
+        required: true
+      - name: condition
+        type: string
+        required: false
+      - name: defeasible
+        type: boolean
+        required: true
+        default: false
+    cardinality: "many-to-many"
+    constraints:
+      - "article_required"
+      - "defeasible_true_for_Art6_3"
+
+  # InternalRequirement → Element
+  DERIVED_FROM:
+    description: "Une Exigence interne dérive d'un Élément (principe cité)"
+    domain:
+      - family: "Element"
+        kinds: ["InternalRequirement"]
+    range:
+      - family: "Element"
+        kinds: ["Provision", "Norm", "Method", "Guidance"]
+    attributes:
+      - name: derivation_type
+        type: string
+        required: true
+        enum: ["direct", "interpreted", "extended"]
+    cardinality: "many-to-many"
+    constraints: []
+
+  # AmendingAct → Provision/Norm
+  MODIFIES:
+    description: "Un Acte modificatif modifie une Provision ou une Norm"
+    domain:
+      - family: "Element"
+        kinds: ["AmendingAct"]
+    range:
+      - family: "Element"
+        kinds: ["Provision", "Norm"]
+    attributes:
+      - name: modification_type
+        type: string
+        required: true
+        enum: ["amend", "replace", "repeal", "add"]
+      - name: valid_from
+        type: string
+        required: true
+        format: date
+      - name: valid_to
+        type: string
+        required: false
+        format: date
+    cardinality: "many-to-many"
+    constraints:
+      - "valid_from_required_for_as_of"
+
+  # Milestone → Norm/Provision/RiskClass
+  MILESTONE_FOR:
+    description: "Un Jalon juridique est daté pour une Norm, Provision ou RiskClass"
+    domain:
+      - family: "Pilotage"
+        kinds: ["Milestone"]
+    range:
+      - family: "Element"
+        kinds: ["Norm", "Provision"]
+      - family: "SystemeIA"
+        kinds: ["RiskClass"]
+    attributes:
+      - name: milestone_type
+        type: string
+        required: true
+        enum: ["mise_sur_le_marche", "mise_en_service", "debut_application", "fin_periode_transitoire"]
+    cardinality: "many-to-many"
+    constraints: []
+
+  # Cross-referentiel mappings
+  MAPS_TO:
+    description: "Correspondance entre nœuds de référentiels différents (natives ou candidates)"
+    domain:
+      - family: "*"
+        kinds: ["*"]
+    range:
+      - family: "*"
+        kinds: ["*"]
+    attributes:
+      - name: relation
+        type: string
+        required: true
+        enum: ["equal", "subset", "superset", "intersects", "to_qualify"]
+      - name: rationale
+        type: string
+        required: true
+        maxLength: 25
+        description: "Justification ≤ 25 mots"
+      - name: asserted_by
+        type: string
+        required: true
+        enum: ["source", "rule", "llm", "human", "spec"]
+      - name: confidence
+        type: number
+        required: true
+        minimum: 0
+        maximum: 1
+      - name: review_status
+        type: string
+        required: true
+        enum: ["validated", "unreviewed", "needs_human_review"]
+    cardinality: "many-to-many"
+    constraints:
+      - "NO_MAPS_TO_BETWEEN_SAME_REFERENTIAL_VERSIONS"
+      - "rationale_max_25_words"
+      - "if_asserted_by_llm_or_rule_needs_human_review"
+
+  # Versioning
+  SUPERSEDES:
+    description: "Une version remplace une version antérieure (même référentiel)"
+    domain:
+      - family: "*"
+        kinds: ["*"]
+    range:
+      - family: "*"
+        kinds: ["*"]
+    attributes:
+      - name: supersession_type
+        type: string
+        required: true
+        enum: ["full", "partial"]
+    cardinality: "one-to-one"
+    constraints:
+      - "same_referential_only"
+
+  RENAMED_TO:
+    description: "Un identifiant a été renommé (ex: OWASP LLM06 2025 → 2026)"
+    domain:
+      - family: "*"
+        kinds: ["*"]
+    range:
+      - family: "*"
+        kinds: ["*"]
+    attributes: []
+    cardinality: "one-to-one"
+    constraints:
+      - "same_referential_only"
+
+  EQUIVALENT_TO:
+    description: "Deux nœuds de versions différentes sont équivalents"
+    domain:
+      - family: "*"
+        kinds: ["*"]
+    range:
+      - family: "*"
+        kinds: ["*"]
+    attributes: []
+    cardinality: "many-to-many"
+    constraints:
+      - "same_referential_only"
+
+# Contraintes globales (validateur)
+global_constraints:
+  - "NO_MITIGATES_TO_ProhibitedUse"
+  - "NO_MAPS_TO_BETWEEN_SAME_REFERENTIAL_VERSIONS"
+  - "Sanction_attached_to_Norm_never_to_System"
+  - "SUBCLASS_OF_no_cycles"
+  - "All_edges_have_provenance_R3"
+  - "All_assertions_have_evidence_R4"
+  - "Identity_is_triplet_sourceid_version_idlocal"
+  - "Concepts_have_asserted_by_spec"
+  - "Review_status_default_unreviewed_except_human_validated"
+
+# Propriétés communes à TOUTES les arêtes (provenance R3)
+common_edge_properties:
+  - name: source_id
+    type: string
+    required: true
+  - name: source_version
+    type: string
+    required: true
+  - name: source_ref
+    type: string
+    required: true
+  - name: source_url
+    type: string
+    required: true
+  - name: retrieved_at
+    type: string
+    required: true
+    format: date-time
+  - name: asserted_by
+    type: string
+    required: true
+    enum: ["source", "rule", "llm", "human", "spec"]
+  - name: confidence
+    type: number
+    required: true
+    minimum: 0
+    maximum: 1
+  - name: review_status
+    type: string
+    required: true
+    enum: ["validated", "unreviewed", "needs_human_review"]
+  - name: valid_from
+    type: string
+    required: false
+    format: date
+  - name: valid_to
+    type: string
+    required: false
+    format: date
+  - name: evidence
+    type: array
+    required: false
+    items:
+      type: object
+      properties:
+        source_id: {type: string}
+        version: {type: string}
+        locator: {type: string}
+        quote: {type: string, maxLength: 25}
+      required: ["source_id", "version", "locator", "quote"]

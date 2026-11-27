@@ -1,0 +1,168 @@
+# ontology/mapping/nist-ai-rmf.yaml
+# Table de mapping NIST AI RMF 1.0 + Playbook → kinds v4
+# source: terminologie.md §2, mission §4.2
+
+source_id: "nist-ai-rmf"
+version: "1.0"
+mapping_date: "2026-11-27"
+mapped_by: "spec"
+
+# Structure Playbook JSON (depuis airc.nist.gov)
+source_entry_types:
+  - json_path: "$.functions[*]"
+    target:
+      family: "Element"
+      kind: "Method"
+    id_pattern: "nist-ai-rmf:1.0:function-{function_id}"
+    properties:
+      name: "function_id"
+      label_fr: "name_fr"
+      label_en: "name_en"
+      definition: "description"
+    provenance:
+      source_ref: "Function {function_id}"
+      locator: "Function {function_id}"
+
+  - json_path: "$.functions[*].categories[*]"
+    target:
+      family: "Element"
+      kind: "Method"
+    id_pattern: "nist-ai-rmf:1.0:category-{category_id}"
+    properties:
+      name: "category_id"
+      label_fr: "name_fr"
+      label_en: "name_en"
+      definition: "description"
+    provenance:
+      source_ref: "Category {category_id}"
+      locator: "Category {category_id}"
+
+  - json_path: "$.functions[*].categories[*].subcategories[*]"
+    target:
+      family: "VoletDefense"
+      kind: "ControlObjective"
+    id_pattern: "nist-ai-rmf:1.0:subcategory-{subcategory_id}"
+    properties:
+      name: "subcategory_id"
+      label_fr: "name_fr"
+      label_en: "name_en"
+      definition: "description"
+      framework: "NIST_AI_RMF"
+    provenance:
+      source_ref: "Subcategory {subcategory_id}"
+      locator: "Subcategory {subcategory_id}"
+
+  # Playbook actions → ControlImplementation
+  - json_path: "$.playbook.actions[*]"
+    target:
+      family: "VoletDefense"
+      kind: "ControlImplementation"
+    id_pattern: "nist-ai-rmf:1.0:action-{action_id}"
+    properties:
+      name: "title"
+      description: "description"
+      framework: "NIST_AI_RMF"
+      type: "organisationnelle"
+    provenance:
+      source_ref: "Playbook Action {action_id}"
+      locator: "Playbook Action {action_id}"
+
+# Relations
+source_relations:
+  - source_type: "Function"
+    target_edge: "PART_OF"
+    domain: "Element:Method"
+    range: "Element:Method"
+    attributes:
+      type: "composition"
+
+  - source_type: "Category"
+    target_edge: "PART_OF"
+    domain: "Element:Method"
+    range: "Element:Method"
+    attributes:
+      type: "composition"
+
+  - source_type: "Subcategory"
+    target_edge: "PART_OF"
+    domain: "VoletDefense:ControlObjective"
+    range: "Element:Method"
+    attributes:
+      type: "membership"
+
+  - source_type: "Playbook Action"
+    target_edge: "ACHIEVES"
+    domain: "VoletDefense:ControlImplementation"
+    range: "VoletDefense:ControlObjective"
+    attributes:
+      coverage: "partial"
+    # Lien déduit du préfixe GV/MP/MS/MG → GOVERN/MAP/MEASURE/MANAGE
+    target_resolution: "prefix_mapping"
+
+  - source_type: "Playbook Action mitigates risk"
+    target_edge: "MITIGATES"
+    domain: "VoletDefense:ControlImplementation"
+    range: "VoletAttaque:*"
+    attributes:
+      mitigation_type: "preventive"
+      effectiveness: "unknown"
+    target_resolution: "risk_mapping_from_text"
+
+# Préfixe Playbook → Function mapping
+prefix_mapping:
+  "GV": "GOVERN"
+  "MP": "MAP"
+  "MS": "MEASURE"
+  "MG": "MANAGE"
+
+# AI 600-1 (Generative AI Profile) — risques GAI
+ai_600_1_mapping:
+  source_id: "nist-ai-600-1"
+  version: "2024"
+  risk_entries:
+    json_path: "$.risks[*]"
+    target:
+      family: "VoletAttaque"
+      kind: "Harm"
+    id_pattern: "nist-ai-600-1:2024:risk-{risk_id}"
+    properties:
+      name: "name"
+      definition: "description"
+      severity: "severity"
+    provenance:
+      source_ref: "GAI Risk {risk_id}"
+      locator: "GAI Risk {risk_id}"
+
+  actions:
+    json_path: "$.actions[*]"
+    target:
+      family: "VoletDefense"
+      kind: "ControlImplementation"
+    id_pattern: "nist-ai-600-1:2024:action-{action_id}"
+    properties:
+      name: "title"
+      description: "description"
+      framework: "NIST_AI_600-1"
+      type: "technique"
+    provenance:
+      source_ref: "Action {action_id}"
+      locator: "Action {action_id}"
+
+  # Action ID format: GV-1.6-001 → prefix GV = GOVERN
+  action_relations:
+    - source_type: "Action"
+      target_edge: "ACHIEVES"
+      domain: "VoletDefense:ControlImplementation"
+      range: "VoletDefense:ControlObjective"
+      attributes:
+        coverage: "partial"
+      target_resolution: "subcategory_from_prefix"
+
+    - source_type: "Action mitigates GAI risk"
+      target_edge: "MITIGATES"
+      domain: "VoletDefense:ControlImplementation"
+      range: "VoletAttaque:Harm"
+      attributes:
+        mitigation_type: "preventive"
+        effectiveness: "unknown"
+      target_resolution: "explicit_in_table"

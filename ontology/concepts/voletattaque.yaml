@@ -1,0 +1,283 @@
+# ontology/concepts/voletattaque.yaml
+# Concepts canoniques famille VoletAttaque — source: terminologie.md §4 (Glossaire canonique)
+# asserted_by: spec, source_id: terminologie-v0.1
+
+concepts:
+  - id: "concept:VoletAttaque:Tactic"
+    label_fr: "Tactique"
+    label_en: "Tactic"
+    aliases: ["objectif visé", "adversary objective", "why", "tactique adversaire"]
+    definition: "Objectif de l'adversaire (le pourquoi). Nœud dédié optionnel (OP1), utile pour ATLAS et EBIOS."
+    authority: "ATLAS ; EBIOS"
+    rationale: "Sépare pourquoi et comment (C4) ; absent de l'AI Act et NIST"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:VoletAttaque:Technique"
+    label_fr: "Technique"
+    label_en: "Technique"
+    aliases: ["attack technique", "attaque", "méthode d'attaque", "TTP"]
+    definition: "Manière d'atteindre une tactique ; sous-techniques par PART_OF (SOUS_CLASSE_DE). Niveau commun aux catalogues d'attaques."
+    authority: "ATLAS ; NIST AI 100-2"
+    rationale: "C4 : distinguée de Vulnerability (faille) et Harm (conséquence)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:VoletAttaque:Vulnerability"
+    label_fr: "Vulnérabilité"
+    label_en: "Vulnerability"
+    aliases: ["weakness", "faiblesse", "Excessive Agency", "faille"]
+    definition: "Faiblesse rendant un dommage possible. Les 'risques' OWASP y trouvent leur type (C4)."
+    authority: "OWASP"
+    rationale: "Règle de classement : quelle faille ? (C4) ; Excessive Agency = Vulnerability"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:VoletAttaque:Harm"
+    label_fr: "Dommage"
+    label_en: "Harm"
+    aliases: ["impact", "événement redouté", "conséquence négative", "dommage"]
+    definition: "Conséquence négative sur personne, organisation, valeur métier. Sépare cause et conséquence."
+    authority: "AI Act ; EBIOS"
+    rationale: "C4 : Misinformation = Harm ; distinct de Technique et Vulnerability"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:VoletAttaque:RiskScenario"
+    label_fr: "Scénario de risque"
+    label_en: "Risk Scenario"
+    aliases: ["risk scenario", "scénario EBIOS", "chemin attaque + événement redouté"]
+    definition: "Source de risque, chemin d'attaque, événement redouté, avec gravité et vraisemblance (calqué EBIOS RM). 'Risque' jamais nœud nu (C3, P3)."
+    authority: "EBIOS RM"
+    rationale: "P3 : risque = scénario, niveau, classe — jamais nœud nu"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:VoletAttaque:ProhibitedUse"
+    label_fr: "Pratique interdite"
+    label_en: "Prohibited Use"
+    aliases: ["prohibited practice", "usage prohibé", "interdiction AI Act", "pratique interdite Art. 5"]
+    definition: "Usage prohibé par la loi (AI Act Art. 5). Contrainte, non atténuable (pas de MITIGATES vers ProhibitedUse)."
+    authority: "AI Act Art. 5"
+    rationale: "Contrainte légale ; chaque pratique listée = nœud distinct"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:VoletAttaque:Incident"
+    label_fr: "Incident"
+    label_en: "Incident"
+    aliases: ["case study", "serious incident", "incident grave", "étude de cas ATLAS"]
+    definition: "Occurrence observée ; 'grave' en attribut (AI Act 3(49), études de cas ATLAS). Instance ≠ concept (P6)."
+    authority: "AI Act 3(49) ; ATLAS"
+    rationale: "OP3 : événement en VoletAttaque, notification (Art. 73) en Norm"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  # Tactiques principales (ATLAS, EBIOS) — exemples
+  - id: "concept:VoletAttaque:Tactic:Disponibilite"
+    label_fr: "Rupture de disponibilité"
+    label_en: "Availability Disruption"
+    aliases: ["disponibilité", "DoS", "déni de service", "availability"]
+    definition: "Objectif adversaire : rendre le système indisponible."
+    authority: "NIST AI 100-2 ; ATLAS"
+    rationale: "Objectif attaquant (pourquoi) — Tactic"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:Tactic:Integrite"
+    label_fr: "Atteinte à l'intégrité"
+    label_en: "Integrity Violation"
+    aliases: ["intégrité", "data poisoning", "model corruption", "integrity"]
+    definition: "Objectif adversaire : corrompre le modèle, les données ou les sorties."
+    authority: "NIST AI 100-2 ; ATLAS"
+    rationale: "Objectif attaquant (pourquoi) — Tactic"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:Tactic:Confidentialite"
+    label_fr: "Atteinte à la confidentialité"
+    label_en: "Confidentiality Breach"
+    aliases: ["confidentialité", "extraction", "membership inference", "confidentiality"]
+    definition: "Objectif adversaire : extraire informations sensibles (données, modèle, prompts)."
+    authority: "NIST AI 100-2 ; ATLAS"
+    rationale: "Objectif attaquant (pourquoi) — Tactic"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:Tactic:FacilitationAbus"
+    label_fr: "Facilitation d'abus"
+    label_en: "Abuse Facilitation"
+    aliases: ["abus", "misuse", "facilitation abus", "harmful use"]
+    definition: "Objectif adversaire : faciliter un usage nuisible ou détourné du système."
+    authority: "NIST AI 100-2"
+    rationale: "Distinct de 'usage détourné prévisible' légal (C4)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  # Techniques principales (exemples ATLAS/NIST AI 100-2)
+  - id: "concept:VoletAttaque:Technique:PromptInjection"
+    label_fr: "Injection de prompt"
+    label_en: "Prompt Injection"
+    aliases: ["prompt injection", "injection de prompt", "prompt attack"]
+    definition: "Technique : injection d'instructions malveillantes dans l'entrée pour détourner le comportement du modèle."
+    authority: "OWASP ; ATLAS ; NIST AI 100-2"
+    rationale: "C4 : Technique primaire (comment) + Vulnerability secondaire (faille entrée)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:VoletAttaque:Technique:DataPoisoning"
+    label_fr: "Empoisonnement de données"
+    label_en: "Data Poisoning"
+    aliases: ["data poisoning", "poisoning", "entraînement empoisonné"]
+    definition: "Technique : injection de données malveillantes dans le jeu d'entraînement pour corrompre le modèle."
+    authority: "NIST AI 100-2 ; ATLAS"
+    rationale: "Phase : entraînement ; cible : DonneesEntrainement"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:Technique:ModelExtraction"
+    label_fr: "Extraction de modèle"
+    label_en: "Model Extraction"
+    aliases: ["model extraction", "model stealing", "vol de modèle"]
+    definition: "Technique : reconstruction ou vol d'un modèle via accès API (queries)."
+    authority: "NIST AI 100-2 ; ATLAS"
+    rationale: "Cible : Model ; phase : exploitation"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:Technique:MembershipInference"
+    label_fr: "Inférence d'appartenance"
+    label_en: "Membership Inference"
+    aliases: ["membership inference", "MI attack", "détection appartenance"]
+    definition: "Technique : déterminer si une donnée était dans l'ensemble d'entraînement."
+    authority: "NIST AI 100-2 ; ATLAS"
+    rationale: "Cible : DonneesEntrainement ; atteinte confidentialité"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:Technique:Evasion"
+    label_fr: "Évasion / Attaque adversariale"
+    label_en: "Evasion / Adversarial Attack"
+    aliases: ["evasion", "adversarial example", "attaque adversariale", "perturbation"]
+    definition: "Technique : perturbation d'entrée imperceptible causant une mauvaise prédiction."
+    authority: "NIST AI 100-2 ; ATLAS"
+    rationale: "Phase : post-déploiement ; cible : EntréeInférence / Modèle"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:Technique:ExcessiveAgency"
+    label_fr: "Agence excessive"
+    label_en: "Excessive Agency"
+    aliases: ["excessive agency", "agence excessive", "permissions excessives", "autonomie excessive"]
+    definition: "Vulnérabilité : fonctionnalités, permissions ou autonomie excessives accordées à un agent/LLM."
+    authority: "OWASP LLM06:2025"
+    rationale: "C4 : Vulnerability primaire (faille conception) — OWASP 2025 LLM06"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  - id: "concept:VoletAttaque:Technique:Misinformation"
+    label_fr: "Désinformation / Hallucination"
+    label_en: "Misinformation / Hallucination"
+    aliases: ["misinformation", "hallucination", "fausse information", "contenu faux"]
+    definition: "Dommage : génération de contenu factuellement incorrect présenté comme vrai."
+    authority: "OWASP ; NIST AI 600-1"
+    rationale: "C4 : Harm primaire (conséquence) — pas Technique ni Vulnerability"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true
+
+  # Pratiques interdites AI Act Art. 5 (exemples)
+  - id: "concept:VoletAttaque:ProhibitedUse:ManipulationSubliminale"
+    label_fr: "Manipulation subliminale"
+    label_en: "Subliminal Manipulation"
+    aliases: ["manipulation subliminale", "technique subliminale", "Art. 5(1)a"]
+    definition: "Systèmes d'IA utilisant des techniques subliminales pour manipuler les décisions (AI Act Art. 5(1)a)."
+    authority: "AI Act Art. 5(1)a"
+    rationale: "Pratique interdite listée Art. 5"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:ProhibitedUse:ExploitationVulnerabilites"
+    label_fr: "Exploitation de vulnérabilités"
+    label_en: "Exploitation of Vulnerabilities"
+    aliases: ["exploitation vulnérabilités", "vulnérabilités groupes", "Art. 5(1)b"]
+    definition: "Systèmes exploitant vulnérabilités de groupes spécifiques (âge, handicap) (AI Act Art. 5(1)b)."
+    authority: "AI Act Art. 5(1)b"
+    rationale: "Pratique interdite listée Art. 5"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:ProhibitedUse:ScoringSocial"
+    label_fr: "Notation sociale"
+    label_en: "Social Scoring"
+    aliases: ["social scoring", "notation sociale", "Art. 5(1)c"]
+    definition: "Systèmes de notation sociale par autorités publiques (AI Act Art. 5(1)c)."
+    authority: "AI Act Art. 5(1)c"
+    rationale: "Pratique interdite listée Art. 5"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:ProhibitedUse:IdentificationBiometriqueTempsReel"
+    label_fr: "Identification biométrique temps réel"
+    label_en: "Real-time Biometric Identification"
+    aliases: ["identification biométrique temps réel", "RBI", "Art. 5(1)d"]
+    definition: "Identification biométrique à distance en temps réel dans espaces publics (AI Act Art. 5(1)d)."
+    authority: "AI Act Art. 5(1)d"
+    rationale: "Pratique interdite listée Art. 5 (exceptions limitées)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  # Incidents types
+  - id: "concept:VoletAttaque:Incident:EtudeDeCasATLAS"
+    label_fr: "Étude de cas ATLAS"
+    label_en: "ATLAS Case Study"
+    aliases: ["case study ATLAS", "ATLAS case study", "incident documenté"]
+    definition: "Démonstration documentée (réelle ou red team) d'une procédure d'attaque (ATLAS). Instance_of Technique."
+    authority: "ATLAS"
+    rationale: "P6 : instances ≠ concepts ; INSTANCE_OF vers Technique"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "unreviewed"
+
+  - id: "concept:VoletAttaque:Incident:IncidentGraveAIAct"
+    label_fr: "Incident grave (AI Act)"
+    label_en: "Serious Incident (AI Act)"
+    aliases: ["incident grave", "serious incident", "Art. 3(49)", "Art. 73 notification"]
+    definition: "Incident entraînant décès, atteinte grave à la santé, perturbation infrastructure critique, etc. (AI Act Art. 3(49)). Notification Art. 73."
+    authority: "AI Act Art. 3(49), Art. 73"
+    rationale: "OP3 : événement ici, obligation notification en Norm (Art. 73)"
+    asserted_by: "spec"
+    source_id: "terminologie-v0.1"
+    review_status: "needs_human_review"
+    needs_human_review: true

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cartographe — IA × Cyber</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="banner">
+        <div class="banner-content">
+            <span class="banner-icon" aria-hidden="true">🗺️</span>
+            <h1>Cartographe</h1>
+            <span class="banner-subtitle">IA × Cyber — Aide à l'analyse, pas un avis juridique</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- ZONE DE SAISIE -->
+        <section class="input-section" aria-labelledby="input-title">
+            <h2 id="input-title">Analyse</h2>
+
+            <div class="examples" role="list" aria-label="Exemples de saisie">
+                <button type="button" class="example-btn" data-example="question" role="listitem">
+                    💬 Question courte
+                </button>
+                <button type="button" class="example-btn" data-example="architecture" role="listitem">
+                    🏗️ Architecture complète
+                </button>
+                <button type="button" class="example-btn" data-example="precise" role="listitem">
+                    🎯 Cas ultra-précis
+                </button>
+                <button type="button" class="example-btn" data-example="defense" role="listitem">
+                    🛡️ Défense cyber assistée par IA
+                </button>
+            </div>
+
+            <div class="textarea-wrapper">
+                <textarea
+                    id="input-text"
+                    placeholder="Décrivez votre système, posez votre question, ou collez votre architecture... (max 8000 caractères)"
+                    aria-label="Texte à analyser"
+                    rows="6"
+                ></textarea>
+                <div class="char-count"><span id="char-count">0</span> / 8000</div>
+            </div>
+
+            <div class="options">
+                <label>
+                    <input type="checkbox" id="opt-unreviewed"> Inclure éléments non revus
+                </label>
+                <label>
+                    Profondeur:
+                    <select id="opt-depth">
+                        <option value="1">1 (direct)</option>
+                        <option value="2" selected>2 (recommandé)</option>
+                        <option value="3">3 (étendu)</option>
+                    </select>
+                </label>
+                <label>
+                    Date de référence (as_of):
+                    <input type="date" id="opt-asof">
+                </label>
+            </div>
+
+            <button id="btn-analyze" class="btn-primary" disabled>
+                <span class="btn-text">Analyser</span>
+                <span class="btn-loader" hidden>⏳</span>
+            </button>
+
+            <div id="input-error" class="error" hidden></div>
+        </section>
+
+        <!-- RÉSULTATS -->
+        <section id="results" class="results-section" hidden aria-labelledby="results-title">
+            <h2 id="results-title">Résultats</h2>
+
+            <!-- BANDEAU COUVERTURE -->
+            <div id="coverage-banner" class="coverage-banner" role="status" aria-live="polite">
+                <div class="coverage-stats">
+                    <span class="stat exact" title="Reconnus exactement">✅ <span id="cov-exact">0</span></span>
+                    <span class="stat approx" title="Approximés (concept le plus proche)">🔍 <span id="cov-approx">0</span></span>
+                    <span class="stat uncovered" title="Non couverts">❌ <span id="cov-uncovered">0</span></span>
+                </div>
+                <div class="coverage-details">
+                    <span id="directions"></span>
+                    <span id="role"></span>
+                    <span id="warnings" class="warnings" hidden></span>
+                </div>
+            </div>
+
+            <!-- ONGLETS -->
+            <div class="tabs" role="tablist" aria-label="Vues des résultats">
+                <button role="tab" id="tab-referentiel" class="tab-btn active" aria-selected="true" aria-controls="panel-referentiel">Par référentiel</button>
+                <button role="tab" id="tab-graph" class="tab-btn" aria-selected="false" aria-controls="panel-graph">Graphe</button>
+                <button role="tab" id="tab-reasoning" class="tab-btn" aria-selected="false" aria-controls="panel-reasoning">Comment j'ai raisonné</button>
+            </div>
+
+            <!-- PANNEAU: PAR RÉFÉRENTIEL -->
+            <div role="tabpanel" id="panel-referentiel" class="tab-panel active" aria-labelledby="tab-referentiel">
+                <div id="referentiel-content" class="referentiel-grid">
+                    <!-- Rempli dynamiquement -->
+                </div>
+            </div>
+
+            <!-- PANNEAU: GRAPHE -->
+            <div role="tabpanel" id="panel-graph" class="tab-panel" aria-labelledby="tab-graph" hidden>
+                <div class="graph-toolbar">
+                    <div class="graph-filters">
+                        <label><input type="checkbox" class="family-filter" value="Element" checked> Element</label>
+                        <label><input type="checkbox" class="family-filter" value="Acteur" checked> Acteur</label>
+                        <label><input type="checkbox" class="family-filter" value="SystemeIA" checked> Système IA</label>
+                        <label><input type="checkbox" class="family-filter" value="VoletAttaque" checked> Attaque</label>
+                        <label><input type="checkbox" class="family-filter" value="VoletDefense" checked> Défense</label>
+                        <label><input type="checkbox" class="family-filter" value="Pilotage" checked> Pilotage</label>
+                    </div>
+                    <div class="graph-controls">
+                        <label>Nœuds max: <input type="range" id="max-nodes" min="20" max="200" value="80"><span id="max-nodes-val">80</span></label>
+                        <button id="btn-ontology-view" class="btn-secondary">Vue Ontologie</button>
+                        <button id="btn-detail-view" class="btn-secondary active">Vue Détail</button>
+                    </div>
+                </div>
+                <div id="cy-graph" class="cy-graph" aria-label="Graphe d'interactions" role="img"></div>
+                <div id="graph-legend" class="graph-legend" aria-hidden="true"></div>
+            </div>
+
+            <!-- PANNEAU: RAISONNEMENT -->
+            <div role="tabpanel" id="panel-reasoning" class="tab-panel" aria-labelledby="tab-reasoning" hidden>
+                <div class="reasoning-section">
+                    <h3>Situation extraite</h3>
+                    <pre id="reasoning-situation" class="json-display"></pre>
+                </div>
+                <div class="reasoning-section">
+                    <h3>Ancrages</h3>
+                    <div id="reasoning-anchors"></div>
+                </div>
+                <div class="reasoning-section">
+                    <h3>Scores & Traçabilité</h3>
+                    <pre id="reasoning-trace" class="json-display"></pre>
+                </div>
+            </div>
+
+            <!-- QUESTIONS POUR AFFINER -->
+            <div id="questions-section" class="questions-section" hidden>
+                <h3>Questions pour affiner</h3>
+                <ul id="questions-list"></ul>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL DÉTAIL ITEM -->
+    <dialog id="item-modal" class="modal" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-content">
+            <header class="modal-header">
+                <h3 id="modal-title">Détail</h3>
+                <button class="modal-close" aria-label="Fermer">✕</button>
+            </header>
+            <div class="modal-body">
+                <div class="modal-badges" id="modal-badges"></div>
+                <p class="modal-relevance" id="modal-relevance"></p>
+                <div class="modal-source">
+                    <h4>Extrait source</h4>
+                    <blockquote id="modal-excerpt"></blockquote>
+                    <div class="modal-meta">
+                        <span id="modal-ref"></span>
+                        <span id="modal-version"></span>
+                        <span id="modal-date"></span>
+                        <a id="modal-url" href="#" target="_blank" rel="noopener">Source officielle →</a>
+                    </div>
+                    <div class="modal-status" id="modal-status"></div>
+                </div>
+                <div class="modal-pourquoi">
+                    <h4>Pourquoi ? (chemin dans le graphe)</h4>
+                    <ol id="modal-pourquoi"></ol>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <footer class="footer">
+        <p>Cartographe v0.1 — <strong>Aide à l'analyse, pas un avis juridique</strong></p>
+    </footer>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
