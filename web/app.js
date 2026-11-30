@@ -66,9 +66,37 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function setupEventListeners() {
-    // Input
+    // Input + raccourci clavier Cmd/Ctrl + Enter (Linear-style)
     inputText.addEventListener('input', updateCharCount);
+    inputText.addEventListener('keydown', e => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !btnAnalyze.disabled) {
+            e.preventDefault();
+            runAnalysis();
+        }
+    });
     btnAnalyze.addEventListener('click', runAnalysis);
+
+    // Barre de requête compacte (Modifier / Nouvelle analyse / Brand reset)
+    const btnEdit = document.getElementById('btn-edit-query');
+    const btnNew = document.getElementById('btn-new-query');
+    const brandReset = document.getElementById('brand-reset');
+    if (btnEdit) {
+        btnEdit.addEventListener('click', () => {
+            document.getElementById('input-section').hidden = false;
+            document.getElementById('active-query-bar').hidden = true;
+            inputText.focus();
+        });
+    }
+    const resetToHome = () => {
+        document.getElementById('input-section').hidden = false;
+        document.getElementById('active-query-bar').hidden = true;
+        resultsSection.hidden = true;
+        const diffBox = document.getElementById('diff-results');
+        if (diffBox) diffBox.hidden = true;
+        inputText.focus();
+    };
+    if (btnNew) btnNew.addEventListener('click', resetToHome);
+    if (brandReset) brandReset.addEventListener('click', resetToHome);
 
     // Tabs & boutons de navigation guidée (Étape suivante / Retour)
     tabBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
@@ -258,6 +286,16 @@ function displayResults(analysis) {
     currentAnalysis = analysis;
     resultsSection.hidden = false;
 
+    // Replier la zone de saisie dans la barre compacte en haut pour libérer tout l'écran sur la valeur
+    const inputSec = document.getElementById('input-section');
+    const activeBar = document.getElementById('active-query-bar');
+    const preview = document.getElementById('active-query-preview');
+    if (inputSec && activeBar && preview) {
+        preview.textContent = inputText.value.trim();
+        inputSec.hidden = true;
+        activeBar.hidden = false;
+    }
+
     // Coverage banner
     covExact.textContent = analysis.coverage.exact;
     covApprox.textContent = analysis.coverage.approx;
@@ -370,34 +408,36 @@ function renderExecutiveSummary(exec) {
     };
 
     const brief = exec.llm_brief;
-    const briefHtml = brief ? `
-        <div class="llm-brief">
-            ${brief.en_bref ? `<p class="llm-brief-lead">${escapeHtml(brief.en_bref)}</p>` : ''}
-            <div class="llm-brief-points">
-                ${brief.gouvernance ? `<div><strong>⚖️ Gouvernance :</strong> ${escapeHtml(brief.gouvernance)}</div>` : ''}
-                ${brief.risques ? `<div><strong>⚔️ Risques :</strong> ${escapeHtml(brief.risques)}</div>` : ''}
-                ${brief.mesures ? `<div><strong>🛡️ Priorités :</strong> ${escapeHtml(brief.mesures)}</div>` : ''}
-            </div>
+    const refCount = currentAnalysis?.par_referentiel?.length || 0;
+    const briefBlock = brief ? `
+        ${brief.en_bref ? `<p class="brief-lead">${escapeHtml(brief.en_bref)}</p>` : ''}
+        <div class="brief-pillars">
+            ${brief.gouvernance ? `<div class="brief-pillar"><div class="brief-pillar-label">Gouvernance & Conformité</div><p>${escapeHtml(brief.gouvernance)}</p></div>` : ''}
+            ${brief.risques ? `<div class="brief-pillar"><div class="brief-pillar-label">Risques majeurs</div><p>${escapeHtml(brief.risques)}</p></div>` : ''}
+            ${brief.mesures ? `<div class="brief-pillar"><div class="brief-pillar-label">Priorités d'action</div><p>${escapeHtml(brief.mesures)}</p></div>` : ''}
         </div>
-    ` : '';
+    ` : `<p class="brief-lead">${escapeHtml(currentAnalysis?.summary || '')}</p>`;
 
     box.innerHTML = `
-        <div class="exec-header">
-            <h3>⚡ L'essentiel en bref</h3>
-            <span style="font-size:0.74rem;color:#64748b;">${brief ? 'Résumé LLM local (ancré sur le graphe) · ' : ''}Aide à l'analyse, pas un avis juridique</span>
+        <div class="brief-top">
+            <span class="brief-kicker">L'essentiel à retenir</span>
+            <span class="brief-source-note">${brief ? 'Synthèse LLM local ancrée sur le graphe · ' : ''}${refCount} référentiel${refCount > 1 ? 's' : ''} concerné${refCount > 1 ? 's' : ''}</span>
         </div>
-        ${briefHtml}
-        <div class="exec-meta-row">
-            <span class="exec-pill">👤 Rôle : ${escapeHtml(exec.role || 'Non précisé')}</span>
-            <span class="exec-pill">⚖️ ${escapeHtml(exec.qualification_hint || '')}</span>
-            ${exec.llm_used ? '<span class="exec-pill exec-pill-llm">🤖 LLM local actif</span>' : ''}
+        ${briefBlock}
+        <div class="brief-facts">
+            <span>Rôle : <strong>${escapeHtml(exec.role || 'Non précisé')}</strong></span>
+            <span>Qualification : <strong>${escapeHtml(exec.qualification_hint || '—')}</strong></span>
+            ${exec.llm_used ? '<span>Moteur : <strong>qwen2.5:7b (local)</strong></span>' : ''}
         </div>
-        <div class="exec-grid">
-            ${renderCol('⚖️ Top obligations', exec.top_obligations)}
-            ${renderCol('⚔️ Top risques & attaques', exec.top_risks)}
-            ${renderCol('🛡️ Top mesures & objectifs', exec.top_measures)}
-            ${renderCol('🚨 Sanctions & échéances', exec.top_sanctions)}
-        </div>
+        <details class="brief-details-toggle">
+            <summary>Afficher les principaux éléments détectés (${(exec.top_obligations?.length || 0) + (exec.top_risks?.length || 0) + (exec.top_measures?.length || 0) + (exec.top_sanctions?.length || 0)})</summary>
+            <div class="exec-grid">
+                ${renderCol('Obligations', exec.top_obligations)}
+                ${renderCol('Risques & attaques', exec.top_risks)}
+                ${renderCol('Mesures prioritaires', exec.top_measures)}
+                ${renderCol('Sanctions & jalons', exec.top_sanctions)}
+            </div>
+        </details>
     `;
     box.hidden = false;
 
@@ -997,29 +1037,29 @@ function renderDossierPanel() {
     box.innerHTML = `
         <div class="dossier-hero">
             <div>
-                <h3 style="margin-bottom:0.2rem;">📋 Dossier d'analyse prêt à partager</h3>
-                <p style="font-size:0.82rem;color:var(--text-secondary);">Intègre votre synthèse exécutive, vos référentiels applicables et votre état d'avancement Gap Analysis.</p>
+                <h3 style="margin-bottom:0.2rem;font-size:0.98rem;">Dossier d'analyse prêt à partager</h3>
+                <p style="font-size:0.82rem;color:var(--text-2);">Intègre la synthèse exécutive, les référentiels concernés et votre avancement Gap Analysis.</p>
             </div>
             <div class="dossier-actions">
-                <button type="button" id="btn-print-dossier" class="btn-primary">🖨️ Ouvrir Dossier HTML / PDF</button>
-                <button type="button" id="btn-dossier-md" class="btn-secondary">📄 Markdown (avec Gap)</button>
-                <button type="button" id="btn-dossier-json" class="btn-secondary">📦 JSON</button>
+                <button type="button" id="btn-print-dossier" class="btn-primary">Ouvrir le dossier imprimable (PDF)</button>
+                <button type="button" id="btn-dossier-md" class="btn-subtle">Markdown (avec Gap)</button>
+                <button type="button" id="btn-dossier-json" class="btn-subtle">JSON</button>
             </div>
         </div>
         <div class="dossier-kpis">
-            <div class="dossier-kpi"><strong>${a.par_referentiel?.length || 0}</strong><span>Référentiels projetés</span></div>
+            <div class="dossier-kpi"><strong>${a.par_referentiel?.length || 0}</strong><span>Référentiels concernés</span></div>
             <div class="dossier-kpi"><strong>${done.length} / ${allActions.length}</strong><span>Mesures déjà en place (${pct}%)</span></div>
-            <div class="dossier-kpi"><strong>${todo.length}</strong><span>Actions restantes au plan</span></div>
+            <div class="dossier-kpi"><strong>${todo.length}</strong><span>Actions restantes</span></div>
             <div class="dossier-kpi"><strong>${escapeHtml(exec.role || 'Non précisé')}</strong><span>Rôle détecté</span></div>
         </div>
         <div class="dossier-lists">
             <div class="dossier-box">
-                <h4>✅ Déjà en place (${done.length})</h4>
-                ${done.length ? `<ul>${done.map(x => `<li><strong>${escapeHtml(x.title)}</strong> <small style="color:#64748b;">(${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)})</small></li>`).join('')}</ul>` : '<p style="font-size:0.8rem;color:#64748b;">Cochez vos mesures existantes à l\'étape 3 pour les voir apparaître ici.</p>'}
+                <h4>Déjà en place (${done.length})</h4>
+                ${done.length ? `<ul>${done.map(x => `<li><strong>${escapeHtml(x.title)}</strong> <small style="color:#6B7280;">(${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)})</small></li>`).join('')}</ul>` : '<p style="font-size:0.8rem;color:#6B7280;">Cochez vos mesures existantes à l\'étape 3 pour les voir ici.</p>'}
             </div>
             <div class="dossier-box">
-                <h4>🚧 Reste à faire prioritaire (${todo.length})</h4>
-                ${todo.length ? `<ul>${todo.slice(0, 12).map(x => `<li><strong>${escapeHtml(x.title)}</strong> <small style="color:#64748b;">(${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)})</small></li>`).join('')}</ul>` : '<p style="font-size:0.8rem;color:#34d399;">Toutes les mesures listées sont cochées.</p>'}
+                <h4>Reste à faire prioritaire (${todo.length})</h4>
+                ${todo.length ? `<ul>${todo.slice(0, 12).map(x => `<li><strong>${escapeHtml(x.title)}</strong> <small style="color:#6B7280;">(${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)})</small></li>`).join('')}</ul>` : '<p style="font-size:0.8rem;color:#34D399;">Toutes les mesures listées sont cochées.</p>'}
             </div>
         </div>
     `;
@@ -1165,12 +1205,12 @@ function renderTechnicalPlaybook(playbook) {
 
     gapBar.innerHTML = `
         <div>
-            <strong>🛠️ Gap Analysis interactif :</strong> cochez les mesures déjà en place dans votre SI —
+            <strong>Gap Analysis :</strong> cochez les mesures déjà en place —
             <strong>${done} / ${total}</strong> couvertes (${total - done} restante${total - done > 1 ? 's' : ''})
         </div>
         <div style="display:flex;align-items:center;gap:0.6rem;">
             <div class="gap-progress"><div class="gap-progress-fill" style="width:${pct}%;"></div></div>
-            <span style="font-family:var(--font-mono);font-size:0.78rem;">${pct}%</span>
+            <span style="font-family:var(--font-mono);font-size:0.76rem;">${pct}%</span>
         </div>
     `;
 
@@ -1197,7 +1237,7 @@ function renderTechnicalPlaybook(playbook) {
                                 <div class="pb-title">${escapeHtml(act.title)}</div>
                                 <div class="pb-sub"><span style="color:${col};font-weight:600;">${escapeHtml(lbl)}</span> · ${escapeHtml(act.short_summary)}</div>
                                 ${act.mitigates?.length ? `<div class="pb-mitigates">Atténue : ${escapeHtml(act.mitigates.join(' · '))}</div>` : ''}
-                                ${(act.covered_referentiels?.length || 0) >= 2 ? `<span class="pb-leverage">🔗 Effet levier : ${act.covered_referentiels.length} référentiels (${escapeHtml(act.covered_referentiels.map(r => REFERENTIEL_LABELS[r] || r).join(' · '))})</span>` : ''}
+                                ${(act.covered_referentiels?.length || 0) >= 2 ? `<span class="pb-leverage">Couvre ${act.covered_referentiels.length} référentiels · ${escapeHtml(act.covered_referentiels.map(r => REFERENTIEL_LABELS[r] || r).join(', '))}</span>` : ''}
                             </div>
                         </div>
                     `;
