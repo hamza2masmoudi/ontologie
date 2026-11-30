@@ -312,9 +312,60 @@ def assemble_response(
         "Aide à l'analyse, pas un avis juridique."
     )
 
+    # 4. Synthèse exécutive structurée (lecture en 5 secondes, sans verdict juridique — R7)
+    dir_labels = {
+        "securiser_ia": "Sécuriser l'IA",
+        "defense_cyber_ia": "Défense cyber assistée par IA",
+        "attaque_ia": "Attaque assistée par IA",
+    }
+    qual_labels = {
+        "prohibited": "Indice de pratique potentiellement interdite (Art. 5 — à vérifier juridiquement)",
+        "high_risk_annex_iii": "Indice de système potentiellement à haut risque (Annexe III — à qualifier)",
+        "gpai": "Indice de modèle d'IA à usage général (GPAI — Art. 53/55)",
+        "limited_transparency": "Indice d'obligations de transparence (Art. 50)",
+        "minimal": "Indice de risque minimal a priori (hors Annexe III)",
+        "unknown": "Qualification réglementaire à préciser (rôle / finalité)",
+    }
+    q_hint = clean_ctx.get("qualification_hint", "unknown")
+    if q_hint == "unknown":
+        if any(a.concept_id == "concept:SystemeIA:RiskClass:HautRisque" for a in anchors):
+            q_hint = "high_risk_annex_iii"
+        elif any(a.concept_id == "concept:VoletAttaque:ProhibitedUse" for a in anchors):
+            q_hint = "prohibited"
+
+    def _top_items(bucket_names: tuple[str, ...], limit: int = 3) -> list[dict]:
+        collected: list[tuple[float, RelevanceItem, str]] = []
+        for pr in par_referentiel:
+            for bn in bucket_names:
+                for it in getattr(pr, bn, []):
+                    collected.append((float(it.badges.get("score", 0.0)), it, pr.referentiel))
+        collected.sort(key=lambda x: (-x[0], x[1].id))
+        return [
+            {
+                "id": it.id,
+                "title": it.title,
+                "short_summary": it.short_summary or it.title,
+                "referentiel": ref_id,
+                "source_ref": it.source_ref,
+            }
+            for _, it, ref_id in collected[:limit]
+        ]
+
+    executive_summary = {
+        "role": clean_ctx.get("role_detecte") or "Non précisé",
+        "qualification_hint": qual_labels.get(q_hint, qual_labels["unknown"]),
+        "directions": [dir_labels.get(d, d) for d in clean_situation.directions],
+        "llm_used": bool(clean_ctx.get("llm_used")),
+        "top_obligations": _top_items(("obligations_exigences",), 3),
+        "top_risks": _top_items(("risques_techniques_attaque", "vulnerabilites", "dommages"), 3),
+        "top_measures": _top_items(("mesures", "objectifs_controle"), 3),
+        "top_sanctions": _top_items(("sanctions_echeances",), 2),
+    }
+
     return AnalyzeResponse(
         situation=clean_situation,
         coverage=coverage,
+        executive_summary=executive_summary,
         par_referentiel=par_referentiel,
         graph=GraphResult(nodes=graph_nodes, edges=graph_edges, family_view=family_view),
         summary=summary,

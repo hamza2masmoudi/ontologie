@@ -142,7 +142,7 @@ async def extract_situation(
         "safe_text": safe_text,  # utilisé en mémoire uniquement pour ancrage, retiré avant sérialisation API
     }
 
-    # Enrichissement optionnel par LLM si configuré (sans jamais écraser le garde-fou hors-périmètre)
+    # Enrichissement optionnel par LLM local (T=0, schéma JSON strict, balisage étanche)
     if llm_client is not None and llm_client.provider not in ("none", "off", "disabled", ""):
         schema = {
             "type": "object",
@@ -150,17 +150,29 @@ async def extract_situation(
                 "intention": {"type": "string"},
                 "role": {"type": ["string", "null"]},
                 "secteur": {"type": ["string", "null"]},
+                "qualification_hint": {
+                    "type": "string",
+                    "enum": ["prohibited", "high_risk_annex_iii", "gpai", "limited_transparency", "minimal", "unknown"],
+                },
+                "search_terms_en": {"type": "array", "items": {"type": "string"}},
             },
+            "required": ["intention", "qualification_hint", "search_terms_en"],
         }
         llm_out = await llm_client.generate_json(
             system_prompt=(
-                "Extrais en JSON l'intention courte, le rôle (Fournisseur/Deployeur/Importateur/Distributeur ou null) "
-                "et le secteur d'activité à partir du texte utilisateur. Ne génère aucun texte juridique."
+                "Tu es un extracteur structuré IA × Cyber. Extrais en JSON uniquement : "
+                "1) intention (courte en français), "
+                "2) role ('Fournisseur', 'Deployeur', 'Importateur', 'Distributeur' ou null), "
+                "3) secteur (ex: recrutement, sante, finance, biometrie, soc, interne ou null), "
+                "4) qualification_hint ('prohibited', 'high_risk_annex_iii', 'gpai', 'limited_transparency', 'minimal', 'unknown'), "
+                "5) search_terms_en (3 à 6 termes techniques anglais courts pour chercher dans NIST/MITRE ATLAS/OWASP/D3FEND). "
+                "Ne rends aucun avis juridique."
             ),
             user_data=safe_text,
             json_schema=schema,
         )
         if isinstance(llm_out, dict):
+            contexte["llm_used"] = True
             if llm_out.get("intention") and isinstance(llm_out["intention"], str):
                 contexte["llm_intention"] = llm_out["intention"][:200]
             if not role_name and llm_out.get("role") in ("Fournisseur", "Deployeur", "Importateur", "Distributeur"):
@@ -172,6 +184,11 @@ async def extract_situation(
                 contexte["secteur"] = str(llm_out["secteur"])[:80]
                 if "secteur_finalite" in inconnues:
                     inconnues.remove("secteur_finalite")
+            if llm_out.get("qualification_hint"):
+                contexte["qualification_hint"] = str(llm_out["qualification_hint"])
+            raw_terms = llm_out.get("search_terms_en")
+            if isinstance(raw_terms, list):
+                contexte["search_terms_en"] = [str(t).strip()[:60] for t in raw_terms if isinstance(t, str) and t.strip()][:6]
 
     situation = Situation(
         mode=mode,  # type: ignore[arg-type]

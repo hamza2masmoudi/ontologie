@@ -254,6 +254,9 @@ function displayResults(analysis) {
         }
     }
 
+    // Synthèse exécutive (lecture en 5 secondes)
+    renderExecutiveSummary(analysis.executive_summary);
+
     // Par référentiel (vue synthétique par défaut)
     renderReferentiel(analysis.par_referentiel);
 
@@ -281,6 +284,59 @@ function displayResults(analysis) {
 
     // Summary
     console.log('Summary:', analysis.summary);
+}
+
+function renderExecutiveSummary(exec) {
+    const box = document.getElementById('executive-summary');
+    if (!box) return;
+    if (!exec || (!exec.top_obligations?.length && !exec.top_risks?.length && !exec.top_measures?.length)) {
+        box.hidden = true;
+        return;
+    }
+
+    const renderCol = (title, items) => {
+        if (!items || !items.length) return '';
+        return `
+            <div class="exec-col">
+                <h4>${title}</h4>
+                ${items.map(it => {
+                    const col = REFERENTIEL_COLORS[it.referentiel] || '#475569';
+                    const lbl = REFERENTIEL_LABELS[it.referentiel] || it.referentiel;
+                    const shortT = (it.title || '').length > 68 ? it.title.slice(0, 65) + '…' : it.title;
+                    return `<button type="button" class="exec-item" style="border-left-color:${col};" data-exec-id="${escapeHtml(it.id)}">
+                        ${escapeHtml(shortT)}
+                        <small>${escapeHtml(lbl)} · ${escapeHtml(it.source_ref || '')}</small>
+                    </button>`;
+                }).join('')}
+            </div>
+        `;
+    };
+
+    box.innerHTML = `
+        <div class="exec-header">
+            <h3>⚡ Synthèse exécutive</h3>
+            <span style="font-size:0.75rem;color:#64748b;">Aide à l'analyse, pas un avis juridique</span>
+        </div>
+        <div class="exec-meta-row">
+            <span class="exec-pill">👤 Rôle : ${escapeHtml(exec.role || 'Non précisé')}</span>
+            <span class="exec-pill">⚖️ ${escapeHtml(exec.qualification_hint || '')}</span>
+            ${exec.llm_used ? '<span class="exec-pill exec-pill-llm">🤖 LLM local actif</span>' : ''}
+        </div>
+        <div class="exec-grid">
+            ${renderCol('⚖️ Top obligations', exec.top_obligations)}
+            ${renderCol('⚔️ Top risques & attaques', exec.top_risks)}
+            ${renderCol('🛡️ Top mesures & objectifs', exec.top_measures)}
+            ${renderCol('🚨 Sanctions & échéances', exec.top_sanctions)}
+        </div>
+    `;
+    box.hidden = false;
+
+    box.querySelectorAll('[data-exec-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const found = itemsById.get(btn.dataset.execId);
+            if (found) openModal(found.item, found.referentiel);
+        });
+    });
 }
 
 function renderReferentiel(parReferentiel) {

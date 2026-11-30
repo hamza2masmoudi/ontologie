@@ -465,6 +465,7 @@ class GraphResult(BaseModel):
 class AnalyzeResponse(BaseModel):
     situation: Situation
     coverage: CoverageStats
+    executive_summary: dict = Field(default_factory=dict)
     par_referentiel: list[ParReferentiel]
     graph: GraphResult
     summary: str

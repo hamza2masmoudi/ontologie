@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     # LLM Provider
     llm_provider: str = Field(default="ollama", alias="LLM_PROVIDER")
     ollama_url: str = Field(default="http://localhost:11434", alias="OLLAMA_URL")
-    ollama_model: str = Field(default="llama3.1:8b", alias="OLLAMA_MODEL")
+    ollama_model: str = Field(default="qwen2.5:7b", alias="OLLAMA_MODEL")
     openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
     openai_base_url: str = Field(default="https://api.openai.com/v1", alias="OPENAI_BASE_URL")
     openai_model: str = Field(default="gpt-4o-mini", alias="OPENAI_MODEL")

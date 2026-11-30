@@ -38,6 +38,32 @@ class LLMClient:
         self.embed_provider = (embed_provider or settings.embed_provider or "none").lower()
         self.embed_model = embed_model or settings.embed_model
         self.timeout = timeout
+        self._resolved_ollama_model: str | None = None
+
+    async def _resolve_ollama_model(self) -> str:
+        """Utilise le modèle configuré s'il est présent dans Ollama, sinon repli sur un modèle local disponible."""
+        if self._resolved_ollama_model:
+            return self._resolved_ollama_model
+        try:
+            async with httpx.AsyncClient(timeout=2.0) as client:
+                r = await client.get(f"{self.ollama_url}/api/tags")
+                if r.status_code == 200:
+                    names = [m.get("name", "") for m in r.json().get("models", [])]
+                    if self.ollama_model in names:
+                        self._resolved_ollama_model = self.ollama_model
+                        return self._resolved_ollama_model
+                    # Préférer qwen2.5 / llama / mistral hors modèles d'embedding
+                    for pref in ("qwen2.5:7b", "qwen2.5-coder:7b", "qwen2.5-coder:3b", "llama3.1:8b", "mistral"):
+                        if pref in names:
+                            self._resolved_ollama_model = pref
+                            return self._resolved_ollama_model
+                    for n in names:
+                        if n and "bge" not in n and "embed" not in n:
+                            self._resolved_ollama_model = n
+                            return self._resolved_ollama_model
+        except Exception:
+            pass
+        return self.ollama_model
 
     async def is_ollama_available(self) -> bool:
         try:
@@ -70,8 +96,9 @@ class LLMClient:
 
         try:
             if self.provider == "ollama":
+                model_name = await self._resolve_ollama_model()
                 payload: dict[str, Any] = {
-                    "model": self.ollama_model,
+                    "model": model_name,
                     "messages": [
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": wrapped_user},

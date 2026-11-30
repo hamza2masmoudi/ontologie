@@ -21,7 +21,7 @@ sources:
   status: loaded
   reason: Chargé depuis fichier brut officiel
   expected_count: ~139 articles, ~500+ paragraphs, Annexes I-III
-  loaded_count: 2041
+  loaded_count: 2049
   retrieved_at: '2026-11-30T09:42:38Z'
 - source_id: nist-ai-rmf
   name: NIST AI RMF 1.0 + Playbook

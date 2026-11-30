@@ -152,6 +152,9 @@ async def traverse_graph(
     # Normaliser "Article 53" -> "Art. 53" pour cibler directement les dispositions AI Act
     for art_num in re.findall(r"\b(?:article|art\.?)\s+(\d+)\b", safe_text, re.I):
         extra_queries.append(f"Art. {art_num}")
+    # Ajouter les termes techniques EN extraits par le LLM local (si actif)
+    for llm_term in situation.contexte.get("search_terms_en", []) or []:
+        extra_queries.append(str(llm_term))
     if "defense_cyber_ia" in situation.directions:
         extra_queries.extend(["detection monitoring incident", "network traffic analysis"])
     if "attaque_ia" in situation.directions:

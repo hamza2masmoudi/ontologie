@@ -93,6 +93,7 @@ def parse_ai_act_html(
 
     for art_num, paras in paragraphs_by_art.items():
         fr_paras = fr_paras_by_art.get(art_num, [])
+        article_inherited_roles: list[tuple[str, str]] = []  # [(concept_id, quote)]
         for idx, p_text in enumerate(paras, 1):
             fr_text = fr_paras[idx - 1] if idx - 1 < len(fr_paras) else p_text
             locator = f"Art. {art_num}({idx})"
@@ -387,6 +388,62 @@ def parse_ai_act_html(
                             version=VERSION,
                             locator=f"Omnibus Art. {target_art}",
                             quote=m_mod.group(0),
+                        )],
+                    ),
+                ))
+
+    # Annexe III : 8 domaines Haut Risque -> UseCase + QUALIFIES_AS HautRisque (si présents dans le HTML)
+    annex_iii_domains = [
+        ("1", "Biometrics", "Biométrie (Annexe III, pt 1)"),
+        ("2", "Critical infrastructure", "Infrastructures critiques (Annexe III, pt 2)"),
+        ("3", "Education and vocational training", "Éducation et formation professionnelle (Annexe III, pt 3)"),
+        ("4", "Employment, workers", "Emploi, gestion des travailleurs et recrutement (Annexe III, pt 4)"),
+        ("5", "Access to and enjoyment of essential private services", "Services privés et publics essentiels / crédit (Annexe III, pt 5)"),
+        ("6", "Law enforcement", "Maintien de l'ordre (Annexe III, pt 6)"),
+        ("7", "Migration, asylum and border control", "Migration, asile et contrôle aux frontières (Annexe III, pt 7)"),
+        ("8", "Administration of justice and democratic processes", "Administration de la justice et processus démocratiques (Annexe III, pt 8)"),
+    ]
+    hr_concept = "concept:SystemeIA:RiskClass:HautRisque"
+    for pt, en_key, fr_title in annex_iii_domains:
+        if en_key.lower() in html_text.lower():
+            uc_id = f"{SOURCE_ID}:{VERSION}:annex-iii-{pt}"
+            nodes.append(NodeBase(
+                id=uc_id,
+                label_fr=fr_title,
+                label_en=f"Annex III ({pt}) {en_key}",
+                definition=f"Domaine d'usage haut risque AI Act Annexe III point {pt} : {fr_title}.",
+                family=Family.SYSTEME_IA,
+                kind="UseCase",
+                sector=fr_title,
+                text=f"AI Act Annexe III point {pt} — {fr_title} ({en_key})"[:1200],
+                provenance=Provenance(
+                    source_id=SOURCE_ID,
+                    source_version=VERSION,
+                    source_ref=f"Annex III({pt})",
+                    source_url=URL_AI_ACT,
+                    asserted_by=AssertedBy.SOURCE,
+                    review_status=ReviewStatus.UNREVIEWED,
+                ),
+            ))
+            if not known_concepts or hr_concept in known_concepts:
+                edges.append(EdgeBase(
+                    source_id=uc_id,
+                    target_id=hr_concept,
+                    type=EdgeType.QUALIFIES_AS,
+                    qualifies_article="Art. 6(2) / Annex III",
+                    qualifies_defeasible=True,
+                    provenance=Provenance(
+                        source_id=SOURCE_ID,
+                        source_version=VERSION,
+                        source_ref=f"Annex III({pt})",
+                        source_url=URL_AI_ACT,
+                        asserted_by=AssertedBy.RULE,
+                        review_status=ReviewStatus.NEEDS_HUMAN_REVIEW,
+                        evidence=[Evidence(
+                            source_id=SOURCE_ID,
+                            version=VERSION,
+                            locator=f"Annex III({pt})",
+                            quote=en_key,
                         )],
                     ),
                 ))
