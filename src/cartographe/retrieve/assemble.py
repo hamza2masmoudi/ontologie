@@ -376,16 +376,23 @@ def assemble_response(
                     tier = 1 if k == "Incident" else 0
                     collected.append((tier, -float(it.badges.get("score", 0.0)), it, pr.referentiel))
         collected.sort(key=lambda x: (x[0], x[1], x[2].id))
-        return [
-            {
+        out_items: list[dict] = []
+        seen_refs: set[tuple[str, str]] = set()
+        for _, _, it, ref_id in collected:
+            key = (ref_id, (it.source_ref or it.id).strip().lower())
+            if key in seen_refs:
+                continue
+            seen_refs.add(key)
+            out_items.append({
                 "id": it.id,
                 "title": it.title,
                 "short_summary": it.short_summary or it.title,
                 "referentiel": ref_id,
                 "source_ref": it.source_ref,
-            }
-            for _, _, it, ref_id in collected[:limit]
-        ]
+            })
+            if len(out_items) >= limit:
+                break
+        return out_items
 
     excl_risk = () if q_hint == "prohibited" else ("ProhibitedUse",)
     executive_summary = {

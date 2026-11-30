@@ -9,7 +9,7 @@ from cartographe.models import AnalyzeRequest, AnalyzeResponse
 from cartographe.nlu.anchor import anchor_entities
 from cartographe.nlu.situation import extract_situation
 from cartographe.repo.base import GraphRepo
-from cartographe.retrieve.assemble import assemble_response
+from cartographe.retrieve.assemble import _truncate_words, assemble_response
 from cartographe.retrieve.traverse import traverse_graph
 
 
@@ -58,7 +58,7 @@ async def _generate_concise_brief(
     if not isinstance(out, dict):
         return None
     brief = {
-        k: str(out.get(k, "")).strip()[:220]
+        k: _truncate_words(str(out.get(k, "")).strip(), 260)
         for k in ("en_bref", "gouvernance", "risques", "mesures")
         if out.get(k)
     }

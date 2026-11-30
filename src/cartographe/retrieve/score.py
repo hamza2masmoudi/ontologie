@@ -63,9 +63,9 @@ def compute_score(
         import re as _re
         m_art = _re.search(r"Art\.\s*(\d+)", node.provenance.source_ref or "")
         art_i = int(m_art.group(1)) if m_art else 0
-        # Articles institutionnels (AI Office, autorités de surveillance, CEPD Art. 100) dépriorisés
-        is_institutional = (56 <= art_i <= 71) or (74 <= art_i <= 98) or (art_i == 100)
-        is_operator_core = art_i in (5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 50, 53, 55, 72, 73, 99, 101, 113)
+        # Articles institutionnels / procéduraux (organismes notifiés Art. 28-49, gouvernance/surveillance/amendes procédurales Art. 56-71, 74-112) dépriorisés
+        is_institutional = (28 <= art_i <= 49) or (56 <= art_i <= 71) or (74 <= art_i <= 112)
+        is_operator_core = art_i in (5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 50, 53, 55, 72, 73)
         if node.kind == "Norm":
             norm_priority += 0.14 if is_operator_core else (0.04 if not is_institutional else -0.26)
         elif node.kind == "Provision":
