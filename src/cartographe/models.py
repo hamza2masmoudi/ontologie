@@ -407,6 +407,7 @@ class CoverageStats(BaseModel):
 class RelevanceItem(BaseModel):
     id: str
     title: str
+    short_summary: Optional[str] = None
     badges: dict = Field(default_factory=dict)
     relevance_phrase: str
     source_excerpt: Optional[str] = None
@@ -435,6 +436,7 @@ class GraphNode(BaseModel):
     label: str
     family: str
     kind: str
+    source_id: Optional[str] = None
     score: float = 0.0
     is_input_entity: bool = False
     anchor_status: Optional[Literal["exact", "approx", "non_couvert"]] = None
@@ -444,6 +446,7 @@ class GraphEdge(BaseModel):
     source: str
     target: str
     type: str
+    source_id: Optional[str] = None
     is_unreviewed: bool = False
 
 

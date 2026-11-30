@@ -1,13 +1,25 @@
 // web/app.js — Cartographe UI principal
 // Modules ES, sans bundler, Cytoscape.js vendoré
 
-import { initGraph, updateGraph, showOntologyView, showDetailView, highlightPath } from './graph.js';
+import {
+    initGraph,
+    updateGraph,
+    showOntologyView,
+    showDetailView,
+    highlightPath,
+    resizeGraph,
+    FAMILY_LABELS,
+    REFERENTIEL_COLORS,
+    REFERENTIEL_LABELS,
+} from './graph.js';
 
 const API_BASE = '/v1';
 
 // ===== ÉTAT GLOBAL =====
 let currentAnalysis = null;
 let currentGraphData = null;
+let itemsById = new Map();
+const expandedReferentiels = new Set();
 
 // ===== DOM ELEMENTS =====
 const inputText = document.getElementById('input-text');
@@ -69,6 +81,14 @@ function setupEventListeners() {
     // Examples
     document.querySelectorAll('.example-btn').forEach(btn => {
         btn.addEventListener('click', () => loadExample(btn.dataset.example));
+    });
+
+    // Interactions graphe ontologique agrégé -> panneau latéral coloré par référentiel
+    document.addEventListener('ontologyEdgeSelected', e => renderEdgeDetailPanel(e.detail));
+    document.addEventListener('ontologyFamilySelected', e => renderFamilyDetailPanel(e.detail));
+    document.addEventListener('detailNodeSelected', e => {
+        const item = itemsById.get(e.detail.id);
+        if (item) openModal(item.item, item.referentiel);
     });
 }
 
@@ -193,13 +213,31 @@ function displayResults(analysis) {
         warningsEl.hidden = false;
     }
 
-    // Par référentiel
+    // Indexer les items par ID pour ouverture rapide depuis le graphe
+    itemsById = new Map();
+    expandedReferentiels.clear();
+    const listKeys = [
+        'obligations_exigences', 'recommandations_methodes', 'risques_techniques_attaque',
+        'vulnerabilites', 'dommages', 'objectifs_controle', 'mesures', 'sanctions_echeances',
+    ];
+    for (const ref of analysis.par_referentiel || []) {
+        for (const k of listKeys) {
+            for (const it of ref[k] || []) {
+                itemsById.set(it.id, { item: it, referentiel: ref.referentiel });
+            }
+        }
+    }
+
+    // Par référentiel (vue synthétique par défaut)
     renderReferentiel(analysis.par_referentiel);
 
-    // Graphe
+    // Graphe (Vue Ontologie agrégée par défaut)
     currentGraphData = analysis.graph;
+    viewBtns.ontology.classList.add('active');
+    viewBtns.detail.classList.remove('active');
     initGraph('cy-graph', analysis.graph);
-    renderLegend(analysis.graph.family_view);
+    renderLegend(analysis.graph);
+    resetGraphDetailPanel();
 
     // Raisonnement
     document.getElementById('reasoning-situation').textContent = JSON.stringify(analysis.situation, null, 2);
@@ -220,48 +258,92 @@ function displayResults(analysis) {
 
 function renderReferentiel(parReferentiel) {
     referentielContent.innerHTML = '';
+    if (!parReferentiel || !parReferentiel.length) {
+        referentielContent.innerHTML = '<div class="reasoning-section"><p>Aucun référentiel projeté pour cette saisie.</p></div>';
+        return;
+    }
+
+    const lists = [
+        { key: 'obligations_exigences', label: 'Obligations & exigences', class: 'obligations' },
+        { key: 'recommandations_methodes', label: 'Recommandations & méthodes', class: 'recommandations' },
+        { key: 'risques_techniques_attaque', label: 'Risques & techniques d\'attaque', class: 'risques' },
+        { key: 'vulnerabilites', label: 'Vulnérabilités', class: 'vulnerabilites' },
+        { key: 'dommages', label: 'Dommages', class: 'dommages' },
+        { key: 'objectifs_controle', label: 'Objectifs de contrôle', class: 'objectifs' },
+        { key: 'mesures', label: 'Mesures', class: 'mesures' },
+        { key: 'sanctions_echeances', label: 'Sanctions & échéances', class: 'sanctions' },
+    ];
 
     for (const ref of parReferentiel) {
         const block = document.createElement('div');
         block.className = 'referentiel-block';
 
-        let listsHtml = '';
-        const lists = [
-            { key: 'obligations_exigences', label: 'Obligations et exigences', class: 'obligations' },
-            { key: 'recommandations_methodes', label: 'Recommandations et méthodes', class: 'recommandations' },
-            { key: 'risques_techniques_attaque', label: 'Risques et techniques d\'attaque', class: 'risques' },
-            { key: 'vulnerabilites', label: 'Vulnérabilités', class: 'vulnerabilites' },
-            { key: 'dommages', label: 'Dommages', class: 'dommages' },
-            { key: 'objectifs_controle', label: 'Objectifs de contrôle', class: 'objectifs' },
-            { key: 'mesures', label: 'Mesures', class: 'mesures' },
-            { key: 'sanctions_echeances', label: 'Sanctions et échéances', class: 'sanctions' },
-        ];
+        const refColor = REFERENTIEL_COLORS[ref.referentiel] || '#475569';
+        const refLabel = REFERENTIEL_LABELS[ref.referentiel] || ref.referentiel;
+        const isExpanded = expandedReferentiels.has(ref.referentiel);
+
+        let totalCount = 0;
+        let bodyHtml = '';
 
         for (const list of lists) {
             const items = ref[list.key] || [];
             if (!items.length) continue;
+            totalCount += items.length;
 
-            listsHtml += `
-                <div class="referentiel-list ${list.class}">
-                    <h4>${list.label} (${items.length})</h4>
-                    ${items.map(item => renderItemRow(item, ref.referentiel)).join('')}
-                </div>
-            `;
+            if (isExpanded) {
+                bodyHtml += `
+                    <div class="referentiel-list ${list.class}">
+                        <h4>${list.label} (${items.length})</h4>
+                        ${items.map(item => renderItemRow(item, ref.referentiel)).join('')}
+                    </div>
+                `;
+            } else {
+                // Vue synthétique lisible au premier coup d'œil : Référentiel : A · B · C
+                bodyHtml += `
+                    <div class="compact-group">
+                        <div class="compact-group-title">${list.label} (${items.length})</div>
+                        <div class="compact-chips">
+                            ${items.map(item => renderCompactChip(item, ref.referentiel, refColor)).join('')}
+                        </div>
+                    </div>
+                `;
+            }
         }
 
-        if (!listsHtml) {
-            listsHtml = '<div class="referentiel-list"><p style="color:var(--color-text-muted);font-size:0.875rem;">Aucun élément pour ce référentiel</p></div>';
+        if (!bodyHtml) {
+            bodyHtml = '<div class="referentiel-list"><p style="color:var(--color-text-muted);font-size:0.875rem;">Aucun élément pour ce référentiel</p></div>';
         }
 
         block.innerHTML = `
-            <div class="referentiel-header">
-                <span>${ref.referentiel}</span>
-                <span class="referentiel-version">v${ref.version}</span>
+            <div class="referentiel-header" style="border-left: 4px solid ${refColor};">
+                <div class="ref-header-left">
+                    <span class="ref-color-dot" style="background:${refColor};"></span>
+                    <strong>${escapeHtml(refLabel)}</strong>
+                    <span class="referentiel-version">v${escapeHtml(ref.version)} · ${totalCount} élément${totalCount > 1 ? 's' : ''}</span>
+                </div>
+                <button type="button" class="ref-toggle-btn" data-ref="${escapeHtml(ref.referentiel)}">
+                    ${isExpanded ? 'Vue synthétique' : 'Déplier tout'}
+                </button>
             </div>
-            <div class="referentiel-lists">${listsHtml}</div>
+            <div class="referentiel-lists" style="padding: 0.75rem 1rem;">${bodyHtml}</div>
         `;
         referentielContent.appendChild(block);
     }
+}
+
+function renderCompactChip(item, referentielName, refColor) {
+    const shortLine = item.short_summary && item.short_summary !== item.title ? item.short_summary : '';
+    const shortTitle = item.title.length > 62 ? item.title.slice(0, 59) + '…' : item.title;
+    return `
+        <button type="button" class="compact-chip item-row"
+            style="border-left-color:${refColor};"
+            data-item='${JSON.stringify(item).replace(/'/g, "&apos;")}'
+            data-referentiel="${escapeHtml(referentielName)}"
+            title="Cliquer pour voir l'extrait source complet et le chemin Pourquoi ?">
+            <span class="compact-chip-title">${escapeHtml(shortTitle)}</span>
+            ${shortLine ? `<span class="compact-chip-sub">${escapeHtml(shortLine)}</span>` : ''}
+        </button>
+    `;
 }
 
 function renderItemRow(item, referentielName) {
@@ -288,8 +370,16 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-// Event delegation pour item-row
+// Event delegation pour item-row et bouton Déplier/Synthèse
 referentielContent.addEventListener('click', e => {
+    const toggleBtn = e.target.closest('.ref-toggle-btn');
+    if (toggleBtn) {
+        const refId = toggleBtn.dataset.ref;
+        if (expandedReferentiels.has(refId)) expandedReferentiels.delete(refId);
+        else expandedReferentiels.add(refId);
+        if (currentAnalysis) renderReferentiel(currentAnalysis.par_referentiel);
+        return;
+    }
     const row = e.target.closest('.item-row');
     if (row && !e.target.classList.contains('btn-pourquoi')) {
         openModal(JSON.parse(row.dataset.item.replace(/&apos;/g, "'")), row.dataset.referentiel);
@@ -383,6 +473,7 @@ function switchTab(tabName) {
         panel.classList.toggle('active', isActive);
         panel.hidden = !isActive;
     });
+    if (tabName === 'graph') setTimeout(() => resizeGraph(), 50);
     if (tabName === 'sources' && !sourcesLoaded) loadSourcesTab();
     if (tabName === 'glossary' && !glossaryLoaded) loadGlossaryTab();
 }
@@ -428,21 +519,165 @@ async function loadGlossaryTab() {
     }
 }
 
-// ===== LEGEND =====
-function renderLegend(familyView) {
+// ===== PANNEAU DÉTAIL GRAPHE AGRÉGÉ (CODE COULEUR PAR RÉFÉRENTIEL) =====
+function resetGraphDetailPanel() {
+    const panel = document.getElementById('graph-detail-panel');
+    if (!panel) return;
+    panel.innerHTML = `
+        <div class="graph-detail-empty">
+            <strong>Détail des interactions</strong>
+            <p style="margin-top:0.5rem;">Cliquez sur une <strong>liaison chiffrée</strong> entre deux familles (ex. <em>Volet Défense → Volet Attaque</em>) ou sur une <strong>famille</strong> dans le graphe pour voir la liste exacte des liens avec leur code couleur par référentiel.</p>
+        </div>
+    `;
+}
+
+function renderEdgeDetailPanel(edgeData, activeRefFilter = null) {
+    const panel = document.getElementById('graph-detail-panel');
+    if (!panel || !edgeData) return;
+
+    const sfLabel = FAMILY_LABELS[edgeData.sourceFamily] || edgeData.sourceFamily;
+    const tfLabel = FAMILY_LABELS[edgeData.targetFamily] || edgeData.targetFamily;
+    const allEdges = edgeData.detailEdges || [];
+    const bySource = edgeData.bySource || {};
+
+    const filtered = activeRefFilter ? allEdges.filter(e => e.referentiel === activeRefFilter) : allEdges;
+
+    const pillsHtml = Object.entries(bySource)
+        .sort((a, b) => b[1] - a[1])
+        .map(([refId, cnt]) => {
+            const col = REFERENTIEL_COLORS[refId] || '#475569';
+            const lbl = REFERENTIEL_LABELS[refId] || refId;
+            const cls = activeRefFilter && activeRefFilter !== refId ? 'ref-pill inactive' : 'ref-pill';
+            return `<button type="button" class="${cls}" style="background:${col};" data-ref-filter="${escapeHtml(refId)}">${escapeHtml(lbl)} (${cnt})</button>`;
+        }).join('');
+
+    const cardsHtml = filtered.map(e => {
+        const col = REFERENTIEL_COLORS[e.referentiel] || '#475569';
+        const lbl = REFERENTIEL_LABELS[e.referentiel] || e.referentiel;
+        return `
+            <div class="edge-detail-card" style="border-left-color:${col};" data-src-id="${escapeHtml(e.source)}" data-tgt-id="${escapeHtml(e.target)}">
+                <div class="edge-detail-meta">
+                    <span class="ref-pill" style="background:${col};cursor:default;">${escapeHtml(lbl)}</span>
+                    <span class="edge-detail-rel">${escapeHtml(e.type)}</span>
+                    ${e.is_unreviewed ? '<span class="badge badge-unreviewed">non revu</span>' : ''}
+                </div>
+                <div class="edge-detail-nodes">
+                    ${escapeHtml(e.sourceLabel)} <span style="color:#64748b;">→</span> ${escapeHtml(e.targetLabel)}
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    panel.innerHTML = `
+        <div class="graph-detail-header">
+            <h4>${escapeHtml(sfLabel)} → ${escapeHtml(tfLabel)} (${filtered.length}/${allEdges.length})</h4>
+            ${activeRefFilter ? '<button type="button" class="ref-toggle-btn" id="clear-ref-filter">Tous</button>' : ''}
+        </div>
+        <div class="ref-filter-bar">${pillsHtml}</div>
+        <div class="edge-detail-list">${cardsHtml || '<p style="font-size:0.85rem;color:#64748b;">Aucun lien pour ce filtre.</p>'}</div>
+    `;
+
+    panel.querySelectorAll('[data-ref-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const r = btn.dataset.refFilter;
+            renderEdgeDetailPanel(edgeData, activeRefFilter === r ? null : r);
+        });
+    });
+    const clearBtn = panel.querySelector('#clear-ref-filter');
+    if (clearBtn) clearBtn.addEventListener('click', () => renderEdgeDetailPanel(edgeData, null));
+
+    panel.querySelectorAll('.edge-detail-card').forEach(card => {
+        card.addEventListener('click', () => {
+            const found = itemsById.get(card.dataset.srcId) || itemsById.get(card.dataset.tgtId);
+            if (found) openModal(found.item, found.referentiel);
+        });
+    });
+}
+
+function renderFamilyDetailPanel(famData, activeRefFilter = null) {
+    const panel = document.getElementById('graph-detail-panel');
+    if (!panel || !famData) return;
+
+    const famLabel = FAMILY_LABELS[famData.family] || famData.family;
+    const allNodes = (famData.nodesList || []).filter(n => !n.is_input_entity);
+    const bySource = {};
+    for (const n of allNodes) {
+        const refId = n.source_id || 'terminologie-v0.1';
+        bySource[refId] = (bySource[refId] || 0) + 1;
+    }
+    const filtered = activeRefFilter ? allNodes.filter(n => (n.source_id || 'terminologie-v0.1') === activeRefFilter) : allNodes;
+
+    const pillsHtml = Object.entries(bySource)
+        .sort((a, b) => b[1] - a[1])
+        .map(([refId, cnt]) => {
+            const col = REFERENTIEL_COLORS[refId] || '#475569';
+            const lbl = REFERENTIEL_LABELS[refId] || refId;
+            const cls = activeRefFilter && activeRefFilter !== refId ? 'ref-pill inactive' : 'ref-pill';
+            return `<button type="button" class="${cls}" style="background:${col};" data-ref-filter="${escapeHtml(refId)}">${escapeHtml(lbl)} (${cnt})</button>`;
+        }).join('');
+
+    const cardsHtml = filtered.map(n => {
+        const refId = n.source_id || 'terminologie-v0.1';
+        const col = REFERENTIEL_COLORS[refId] || '#475569';
+        const lbl = REFERENTIEL_LABELS[refId] || refId;
+        return `
+            <div class="edge-detail-card" style="border-left-color:${col};" data-node-id="${escapeHtml(n.id)}">
+                <div class="edge-detail-meta">
+                    <span class="ref-pill" style="background:${col};cursor:default;">${escapeHtml(lbl)}</span>
+                    <span class="edge-detail-rel">${escapeHtml(n.kind)}</span>
+                </div>
+                <div class="edge-detail-nodes">${escapeHtml(n.label)}</div>
+            </div>
+        `;
+    }).join('');
+
+    panel.innerHTML = `
+        <div class="graph-detail-header">
+            <h4>Famille ${escapeHtml(famLabel)} (${filtered.length} nœuds)</h4>
+            ${activeRefFilter ? '<button type="button" class="ref-toggle-btn" id="clear-ref-filter">Tous</button>' : ''}
+        </div>
+        <div class="ref-filter-bar">${pillsHtml}</div>
+        <div class="edge-detail-list">${cardsHtml || '<p style="font-size:0.85rem;color:#64748b;">Aucun nœud dans cette famille pour cette saisie.</p>'}</div>
+    `;
+
+    panel.querySelectorAll('[data-ref-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const r = btn.dataset.refFilter;
+            renderFamilyDetailPanel(famData, activeRefFilter === r ? null : r);
+        });
+    });
+    const clearBtn = panel.querySelector('#clear-ref-filter');
+    if (clearBtn) clearBtn.addEventListener('click', () => renderFamilyDetailPanel(famData, null));
+
+    panel.querySelectorAll('.edge-detail-card').forEach(card => {
+        card.addEventListener('click', () => {
+            const found = itemsById.get(card.dataset.nodeId);
+            if (found) openModal(found.item, found.referentiel);
+        });
+    });
+}
+
+// ===== LEGEND (CODE COULEUR PAR RÉFÉRENTIEL) =====
+function renderLegend(graphData) {
     const legend = document.getElementById('graph-legend');
-    const colors = {
-        Element: '#8b5cf6', Acteur: '#ec4899', SystemeIA: '#06b6d4',
-        VoletAttaque: '#ef4444', VoletDefense: '#22c55e', Pilotage: '#f59e0b'
-    };
-    legend.innerHTML = familyView
-        .filter(f => f.count > 0)
-        .map(f => `
+    if (!legend || !graphData) return;
+    const refsPresent = new Set();
+    for (const n of graphData.nodes || []) {
+        if (n.source_id) refsPresent.add(n.source_id);
+    }
+    for (const e of graphData.edges || []) {
+        if (e.source_id) refsPresent.add(e.source_id);
+    }
+    legend.innerHTML = Array.from(refsPresent).sort().map(refId => {
+        const col = REFERENTIEL_COLORS[refId] || '#475569';
+        const lbl = REFERENTIEL_LABELS[refId] || refId;
+        return `
             <span class="legend-item">
-                <span class="legend-color" style="background:${colors[f.family] || '#666'}"></span>
-                ${f.family} (${f.count})
+                <span class="legend-color" style="background:${col}"></span>
+                ${escapeHtml(lbl)}
             </span>
-        `).join('');
+        `;
+    }).join('');
 }
 
 // ===== ANCHORS =====

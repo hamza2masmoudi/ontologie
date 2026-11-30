@@ -58,6 +58,20 @@ def _bucket_for_node(node: NodeBase) -> str:
     return "recommandations_methodes"
 
 
+def _short_summary(node: NodeBase) -> str:
+    """Résumé court et lisible (1 ligne ≤ 115 car.) pour la vue synthétique par référentiel."""
+    raw = (node.definition or node.text or node.label_fr or "").strip()
+    # Retirer le préfixe répétitif du titre si présent au début de la définition
+    for prefix in (node.label_fr, node.label_en or "", node.provenance.source_ref):
+        if prefix and raw.lower().startswith(prefix.lower()):
+            raw = raw[len(prefix):].lstrip(" :-—\n\t")
+    # Prendre la première phrase ou tronquer proprement
+    first_sent = raw.split(". ")[0].strip()
+    if len(first_sent) > 115:
+        first_sent = first_sent[:112].rstrip(" ,;:") + "…"
+    return first_sent or node.label_fr
+
+
 def _template_relevance_phrase(node: NodeBase, path: list[str], language: str = "fr") -> str:
     """Phrase de pertinence générée par gabarit déterministe (aucune hallucination)."""
     hop_info = path[-1] if path else f"{node.provenance.source_id} ({node.provenance.source_ref})"
@@ -166,6 +180,7 @@ def assemble_response(
         item = RelevanceItem(
             id=node.id,
             title=node.label_fr if options.language == "fr" else (node.label_en or node.label_fr),
+            short_summary=_short_summary(node),
             badges=badges,
             relevance_phrase=_template_relevance_phrase(node, path, options.language),
             source_excerpt=excerpt,
@@ -198,6 +213,7 @@ def assemble_response(
             label=n.label_fr[:80],
             family=n.family.value,
             kind=n.kind,
+            source_id=n.provenance.source_id,
             score=traversal.scores.get(n.id, 0.0),
             is_input_entity=False,
         ))
@@ -211,6 +227,7 @@ def assemble_response(
                 label=anc.text[:60],
                 family="SystemeIA",
                 kind="InputEntity",
+                source_id="saisie",
                 score=anc.score,
                 is_input_entity=True,
                 anchor_status=anc.anchor_status,
@@ -219,6 +236,7 @@ def assemble_response(
                 source=eid,
                 target=anc.concept_id,
                 type="ANCHORED_TO",
+                source_id="saisie",
                 is_unreviewed=False,
             ))
 
@@ -228,6 +246,7 @@ def assemble_response(
                 source=e.source_id,
                 target=e.target_id,
                 type=e.type.value,
+                source_id=e.provenance.source_id,
                 is_unreviewed=(e.provenance.review_status != ReviewStatus.VALIDATED),
             ))
 

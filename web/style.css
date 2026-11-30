@@ -262,7 +262,72 @@ body {
 .btn-secondary:hover { background: #f8f9fa; border-color: var(--color-primary); color: var(--color-primary); }
 .btn-secondary.active { background: var(--color-primary); color: white; border-color: var(--color-primary); }
 
-.cy-graph { width: 100%; height: 600px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.cy-graph { width: 100%; height: 540px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.graph-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 1rem; align-items: start; }
+.graph-canvas-col { min-width: 0; }
+.graph-hint { font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 0.5rem; }
+.graph-detail-panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    min-height: 540px;
+    max-height: 600px;
+    overflow-y: auto;
+}
+.graph-detail-empty { color: var(--color-text-muted); font-size: 0.875rem; line-height: 1.5; padding: 1rem 0; }
+.graph-detail-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--color-border); margin-bottom: 0.75rem; }
+.graph-detail-header h4 { font-size: 0.95rem; margin: 0; }
+.ref-filter-bar { display: flex; gap: 0.375rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.ref-pill {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    font-size: 0.72rem; font-weight: 600; color: #fff;
+    padding: 0.2rem 0.55rem; border-radius: 999px; border: none; cursor: pointer;
+    opacity: 0.92; transition: opacity 0.15s;
+}
+.ref-pill:hover { opacity: 1; }
+.ref-pill.inactive { opacity: 0.35; }
+.edge-detail-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.edge-detail-card {
+    padding: 0.6rem 0.75rem;
+    background: #f8fafc;
+    border-radius: var(--radius-sm);
+    border-left: 4px solid #475569;
+    font-size: 0.8125rem;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.edge-detail-card:hover { background: #eff6ff; }
+.edge-detail-meta { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.25rem; flex-wrap: wrap; }
+.edge-detail-rel { font-family: var(--font-mono); font-size: 0.7rem; background: #e2e8f0; color: #1e293b; padding: 0.1rem 0.4rem; border-radius: 4px; font-weight: 600; }
+.edge-detail-nodes { font-weight: 500; color: #0f172a; line-height: 1.35; }
+
+/* Vue synthétique par référentiel */
+.ref-header-left { display: flex; align-items: center; gap: 0.5rem; }
+.ref-color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.ref-toggle-btn {
+    background: none; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+    padding: 0.2rem 0.55rem; font-size: 0.72rem; cursor: pointer; color: var(--color-primary);
+}
+.ref-toggle-btn:hover { background: var(--color-primary-light); }
+.compact-group { margin-bottom: 0.75rem; }
+.compact-group-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-text-muted); margin-bottom: 0.4rem; }
+.compact-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.compact-chip {
+    display: inline-flex; flex-direction: column; align-items: flex-start;
+    max-width: 100%; text-align: left;
+    background: #f8fafc; border: 1px solid var(--color-border); border-left: 3px solid var(--color-primary);
+    border-radius: var(--radius-sm); padding: 0.35rem 0.6rem; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
+.compact-chip:hover { background: #eff6ff; border-color: var(--color-primary); }
+.compact-chip-title { font-size: 0.8125rem; font-weight: 600; color: #0f172a; }
+.compact-chip-sub { font-size: 0.72rem; color: var(--color-text-muted); margin-top: 0.1rem; }
+
+@media (max-width: 960px) {
+    .graph-layout { grid-template-columns: 1fr; }
+    .graph-detail-panel { min-height: 260px; }
+}
 .graph-legend { display: flex; gap: 1rem; flex-wrap: wrap; padding: 0.75rem; font-size: 0.75rem; }
 .legend-item { display: flex; align-items: center; gap: 0.375rem; }
 .legend-color { width: 12px; height: 12px; border-radius: 3px; }

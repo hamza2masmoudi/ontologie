@@ -15,7 +15,7 @@
 | mitre-d3fend | latest | 2024-01-01 | not_loaded | ~500+ defensive techniques | 0 | Tier 2 — optionnel ; ontologie non téléchargée |
 | nist-cyber-ai-profile | draft | 2025-06-01 | not_loaded | Concept 'direction' (sécuriser IA / défense cyber par IA / attaque par IA) | 0 | Tier 2 — optionnel ; projet préliminaire non téléchargé |
 | internal-excel | current | 2026-11-27 | not_loaded | Selon contenu fichier | 0 | Fichier Excel à fournir par l'utilisateur (onglets: 1. Exigences, 2. Moyens, 3. Exceptions, PARAM) |
-| iso-42001 | 2023 | 2023-12-01 | not_loaded | N/A | 0 | Norme payante — pas de téléchargement, pas d'extraction de texte (R9) |
-| iso-22989 | 2022 | 2022-12-01 | not_loaded | N/A | 0 | Norme payante — pas de téléchargement, pas d'extraction de texte (R9) |
-| iso-31000 | 2018 | 2018-02-01 | not_loaded | N/A | 0 | Norme payante — pas de téléchargement, pas d'extraction de texte (R9) |
+| iso-42001 | 2023 | 2023-12-01 | not_loaded | N/A | 0 | Norme payante ciblée (SMSI-IA) — pas de téléchargement ni d'extraction de texte (R9) |
+| iso-27090 | draft | 2025-01-01 | not_loaded | N/A | 0 | Norme payante ciblée (cybersécurité des systèmes d'IA) — pas d'extraction de texte (R9) |
+| iso-27001-ia | 2022 | 2022-10-25 | not_loaded | N/A | 0 | Norme payante ciblée uniquement sur les mesures applicables à l'IA — pas d'extraction de texte (R9) |
 | ebios-rm | 1.5 | 2024-09-01 | not_loaded | N/A | 0 | Méthode non catalogue ; concepts (RiskScenario, SourceDeRisque) déjà dans ontologie via terminologie |

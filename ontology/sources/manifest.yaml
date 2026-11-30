@@ -268,7 +268,7 @@ sources:
   expected_count: Selon contenu fichier
   loaded_count: 0
 - source_id: iso-42001
-  name: ISO/IEC 42001:2023
+  name: ISO/IEC 42001:2023 (SMSI-IA)
   editor: ISO/IEC
   tier: 3
   type: standard
@@ -279,37 +279,40 @@ sources:
   files: []
   licence: Payante (ISO) — aucun texte, jamais
   status: not_loaded
-  reason: Norme payante — pas de téléchargement, pas d'extraction de texte (R9)
+  reason: Norme payante ciblée (SMSI-IA) — pas de téléchargement ni d'extraction de
+    texte (R9)
   expected_count: N/A
   loaded_count: 0
-- source_id: iso-22989
-  name: ISO/IEC 22989:2022
+- source_id: iso-27090
+  name: ISO/IEC 27090 (Cybersécurité de l'IA)
+  editor: ISO/IEC
+  tier: 3
+  type: standard
+  version: draft
+  publication_date: '2025-01-01'
+  urls:
+  - https://www.iso.org/standard/56581.html
+  files: []
+  licence: Payante (ISO) — aucun texte, jamais
+  status: not_loaded
+  reason: Norme payante ciblée (cybersécurité des systèmes d'IA) — pas d'extraction
+    de texte (R9)
+  expected_count: N/A
+  loaded_count: 0
+- source_id: iso-27001-ia
+  name: ISO/IEC 27001:2022 (périmètre IA uniquement)
   editor: ISO/IEC
   tier: 3
   type: standard
   version: '2022'
-  publication_date: '2022-12-01'
+  publication_date: '2022-10-25'
   urls:
-  - https://www.iso.org/standard/74438.html
+  - https://www.iso.org/standard/27001
   files: []
   licence: Payante (ISO) — aucun texte, jamais
   status: not_loaded
-  reason: Norme payante — pas de téléchargement, pas d'extraction de texte (R9)
-  expected_count: N/A
-  loaded_count: 0
-- source_id: iso-31000
-  name: ISO 31000:2018
-  editor: ISO
-  tier: 3
-  type: standard
-  version: '2018'
-  publication_date: '2018-02-01'
-  urls:
-  - https://www.iso.org/standard/65694.html
-  files: []
-  licence: Payante (ISO) — aucun texte, jamais
-  status: not_loaded
-  reason: Norme payante — pas de téléchargement, pas d'extraction de texte (R9)
+  reason: Norme payante ciblée uniquement sur les mesures applicables à l'IA — pas
+    d'extraction de texte (R9)
   expected_count: N/A
   loaded_count: 0
 - source_id: ebios-rm

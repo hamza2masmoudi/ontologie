@@ -119,12 +119,23 @@
                     </div>
                     <div class="graph-controls">
                         <label>Nœuds max: <input type="range" id="max-nodes" min="20" max="200" value="80"><span id="max-nodes-val">80</span></label>
-                        <button id="btn-ontology-view" class="btn-secondary">Vue Ontologie</button>
-                        <button id="btn-detail-view" class="btn-secondary active">Vue Détail</button>
+                        <button id="btn-ontology-view" class="btn-secondary active">Vue Ontologie (agrégée)</button>
+                        <button id="btn-detail-view" class="btn-secondary">Vue Détail complète</button>
                     </div>
                 </div>
-                <div id="cy-graph" class="cy-graph" aria-label="Graphe d'interactions" role="img"></div>
-                <div id="graph-legend" class="graph-legend" aria-hidden="true"></div>
+                <div class="graph-layout">
+                    <div class="graph-canvas-col">
+                        <div class="graph-hint">💡 Cliquez sur un <strong>lien chiffré</strong> (ex. 10) ou sur une <strong>famille</strong> pour voir le détail coloré par référentiel.</div>
+                        <div id="cy-graph" class="cy-graph" aria-label="Graphe d'interactions" role="img"></div>
+                        <div id="graph-legend" class="graph-legend" aria-hidden="true"></div>
+                    </div>
+                    <aside id="graph-detail-panel" class="graph-detail-panel" aria-live="polite">
+                        <div class="graph-detail-empty">
+                            <strong>Détail des interactions</strong>
+                            <p>Cliquez sur une liaison entre deux familles (ex. <em>Défense → Attaque</em>) ou sur une famille dans le graphe pour explorer les liens précis et leur référentiel d'origine.</p>
+                        </div>
+                    </aside>
+                </div>
             </div>
 
             <!-- PANNEAU: RAISONNEMENT -->
