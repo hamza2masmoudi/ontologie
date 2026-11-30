@@ -36,11 +36,13 @@ async def generate_brief_for_response(
 
     def _fmt_fact(item: dict) -> str:
         title = (item.get("title") or "").strip()
-        summary = (item.get("short_summary") or "").strip()
+        # Nettoyer le préfixe code brut en début de titre pour éviter que le 3B le recopie tel quel
+        title_clean = re.sub(r"^(?:ASI|LLM)\d{2}\s*[—:-]\s*", "", title).strip()
         ref = item.get("referentiel", "")
         sref = item.get("source_ref", "")
-        body = summary if (summary and summary != title) else ""
-        return f"[{ref} {sref}] {title}" + (f" ({body[:110]})" if body else "")
+        if ref == "ai-act" and sref:
+            return f"{title_clean} (AI Act, {sref})"
+        return title_clean or title
 
     playbook_hints: list[str] = []
     for layer in (resp.technical_playbook or [])[:3]:
@@ -49,7 +51,7 @@ async def generate_brief_for_response(
             playbook_hints.append(f"{layer['layer']}: {', '.join(acts)}")
 
     grounded_facts = {
-        "situation": user_text.strip()[:280],
+        "situation": user_text.strip()[:260],
         "role": exec_sum.get("role"),
         "qualification": exec_sum.get("qualification_hint"),
         "obligations": [_fmt_fact(x) for x in exec_sum.get("top_obligations", [])[:3]],
@@ -58,15 +60,13 @@ async def generate_brief_for_response(
         "playbook": playbook_hints,
     }
 
-    # Prompt compact (~180 tokens -> préfill ultra-rapide sur Apple Silicon)
     system_prompt = (
-        "Tu es un RSSI / architecte IA parlant à un DSI. Réponds UNIQUEMENT en JSON valide avec les 4 clés exactes "
-        "\"en_bref\", \"gouvernance\", \"risques\", \"mesures\" (en français clair, fluide et concret).\n"
-        "Règles :\n"
-        "- Langage courant d'abord : INTERDIT de lister des codes secs (AML.T..., LLM01) ou des slugs de référentiels.\n"
-        "- Références discrètes entre parenthèses en fin de phrase uniquement si présentes dans les faits.\n"
-        "- 1 phrase claire par champ (max 25 mots), aucun avis juridique, n'invente aucune référence.\n"
-        "- Dans \"mesures\", donne 2-3 actions techniques concrètes issues de mesures/playbook (jamais d'articles AI Act)."
+        "Tu es un RSSI / architecte IA parlant à un DSI. Réponds UNIQUEMENT en JSON avec 4 chaînes de texte simples (jamais de tableau/liste) : "
+        "\"en_bref\", \"gouvernance\", \"risques\", \"mesures\".\n"
+        "Règles strictes :\n"
+        "- Chaque valeur est UNE vraie phrase complète en français naturel et clair (15 à 28 mots, jamais de style télégraphique ni de crochets).\n"
+        "- Traduis tout en langage concret pour un décideur ; cite les articles AI Act uniquement dans \"gouvernance\" entre parenthèses.\n"
+        "- Aucun avis juridique définitif, n'invente aucune référence absente des faits."
     )
     out = await llm_client.generate_json(
         system_prompt=system_prompt,
@@ -76,8 +76,15 @@ async def generate_brief_for_response(
     )
     if not isinstance(out, dict):
         return None
+
+    def _to_prose(val: object) -> str:
+        if isinstance(val, list):
+            parts = [str(x).strip().rstrip(".") for x in val if str(x).strip()]
+            return ("; ".join(parts) + ".") if parts else ""
+        return str(val or "").strip()
+
     brief = {
-        k: _truncate_words(str(out.get(k, "")).strip(), 340)
+        k: _truncate_words(_to_prose(out.get(k)), 340)
         for k in ("en_bref", "gouvernance", "risques", "mesures")
         if out.get(k)
     }
