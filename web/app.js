@@ -369,11 +369,24 @@ function renderExecutiveSummary(exec) {
         `;
     };
 
+    const brief = exec.llm_brief;
+    const briefHtml = brief ? `
+        <div class="llm-brief">
+            ${brief.en_bref ? `<p class="llm-brief-lead">${escapeHtml(brief.en_bref)}</p>` : ''}
+            <div class="llm-brief-points">
+                ${brief.gouvernance ? `<div><strong>⚖️ Gouvernance :</strong> ${escapeHtml(brief.gouvernance)}</div>` : ''}
+                ${brief.risques ? `<div><strong>⚔️ Risques :</strong> ${escapeHtml(brief.risques)}</div>` : ''}
+                ${brief.mesures ? `<div><strong>🛡️ Priorités :</strong> ${escapeHtml(brief.mesures)}</div>` : ''}
+            </div>
+        </div>
+    ` : '';
+
     box.innerHTML = `
         <div class="exec-header">
-            <h3>⚡ Synthèse exécutive</h3>
-            <span style="font-size:0.75rem;color:#64748b;">Aide à l'analyse, pas un avis juridique</span>
+            <h3>⚡ L'essentiel en bref</h3>
+            <span style="font-size:0.74rem;color:#64748b;">${brief ? 'Résumé LLM local (ancré sur le graphe) · ' : ''}Aide à l'analyse, pas un avis juridique</span>
         </div>
+        ${briefHtml}
         <div class="exec-meta-row">
             <span class="exec-pill">👤 Rôle : ${escapeHtml(exec.role || 'Non précisé')}</span>
             <span class="exec-pill">⚖️ ${escapeHtml(exec.qualification_hint || '')}</span>

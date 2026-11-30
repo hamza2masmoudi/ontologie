@@ -211,6 +211,16 @@ body {
     margin-bottom: 0.65rem;
 }
 .exec-header h3 { font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }
+.llm-brief {
+    background: rgba(56, 189, 248, 0.06);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: var(--radius-sm);
+    padding: 0.7rem 0.9rem;
+    margin-bottom: 0.75rem;
+}
+.llm-brief-lead { font-size: 0.88rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.45rem; }
+.llm-brief-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.45rem 0.9rem; font-size: 0.8rem; color: #cbd5e1; }
+.llm-brief-points strong { color: var(--accent); }
 .exec-meta-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem; font-size: 0.76rem; }
 .exec-pill {
     background: var(--bg-subtle); color: var(--text-primary);
