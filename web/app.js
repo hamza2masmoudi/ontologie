@@ -22,6 +22,8 @@ let itemsById = new Map();
 const expandedReferentiels = new Set();
 let activeProfileFilter = 'all';
 let activeSearchQuery = '';
+let diffMode = false;
+const implementedMeasures = new Set();
 
 // ===== DOM ELEMENTS =====
 const inputText = document.getElementById('input-text');
@@ -95,10 +97,26 @@ function setupEventListeners() {
     viewBtns.ontology.addEventListener('click', () => switchGraphView('ontology'));
     viewBtns.detail.addEventListener('click', () => switchGraphView('detail'));
 
-    // Examples
-    document.querySelectorAll('.example-btn').forEach(btn => {
+    // Examples & mode Diff
+    document.querySelectorAll('.example-btn[data-example]').forEach(btn => {
         btn.addEventListener('click', () => loadExample(btn.dataset.example));
     });
+    const btnDiff = document.getElementById('btn-toggle-diff');
+    if (btnDiff) {
+        btnDiff.addEventListener('click', () => {
+            diffMode = !diffMode;
+            btnDiff.classList.toggle('active', diffMode);
+            const wrap = document.getElementById('diff-after-wrap');
+            if (wrap) wrap.hidden = !diffMode;
+            btnAnalyze.querySelector('.btn-text').textContent = diffMode ? 'Comparer (Diff)' : 'Analyser';
+            if (diffMode && !inputText.value.trim()) {
+                inputText.value = 'Chatbot RAG interne en lecture seule basé sur un LLM et une base documentaire interne.';
+                const afterEl = document.getElementById('input-text-after');
+                if (afterEl) afterEl.value = 'Agent IA autonome connecté en écriture à notre ERP via un serveur MCP, avec mémoire persistante et lecture d emails entrants.';
+                updateCharCount();
+            }
+        });
+    }
 
     // Filtres rapides Par référentiel (profil + mot-clé)
     document.querySelectorAll('.profile-btn').forEach(btn => {
@@ -177,6 +195,14 @@ function loadExample(key) {
 async function runAnalysis() {
     const text = inputText.value.trim();
     if (!text) return;
+
+    if (diffMode) {
+        await runDiffAnalysis(text);
+        return;
+    }
+
+    const diffBox = document.getElementById('diff-results');
+    if (diffBox) diffBox.hidden = true;
 
     btnAnalyze.disabled = true;
     btnAnalyze.querySelector('.btn-text').textContent = 'Analyse...';
@@ -271,6 +297,10 @@ function displayResults(analysis) {
 
     // Synthèse exécutive (lecture en 5 secondes)
     renderExecutiveSummary(analysis.executive_summary);
+
+    // Playbook technique + Gap Analysis
+    implementedMeasures.clear();
+    renderTechnicalPlaybook(analysis.technical_playbook || []);
 
     // Par référentiel (vue synthétique par défaut)
     renderReferentiel(analysis.par_referentiel);
@@ -915,6 +945,145 @@ function exportMarkdown() {
         for (const q of a.questions) lines.push(`- ${q}`);
     }
     downloadFile('cartographe-analyse.md', lines.join('\n') + '\n', 'text/markdown;charset=utf-8');
+}
+
+async function runDiffAnalysis(textBefore) {
+    const afterEl = document.getElementById('input-text-after');
+    const textAfter = (afterEl?.value || '').trim();
+    if (!textAfter) {
+        inputError.textContent = 'Veuillez saisir une Architecture B pour comparer.';
+        inputError.hidden = false;
+        return;
+    }
+
+    btnAnalyze.disabled = true;
+    btnAnalyze.querySelector('.btn-text').textContent = 'Comparaison…';
+    btnAnalyze.querySelector('.btn-loader').hidden = false;
+    inputError.hidden = true;
+    resultsSection.hidden = true;
+
+    try {
+        const resp = await fetch(`${API_BASE}/diff`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                text_before: textBefore,
+                text_after: textAfter,
+                options: {
+                    depth: parseInt(document.getElementById('opt-depth').value),
+                    as_of: document.getElementById('opt-asof').value || undefined,
+                    include_unreviewed: document.getElementById('opt-unreviewed').checked,
+                    language: 'fr',
+                },
+            }),
+        });
+        if (!resp.ok) throw new Error('Erreur lors de la comparaison');
+        const diff = await resp.json();
+        renderDiffResults(diff);
+    } catch (err) {
+        inputError.textContent = err.message;
+        inputError.hidden = false;
+    } finally {
+        btnAnalyze.disabled = false;
+        btnAnalyze.querySelector('.btn-text').textContent = 'Comparer (Diff)';
+        btnAnalyze.querySelector('.btn-loader').hidden = true;
+    }
+}
+
+function renderDiffResults(diff) {
+    const box = document.getElementById('diff-results');
+    if (!box) return;
+    const renderCol = (title, items) => `
+        <div class="diff-col">
+            <h4>${title} (+${items.length})</h4>
+            ${items.length ? items.slice(0, 8).map(it => {
+                const col = REFERENTIEL_COLORS[it.referentiel] || '#818cf8';
+                const lbl = REFERENTIEL_LABELS[it.referentiel] || it.referentiel;
+                return `<div class="diff-item" style="border-left-color:${col};">
+                    <strong>${escapeHtml(it.title)}</strong>
+                    <small>${escapeHtml(lbl)} · ${escapeHtml(it.source_ref || '')}</small>
+                </div>`;
+            }).join('') : '<p style="font-size:0.78rem;color:#64748b;">Aucun nouvel élément</p>'}
+        </div>
+    `;
+    box.innerHTML = `
+        <div class="diff-headline">⚖️ ${escapeHtml(diff.delta_headline)}</div>
+        <div class="diff-grid">
+            ${renderCol('⚔️ Nouveaux risques & attaques', diff.added_risks || [])}
+            ${renderCol('⚖️ Nouvelles obligations', diff.added_obligations || [])}
+            ${renderCol('🛡️ Nouvelles mesures requises', diff.added_measures || [])}
+            ${renderCol('🚨 Nouvelles sanctions / jalons', diff.added_sanctions || [])}
+        </div>
+    `;
+    box.hidden = false;
+}
+
+function renderTechnicalPlaybook(playbook) {
+    const container = document.getElementById('playbook-content');
+    const gapBar = document.getElementById('gap-summary-bar');
+    if (!container || !gapBar) return;
+
+    const allActions = playbook.flatMap(l => l.actions || []);
+    const total = allActions.length;
+    const done = allActions.filter(a => implementedMeasures.has(a.id)).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    gapBar.innerHTML = `
+        <div>
+            <strong>🛠️ Gap Analysis interactif :</strong> cochez les mesures déjà en place dans votre SI —
+            <strong>${done} / ${total}</strong> couvertes (${total - done} restante${total - done > 1 ? 's' : ''})
+        </div>
+        <div style="display:flex;align-items:center;gap:0.6rem;">
+            <div class="gap-progress"><div class="gap-progress-fill" style="width:${pct}%;"></div></div>
+            <span style="font-family:var(--font-mono);font-size:0.78rem;">${pct}%</span>
+        </div>
+    `;
+
+    if (!playbook.length) {
+        container.innerHTML = '<div class="reasoning-section"><p>Aucune mesure technique remontée pour cette saisie.</p></div>';
+        return;
+    }
+
+    container.innerHTML = playbook.map(layer => `
+        <div class="playbook-card">
+            <div class="playbook-card-header">
+                <h4>${escapeHtml(layer.layer)} (${layer.actions.length})</h4>
+                <p>${escapeHtml(layer.focus)}</p>
+            </div>
+            <div class="playbook-actions">
+                ${layer.actions.map(act => {
+                    const col = REFERENTIEL_COLORS[act.referentiel] || '#38bdf8';
+                    const lbl = REFERENTIEL_LABELS[act.referentiel] || act.referentiel;
+                    const checked = implementedMeasures.has(act.id);
+                    return `
+                        <div class="playbook-action ${checked ? 'implemented' : ''}" style="border-left-color:${checked ? '#34d399' : col};">
+                            <input type="checkbox" class="gap-check" data-gap-id="${escapeHtml(act.id)}" ${checked ? 'checked' : ''} title="Marquer comme déjà en place">
+                            <div class="pb-body" data-pb-id="${escapeHtml(act.id)}">
+                                <div class="pb-title">${escapeHtml(act.title)}</div>
+                                <div class="pb-sub"><span style="color:${col};font-weight:600;">${escapeHtml(lbl)}</span> · ${escapeHtml(act.short_summary)}</div>
+                                ${act.mitigates?.length ? `<div class="pb-mitigates">Atténue : ${escapeHtml(act.mitigates.join(' · '))}</div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        </div>
+    `).join('');
+
+    container.querySelectorAll('.gap-check').forEach(cb => {
+        cb.addEventListener('change', () => {
+            const id = cb.dataset.gapId;
+            if (cb.checked) implementedMeasures.add(id);
+            else implementedMeasures.delete(id);
+            renderTechnicalPlaybook(playbook);
+        });
+    });
+    container.querySelectorAll('.pb-body').forEach(el => {
+        el.addEventListener('click', () => {
+            const found = itemsById.get(el.dataset.pbId);
+            if (found) openModal(found.item, found.referentiel);
+        });
+    });
 }
 
 // ===== ANCHORS =====

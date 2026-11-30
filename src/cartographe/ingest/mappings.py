@@ -213,3 +213,65 @@ def generate_candidate_mappings(
             ))
 
     return edges
+
+
+def refine_mappings_with_bge_m3(
+    edges: list[EdgeBase],
+    nodes_by_id: dict[str, NodeBase],
+    ollama_url: str = "http://localhost:11434",
+    embed_model: str = "bge-m3",
+    min_cosine: float = 0.62,
+) -> tuple[list[EdgeBase], dict[str, int]]:
+    """Filtre sémantiquement les correspondances candidates MAPS_TO via bge-m3 local (élimine le bruit TF-IDF).
+
+    Les correspondances natives (`asserted_by == SOURCE`) sont toujours conservées intactes.
+    """
+    import httpx
+
+    native = [e for e in edges if e.provenance.asserted_by == AssertedBy.SOURCE]
+    candidates = [e for e in edges if e.provenance.asserted_by != AssertedBy.SOURCE]
+    if not candidates:
+        return edges, {"kept": len(native), "kept_candidates": 0, "dropped": 0}
+
+    needed_ids = {e.source_id for e in candidates} | {e.target_id for e in candidates}
+    vecs: dict[str, list[float]] = {}
+    norms: dict[str, float] = {}
+
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            for nid in sorted(needed_ids):
+                n = nodes_by_id.get(nid)
+                if not n:
+                    continue
+                txt = f"{n.label_en or n.label_fr}: {(n.definition or n.text or '')[:350]}"
+                r = client.post(f"{ollama_url.rstrip('/')}/api/embeddings", json={"model": embed_model, "prompt": txt})
+                if r.status_code != 200:
+                    return edges, {"kept": len(edges), "kept_candidates": len(candidates), "dropped": 0}
+                v = r.json().get("embedding")
+                if isinstance(v, list) and v:
+                    vecs[nid] = v
+                    norms[nid] = math.sqrt(sum(x * x for x in v)) or 1.0
+    except Exception:
+        return edges, {"kept": len(edges), "kept_candidates": len(candidates), "dropped": 0}
+
+    kept_cands: list[EdgeBase] = []
+    dropped = 0
+    for e in candidates:
+        vs = vecs.get(e.source_id)
+        vt = vecs.get(e.target_id)
+        if not vs or not vt:
+            dropped += 1
+            continue
+        sim = sum(a * b for a, b in zip(vs, vt)) / (norms[e.source_id] * norms[e.target_id])
+        if sim >= min_cosine:
+            e.provenance.confidence = round(float(sim), 3)
+            e.rationale = f"Similarité sémantique bge-m3 ({sim:.2f}) entre {e.source_id.split(':')[0]} et {e.target_id.split(':')[0]}"
+            kept_cands.append(e)
+        else:
+            dropped += 1
+
+    return native + kept_cands, {
+        "kept": len(native) + len(kept_cands),
+        "kept_candidates": len(kept_cands),
+        "dropped": dropped,
+    }

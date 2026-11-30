@@ -362,10 +362,55 @@ def assemble_response(
         "top_sanctions": _top_items(("sanctions_echeances",), 2),
     }
 
+    # 5. Playbook technique concret regroupé par couche d'architecture (uniquement depuis les mesures réelles du graphe)
+    layer_rules: list[tuple[str, str, tuple[str, ...]]] = [
+        ("Entrées, Prompts & Sorties", "Filtrage, validation d'entrée/sortie et défense contre l'injection", ("prompt", "input", "output", "sanitiz", "filter", "inject", "jailbreak", "guardrail", "encoding")),
+        ("Agents, Outils & Serveurs MCP", "Moindre privilège, sandboxing et contrôle d'exécution d'outils", ("agent", "tool", "mcp", "privilege", "sandbox", "exec", "autonom", "agency", "rce", "least")),
+        ("Données, RAG & Embeddings", "Isolation multi-tenant, intégrité des données et prévention des fuites", ("data", "rag", "vector", "embedding", "poison", "privacy", "pii", "leak", "exfiltrat", "memory", "training")),
+        ("Accès, Identités & Supply Chain", "Authentification, autorisation, dépendances et provenance modèles", ("access", "auth", "identity", "supply", "third-party", "vendor", "ac-", "ia-", "credential", "token")),
+        ("Détection, Journalisation & SOC", "Monitoring continu, télémétrie, détection d'anomalies et réponse", ("monitor", "log", "audit", "detect", "incident", "alert", "siem", "de.", "rs.", "au-", "d3-")),
+        ("Gouvernance, Tests & Résilience", "Évaluation adversariale (red-teaming), documentation et cycle de vie", ("govern", "risk", "test", "red team", "robust", "evaluat", "document", "policy", "review", "iso")),
+    ]
+
+    layers_map: dict[str, dict] = {
+        name: {"layer": name, "focus": focus, "actions": [], "mitigated_risks": []}
+        for name, focus, _ in layer_rules
+    }
+    # Indexer quels risques sont atténués par chaque mesure via les arêtes MITIGATES
+    mitigates_targets: dict[str, list[str]] = defaultdict(list)
+    for e in traversal.edges:
+        if e.type.value == "MITIGATES" and e.target_id in traversal.nodes:
+            mitigates_targets[e.source_id].append(traversal.nodes[e.target_id].label_fr[:60])
+
+    for pr in par_referentiel:
+        for bn in ("mesures", "objectifs_controle"):
+            for it in getattr(pr, bn, []):
+                blob = f"{it.title} {it.short_summary or ''} {it.source_ref or ''}".lower()
+                assigned = None
+                for lname, _, kws in layer_rules:
+                    if any(kw in blob for kw in kws):
+                        assigned = lname
+                        break
+                if not assigned:
+                    assigned = "Gouvernance, Tests & Résilience"
+                bucket = layers_map[assigned]
+                if len(bucket["actions"]) < 6:
+                    bucket["actions"].append({
+                        "id": it.id,
+                        "title": it.title,
+                        "short_summary": it.short_summary or it.title,
+                        "referentiel": pr.referentiel,
+                        "source_ref": it.source_ref,
+                        "mitigates": mitigates_targets.get(it.id, [])[:3],
+                    })
+
+    technical_playbook = [v for v in layers_map.values() if v["actions"]]
+
     return AnalyzeResponse(
         situation=clean_situation,
         coverage=coverage,
         executive_summary=executive_summary,
+        technical_playbook=technical_playbook,
         par_referentiel=par_referentiel,
         graph=GraphResult(nodes=graph_nodes, edges=graph_edges, family_view=family_view),
         summary=summary,

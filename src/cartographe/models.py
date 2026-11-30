@@ -466,6 +466,7 @@ class AnalyzeResponse(BaseModel):
     situation: Situation
     coverage: CoverageStats
     executive_summary: dict = Field(default_factory=dict)
+    technical_playbook: list[dict] = Field(default_factory=list)
     par_referentiel: list[ParReferentiel]
     graph: GraphResult
     summary: str
@@ -473,6 +474,24 @@ class AnalyzeResponse(BaseModel):
     trace: list[dict] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+
+
+class DiffRequest(BaseModel):
+    text_before: str = Field(..., min_length=1, max_length=8000)
+    text_after: str = Field(..., min_length=1, max_length=8000)
+    options: "AnalyzeOptions" = Field(default_factory=lambda: AnalyzeOptions())
+
+
+class DiffResponse(BaseModel):
+    before_summary: dict
+    after_summary: dict
+    added_obligations: list[dict] = Field(default_factory=list)
+    added_risks: list[dict] = Field(default_factory=list)
+    added_measures: list[dict] = Field(default_factory=list)
+    added_sanctions: list[dict] = Field(default_factory=list)
+    removed_count: int = 0
+    unchanged_count: int = 0
+    delta_headline: str = ""
 
 
 class NodeDetail(BaseModel):

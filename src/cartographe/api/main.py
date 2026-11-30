@@ -19,6 +19,8 @@ from cartographe.llm.client import LLMClient
 from cartographe.models import (
     AnalyzeRequest,
     AnalyzeResponse,
+    DiffRequest,
+    DiffResponse,
     Family,
     GlossaryEntry,
     HealthResponse,
@@ -134,6 +136,72 @@ async def analyze(
 ):
     """Analyse un texte libre et retourne obligations, risques, mesures, graphe, trace."""
     return await analyze_text(request, repo, llm_client=llm)
+
+
+@app.post("/v1/diff", response_model=DiffResponse, tags=["Analysis"])
+async def diff_architectures(
+    request: DiffRequest,
+    repo: GraphRepo = Depends(get_repo_dep),
+    llm: LLMClient = Depends(get_llm_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Compare deux architectures (Avant / Après) et retourne le delta exact de risques, obligations et mesures."""
+    before = await analyze_text(AnalyzeRequest(text=request.text_before, options=request.options), repo, llm_client=llm)
+    after = await analyze_text(AnalyzeRequest(text=request.text_after, options=request.options), repo, llm_client=llm)
+
+    def _collect(resp: AnalyzeResponse) -> dict[str, dict]:
+        out: dict[str, dict] = {}
+        buckets = (
+            ("obligations_exigences", "obligation"),
+            ("risques_techniques_attaque", "risk"),
+            ("vulnerabilites", "risk"),
+            ("dommages", "risk"),
+            ("mesures", "measure"),
+            ("objectifs_controle", "measure"),
+            ("sanctions_echeances", "sanction"),
+        )
+        for pr in resp.par_referentiel:
+            for bname, cat in buckets:
+                for it in getattr(pr, bname, []):
+                    out[it.id] = {
+                        "id": it.id,
+                        "cat": cat,
+                        "title": it.title,
+                        "short_summary": it.short_summary or it.title,
+                        "referentiel": pr.referentiel,
+                        "source_ref": it.source_ref,
+                    }
+        return out
+
+    map_b = _collect(before)
+    map_a = _collect(after)
+    added_ids = [i for i in map_a if i not in map_b]
+    removed_ids = [i for i in map_b if i not in map_a]
+    unchanged_ids = [i for i in map_a if i in map_b]
+
+    added_obligations = [map_a[i] for i in added_ids if map_a[i]["cat"] == "obligation"]
+    added_risks = [map_a[i] for i in added_ids if map_a[i]["cat"] == "risk"]
+    added_measures = [map_a[i] for i in added_ids if map_a[i]["cat"] == "measure"]
+    added_sanctions = [map_a[i] for i in added_ids if map_a[i]["cat"] == "sanction"]
+
+    headline = (
+        f"Évolution détectée : +{len(added_risks)} nouveau(x) risque(s), "
+        f"+{len(added_obligations)} nouvelle(s) obligation(s), "
+        f"+{len(added_measures)} nouvelle(s) mesure(s), "
+        f"+{len(added_sanctions)} sanction(s)/échéance(s) "
+        f"({len(unchanged_ids)} inchangés, {len(removed_ids)} retirés)."
+    )
+    return DiffResponse(
+        before_summary=before.executive_summary,
+        after_summary=after.executive_summary,
+        added_obligations=added_obligations[:20],
+        added_risks=added_risks[:20],
+        added_measures=added_measures[:20],
+        added_sanctions=added_sanctions[:10],
+        removed_count=len(removed_ids),
+        unchanged_count=len(unchanged_ids),
+        delta_headline=headline,
+    )
 
 
 @app.get("/v1/node/{node_id:path}", response_model=NodeDetail, tags=["Graph"])

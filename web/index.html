@@ -33,6 +33,7 @@
                     <button type="button" class="example-btn" data-example="architecture" role="listitem">🏗️ Chatbot RAG</button>
                     <button type="button" class="example-btn" data-example="precise" role="listitem">🤖 Agent MCP</button>
                     <button type="button" class="example-btn" data-example="defense" role="listitem">🛡️ SOC / Défense IA</button>
+                    <button type="button" id="btn-toggle-diff" class="example-btn example-diff" role="listitem">⚖️ Comparer (Diff)</button>
                 </div>
             </div>
 
@@ -43,6 +44,16 @@
                     aria-label="Texte à analyser"
                     rows="4"
                 ></textarea>
+
+                <div id="diff-after-wrap" class="diff-after-wrap" hidden>
+                    <div class="diff-label">⚖️ Architecture B (évolution envisagée — pour calculer le delta)</div>
+                    <textarea
+                        id="input-text-after"
+                        placeholder="Décrivez l'architecture cible ou l'ajout (ex : ajout d'un agent autonome connecté au serveur MCP en écriture ERP)…"
+                        aria-label="Architecture cible"
+                        rows="3"
+                    ></textarea>
+                </div>
 
                 <div class="composer-footer">
                     <div class="composer-left">
@@ -80,6 +91,9 @@
             <div id="input-error" class="error" hidden></div>
         </section>
 
+        <!-- RÉSULTAT DIFF D'ARCHITECTURE -->
+        <section id="diff-results" class="diff-results" hidden aria-label="Delta d'architecture"></section>
+
         <!-- RÉSULTATS -->
         <section id="results" class="results-section" hidden aria-labelledby="results-title">
             <!-- BARRE COMPACTE COUVERTURE + EXPORT -->
@@ -102,9 +116,10 @@
             <!-- SYNTHÈSE EXÉCUTIVE -->
             <div id="executive-summary" class="exec-summary" hidden aria-label="Synthèse exécutive"></div>
 
-            <!-- ONGLETS PRINCIPAUX (3 VUES ÉPURÉES) -->
+            <!-- ONGLETS PRINCIPAUX -->
             <div class="tabs" role="tablist" aria-label="Vues des résultats">
                 <button role="tab" id="tab-graph" data-tab="graph" class="tab-btn active" aria-selected="true" aria-controls="panel-graph">🕸️ Graphe</button>
+                <button role="tab" id="tab-playbook" data-tab="playbook" class="tab-btn" aria-selected="false" aria-controls="panel-playbook">🛠️ Guide technique & Gap</button>
                 <button role="tab" id="tab-referentiel" data-tab="referentiel" class="tab-btn" aria-selected="false" aria-controls="panel-referentiel">📚 Par référentiel</button>
                 <button role="tab" id="tab-reasoning" data-tab="reasoning" class="tab-btn" aria-selected="false" aria-controls="panel-reasoning">🧠 Raisonnement</button>
             </div>
@@ -145,6 +160,12 @@
                         </div>
                     </aside>
                 </div>
+            </div>
+
+            <!-- PANNEAU 1B: PLAYBOOK TECHNIQUE & GAP ANALYSIS -->
+            <div role="tabpanel" id="panel-playbook" class="tab-panel" aria-labelledby="tab-playbook" hidden>
+                <div id="gap-summary-bar" class="gap-summary-bar"></div>
+                <div id="playbook-content" class="playbook-grid"></div>
             </div>
 
             <!-- PANNEAU 2: PAR RÉFÉRENTIEL -->
