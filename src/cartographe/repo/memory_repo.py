@@ -2,6 +2,7 @@
 # Implémentation en mémoire de GraphRepo — tests, CI sans Docker
 # Parité fonctionnelle avec Neo4jRepo
 
+import re
 from datetime import datetime
 from typing import Any, Literal
 from collections import defaultdict
@@ -11,10 +12,22 @@ from cartographe.models import (
 )
 from cartographe.repo.base import GraphRepo, GraphRepoError, NodeNotFoundError, ConstraintViolationError
 
+_WORD_RE = re.compile(r"[a-zà-ÿ0-9]+")
+
+
+def _extract_trigrams(text: str) -> set[str]:
+    tgs: set[str] = set()
+    for w in _WORD_RE.findall(text):
+        lw = len(w)
+        if lw >= 3:
+            for i in range(lw - 2):
+                tgs.add(w[i : i + 3])
+    return tgs
+
 
 class MemoryRepo(GraphRepo):
     """Repository en mémoire pour tests et CI.
-    Même interface que Neo4jRepo, stockage dans dicts Python.
+    Même interface que Neo4jRepo, stockage dans dicts Python avec index trigramme inversé.
     """
 
     def __init__(self):
@@ -22,6 +35,9 @@ class MemoryRepo(GraphRepo):
         self._edges: list[EdgeBase] = []
         self._adjacency: dict[str, list[EdgeBase]] = defaultdict(list)
         self._reverse_adjacency: dict[str, list[EdgeBase]] = defaultdict(list)
+        self._search_text: dict[str, str] = {}
+        self._trigram_index: dict[str, set[str]] = defaultdict(set)
+        self._concept_nodes: list[NodeBase] = []
         self._connected = False
 
     async def connect(self) -> None:
@@ -114,30 +130,47 @@ class MemoryRepo(GraphRepo):
         kinds: list[str] | None = None,
         limit: int = 20,
     ) -> list[tuple[NodeBase, float]]:
-        """Recherche textuelle simple (substring matching) avec score basique."""
+        """Recherche textuelle accélérée par index trigramme inversé (exactement équivalente au substring matching)."""
         query_lower = query.lower()
-        results = []
+        if not query_lower:
+            return []
 
-        for node in self._nodes.values():
-            if families and node.family not in families:
+        # Pré-filtrage exact par intersection des trigrammes les plus sélectifs
+        q_trigrams = _extract_trigrams(query_lower)
+        candidate_ids: set[str] | None = None
+        if q_trigrams:
+            # Trier par fréquence croissante pour couper le set candidat dès le premier trigramme rare
+            sets = [self._trigram_index.get(tg) for tg in q_trigrams]
+            if any(s is None for s in sets):
+                return []
+            sets.sort(key=len)  # type: ignore[arg-type]
+            candidate_ids = set(sets[0])  # type: ignore[arg-type]
+            for s in sets[1:]:
+                candidate_ids.intersection_update(s)  # type: ignore[arg-type]
+                if not candidate_ids:
+                    return []
+
+        results: list[tuple[NodeBase, float]] = []
+        fam_set = set(families) if families else None
+        kind_set = set(kinds) if kinds else None
+        iter_ids = candidate_ids if candidate_ids is not None else self._nodes.keys()
+
+        for nid in iter_ids:
+            node = self._nodes[nid]
+            if fam_set and node.family not in fam_set:
                 continue
-            if kinds and node.kind not in kinds:
+            if kind_set and node.kind not in kind_set:
                 continue
 
-            # Calcul score basique
-            score = 0.0
-            searchable = " ".join(filter(None, [
-                node.label_fr, node.label_en, node.definition, node.text
-            ])).lower()
-
-            if query_lower in searchable:
-                # Score basé sur position et fréquence
-                score = 1.0 - (searchable.find(query_lower) / max(len(searchable), 1)) * 0.5
+            searchable = self._search_text.get(nid, "")
+            pos = searchable.find(query_lower)
+            if pos != -1:
+                score = 1.0 - (pos / max(len(searchable), 1)) * 0.5
                 score += searchable.count(query_lower) * 0.1
-                score = min(score, 1.0)
+                if score > 1.0:
+                    score = 1.0
                 results.append((node, score))
 
-        # Trier par score décroissant
         results.sort(key=lambda x: x[1], reverse=True)
         return results[:limit]
 
@@ -188,6 +221,14 @@ class MemoryRepo(GraphRepo):
         if node.id in self._nodes:
             raise ConstraintViolationError(f"Node ID already exists: {node.id}")
         self._nodes[node.id] = node
+        searchable = " ".join(filter(None, [
+            node.label_fr, node.label_en, node.definition, node.text
+        ])).lower()
+        self._search_text[node.id] = searchable
+        for tg in _extract_trigrams(searchable):
+            self._trigram_index[tg].add(node.id)
+        if node.id.startswith("concept:"):
+            self._concept_nodes.append(node)
 
     async def create_nodes_batch(self, nodes: list[NodeBase]) -> None:
         for node in nodes:
@@ -213,6 +254,9 @@ class MemoryRepo(GraphRepo):
         self._edges.clear()
         self._adjacency.clear()
         self._reverse_adjacency.clear()
+        self._search_text.clear()
+        self._trigram_index.clear()
+        self._concept_nodes.clear()
 
     # ===== INDEX (no-op en mémoire) =====
 

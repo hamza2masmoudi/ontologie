@@ -25,6 +25,7 @@ let activeSearchQuery = '';
 let activePrioFilter = 'all';
 let activeOwnerFilter = 'all';
 let diffMode = false;
+let activeAnalysisToken = 0;
 const GAP_STORAGE_KEY = 'cartographe_gap_v1';
 const implementedMeasures = new Set(JSON.parse(localStorage.getItem(GAP_STORAGE_KEY) || '[]'));
 
@@ -265,19 +266,23 @@ async function runAnalysis() {
     inputError.hidden = true;
     resultsSection.hidden = true;
 
+    const token = ++activeAnalysisToken;
+    const reqPayload = {
+        text,
+        options: {
+            depth: parseInt(document.getElementById('opt-depth').value, 10),
+            as_of: document.getElementById('opt-asof').value || undefined,
+            include_unreviewed: document.getElementById('opt-unreviewed').checked,
+            include_brief: false,
+            language: 'fr',
+        },
+    };
+
     try {
         const resp = await fetch(`${API_BASE}/analyze`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                text,
-                options: {
-                    depth: parseInt(document.getElementById('opt-depth').value, 10),
-                    as_of: document.getElementById('opt-asof').value || undefined,
-                    include_unreviewed: document.getElementById('opt-unreviewed').checked,
-                    language: 'fr',
-                },
-            }),
+            body: JSON.stringify(reqPayload),
         });
 
         if (!resp.ok) {
@@ -286,7 +291,13 @@ async function runAnalysis() {
         }
 
         currentAnalysis = await resp.json();
-        displayResults(currentAnalysis);
+        const needsBrief = !currentAnalysis.situation?.contexte?.out_of_scope && (currentAnalysis.par_referentiel?.length || 0) > 0;
+        displayResults(currentAnalysis, { briefLoading: needsBrief });
+
+        // Chargement progressif non-bloquant de la synthèse exécutive LLM local
+        if (needsBrief) {
+            fetchExecutiveBrief(reqPayload, token);
+        }
     } catch (err) {
         inputError.textContent = err.message;
         inputError.hidden = false;
@@ -297,7 +308,36 @@ async function runAnalysis() {
     }
 }
 
-function displayResults(analysis) {
+async function fetchExecutiveBrief(reqPayload, token) {
+    try {
+        const resp = await fetch(`${API_BASE}/brief`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(reqPayload),
+        });
+        if (token !== activeAnalysisToken || !currentAnalysis) return;
+        if (!resp.ok) {
+            renderExecutiveSummary(currentAnalysis.executive_summary, false);
+            return;
+        }
+        const data = await resp.json();
+        if (token !== activeAnalysisToken || !currentAnalysis) return;
+        if (data.llm_brief) {
+            currentAnalysis.executive_summary.llm_brief = data.llm_brief;
+            currentAnalysis.executive_summary.llm_used = true;
+            currentAnalysis.executive_summary.llm_model = data.llm_model || 'local';
+            currentAnalysis.executive_summary.brief_elapsed_ms = data.elapsed_ms;
+        }
+        renderExecutiveSummary(currentAnalysis.executive_summary, false);
+        renderDossierPanel();
+    } catch {
+        if (token === activeAnalysisToken && currentAnalysis) {
+            renderExecutiveSummary(currentAnalysis.executive_summary, false);
+        }
+    }
+}
+
+function displayResults(analysis, { briefLoading = false } = {}) {
     currentAnalysis = analysis;
     resultsSection.hidden = false;
 
@@ -351,7 +391,7 @@ function displayResults(analysis) {
     }
 
     // Rendu de toutes les vues
-    renderExecutiveSummary(analysis.executive_summary);
+    renderExecutiveSummary(analysis.executive_summary, briefLoading);
     renderAttackChains(analysis.attack_chains || []);
     renderTechnicalPlaybook(analysis.technical_playbook || []);
     renderDossierPanel();
@@ -384,7 +424,7 @@ function displayResults(analysis) {
 }
 
 // ===== 1. SYNTHÈSE EXÉCUTIVE =====
-function renderExecutiveSummary(exec) {
+function renderExecutiveSummary(exec, briefLoading = false) {
     const box = document.getElementById('executive-summary');
     if (!box) return;
     if (!exec || (!exec.top_obligations?.length && !exec.top_risks?.length && !exec.top_measures?.length)) {
@@ -416,27 +456,50 @@ function renderExecutiveSummary(exec) {
 
     const brief = exec.llm_brief;
     const refCount = currentAnalysis?.par_referentiel?.length || 0;
-    const briefBlock = brief ? `
-        ${brief.en_bref ? `<p class="brief-lead">${escapeHtml(brief.en_bref)}</p>` : ''}
-        <div class="brief-pillars">
-            ${brief.gouvernance ? `<div class="brief-pillar"><div class="brief-pillar-label">Gouvernance &amp; Conformité</div><p>${escapeHtml(brief.gouvernance)}</p></div>` : ''}
-            ${brief.risques ? `<div class="brief-pillar"><div class="brief-pillar-label">Risques majeurs</div><p>${escapeHtml(brief.risques)}</p></div>` : ''}
-            ${brief.mesures ? `<div class="brief-pillar"><div class="brief-pillar-label">Priorités d'action</div><p>${escapeHtml(brief.mesures)}</p></div>` : ''}
-        </div>
-    ` : `<p class="brief-lead">${escapeHtml(currentAnalysis?.summary || '')}</p>`;
+    const modelName = exec.llm_model || 'qwen2.5:3b';
+    let briefBlock;
+    if (brief) {
+        briefBlock = `
+            ${brief.en_bref ? `<p class="brief-lead">${escapeHtml(brief.en_bref)}</p>` : ''}
+            <div class="brief-pillars">
+                ${brief.gouvernance ? `<div class="brief-pillar"><div class="brief-pillar-label">Gouvernance &amp; Conformité</div><p>${escapeHtml(brief.gouvernance)}</p></div>` : ''}
+                ${brief.risques ? `<div class="brief-pillar"><div class="brief-pillar-label">Risques majeurs</div><p>${escapeHtml(brief.risques)}</p></div>` : ''}
+                ${brief.mesures ? `<div class="brief-pillar"><div class="brief-pillar-label">Priorités d'action</div><p>${escapeHtml(brief.mesures)}</p></div>` : ''}
+            </div>
+        `;
+    } else if (briefLoading) {
+        briefBlock = `
+            <div class="brief-skeleton" aria-busy="true">
+                <div class="skel-line skel-lead"></div>
+                <div class="skel-line skel-lead-short"></div>
+                <div class="brief-pillars">
+                    <div class="brief-pillar"><div class="brief-pillar-label">Gouvernance &amp; Conformité</div><div class="skel-line"></div></div>
+                    <div class="brief-pillar"><div class="brief-pillar-label">Risques majeurs</div><div class="skel-line"></div></div>
+                    <div class="brief-pillar"><div class="brief-pillar-label">Priorités d'action</div><div class="skel-line"></div></div>
+                </div>
+            </div>
+        `;
+    } else {
+        briefBlock = `<p class="brief-lead">${escapeHtml(currentAnalysis?.summary || '')}</p>`;
+    }
 
     const topCount = (exec.top_obligations?.length || 0) + (exec.top_risks?.length || 0) + (exec.top_measures?.length || 0) + (exec.top_sanctions?.length || 0);
+    const noteText = brief
+        ? `Ancrée sur le graphe (${modelName}${exec.brief_elapsed_ms != null ? ` · ${(exec.brief_elapsed_ms / 1000).toFixed(1)} s` : ''}) · ${refCount} référentiel${refCount > 1 ? 's' : ''}`
+        : briefLoading
+            ? `Rédaction de la synthèse locale en cours… · ${refCount} référentiel${refCount > 1 ? 's' : ''} déjà prêts`
+            : `${refCount} référentiel${refCount > 1 ? 's' : ''}`;
 
     box.innerHTML = `
         <div class="brief-top">
             <span class="brief-kicker">Synthèse exécutive</span>
-            <span class="brief-source-note">${brief ? 'Ancrée sur le graphe (LLM local) · ' : ''}${refCount} référentiel${refCount > 1 ? 's' : ''}</span>
+            <span class="brief-source-note">${escapeHtml(noteText)}</span>
         </div>
         ${briefBlock}
         <div class="brief-facts">
             <span>Rôle : <strong>${escapeHtml(exec.role || 'Non précisé')}</strong></span>
             <span>Qualification indicative : <strong>${escapeHtml(exec.qualification_hint || '—')}</strong></span>
-            ${exec.llm_used ? '<span>Moteur : <strong>qwen2.5:7b (local)</strong></span>' : ''}
+            ${exec.llm_used ? `<span>Moteur : <strong>${escapeHtml(modelName)} (local)</strong></span>` : ''}
         </div>
         <details class="brief-details-toggle">
             <summary>Consulter les ${topCount} éléments sources prioritaires</summary>

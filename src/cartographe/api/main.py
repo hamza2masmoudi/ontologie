@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from collections import Counter
+import asyncio
+import hashlib
+import time
+from collections import Counter, OrderedDict
 from contextlib import asynccontextmanager
 
 import uvicorn
@@ -19,6 +22,7 @@ from cartographe.llm.client import LLMClient
 from cartographe.models import (
     AnalyzeRequest,
     AnalyzeResponse,
+    BriefResponse,
     DiffRequest,
     DiffResponse,
     Family,
@@ -30,10 +34,37 @@ from cartographe.models import (
 )
 from cartographe.repo import MemoryRepo, Neo4jRepo
 from cartographe.repo.base import GraphRepo
-from cartographe.retrieve.pipeline import analyze_text
+from cartographe.retrieve.pipeline import analyze_text, generate_brief_for_response
 
 _repo: GraphRepo | None = None
 _llm: LLMClient | None = None
+
+# Cache LRU strictement en RAM (jamais sur disque — R8), indexé par SHA-256
+_CACHE_MAX = 64
+_analyze_cache: OrderedDict[str, AnalyzeResponse] = OrderedDict()
+_brief_cache: OrderedDict[str, BriefResponse] = OrderedDict()
+
+
+def _req_cache_key(request: AnalyzeRequest, *, include_brief_flag: bool) -> str:
+    raw = (
+        f"{request.text}|{request.options.depth}|{request.options.as_of}|"
+        f"{request.options.include_unreviewed}|{request.options.language}|{include_brief_flag}"
+    )
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _lru_get(cache: OrderedDict, key: str):
+    if key in cache:
+        cache.move_to_end(key)
+        return cache[key]
+    return None
+
+
+def _lru_put(cache: OrderedDict, key: str, value) -> None:
+    cache[key] = value
+    cache.move_to_end(key)
+    while len(cache) > _CACHE_MAX:
+        cache.popitem(last=False)
 
 
 async def _init_repo() -> GraphRepo:
@@ -58,7 +89,13 @@ async def lifespan(app: FastAPI):
     global _repo, _llm
     _repo = await _init_repo()
     _llm = LLMClient()
+    # Préchargement non-bloquant du modèle local en mémoire Metal (keep_alive=30m)
+    warmup_task = asyncio.create_task(_llm.warmup())
     yield
+    warmup_task.cancel()
+    if _llm is not None:
+        await _llm.aclose()
+        _llm = None
     if _repo is not None:
         await _repo.close()
         _repo = None
@@ -134,20 +171,65 @@ async def analyze(
     llm: LLMClient = Depends(get_llm_dep),
     _auth=Depends(verify_api_key),
 ):
-    """Analyse un texte libre et retourne obligations, risques, mesures, graphe, trace."""
-    return await analyze_text(request, repo, llm_client=llm)
+    """Analyse rapide (graphe + chaînes + playbook). Si options.include_brief=False, répond en < 100 ms."""
+    ckey = _req_cache_key(request, include_brief_flag=request.options.include_brief)
+    cached = _lru_get(_analyze_cache, ckey)
+    if cached is not None:
+        return cached
+    resp = await analyze_text(request, repo, llm_client=llm)
+    _lru_put(_analyze_cache, ckey, resp)
+    return resp
+
+
+@app.post("/v1/brief", response_model=BriefResponse, tags=["Analysis"])
+async def brief_endpoint(
+    request: AnalyzeRequest,
+    repo: GraphRepo = Depends(get_repo_dep),
+    llm: LLMClient = Depends(get_llm_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Génère uniquement la synthèse exécutive en langage naturel (appel asynchrone non-bloquant depuis l'UI)."""
+    t0 = time.perf_counter()
+    ckey = _req_cache_key(request, include_brief_flag=False)
+    cached_brief = _lru_get(_brief_cache, ckey)
+    if cached_brief is not None:
+        return BriefResponse(
+            llm_brief=cached_brief.llm_brief,
+            llm_model=cached_brief.llm_model,
+            elapsed_ms=int((time.perf_counter() - t0) * 1000),
+        )
+
+    # Réutiliser l'analyse déjà en cache RAM si présente (0 ms)
+    base_resp = _lru_get(_analyze_cache, ckey)
+    if base_resp is None:
+        fast_req = request.model_copy(update={"options": request.options.model_copy(update={"include_brief": False})})
+        base_resp = await analyze_text(fast_req, repo, llm_client=None)
+        _lru_put(_analyze_cache, ckey, base_resp)
+
+    brief = await generate_brief_for_response(request.text, base_resp, llm)
+    elapsed_ms = int((time.perf_counter() - t0) * 1000)
+    out = BriefResponse(
+        llm_brief=brief,
+        llm_model=llm.resolved_model_name if brief else None,
+        elapsed_ms=elapsed_ms,
+    )
+    if brief:
+        _lru_put(_brief_cache, ckey, out)
+    return out
 
 
 @app.post("/v1/diff", response_model=DiffResponse, tags=["Analysis"])
 async def diff_architectures(
     request: DiffRequest,
     repo: GraphRepo = Depends(get_repo_dep),
-    llm: LLMClient = Depends(get_llm_dep),
     _auth=Depends(verify_api_key),
 ):
-    """Compare deux architectures (Avant / Après) et retourne le delta exact de risques, obligations et mesures."""
-    before = await analyze_text(AnalyzeRequest(text=request.text_before, options=request.options), repo, llm_client=llm)
-    after = await analyze_text(AnalyzeRequest(text=request.text_after, options=request.options), repo, llm_client=llm)
+    """Compare deux architectures (Avant / Après) sans attendre le LLM (~100 ms)."""
+    fast_opts = request.options.model_copy(update={"include_brief": False})
+    before, after = await asyncio.gather(
+        analyze_text(AnalyzeRequest(text=request.text_before, options=fast_opts), repo, llm_client=None),
+        analyze_text(AnalyzeRequest(text=request.text_after, options=fast_opts), repo, llm_client=None),
+    )
 
     def _collect(resp: AnalyzeResponse) -> dict[str, dict]:
         out: dict[str, dict] = {}

@@ -374,7 +374,14 @@ class AnalyzeOptions(BaseModel):
     depth: int = Field(default=2, ge=1, le=3)
     as_of: Optional[str] = Field(default=None, description="Date ISO pour filtrer valid_from/valid_to")
     include_unreviewed: bool = Field(default=False)
+    include_brief: bool = Field(default=True, description="Si False, retourne le graphe instantanément sans attendre le brief LLM")
     language: Literal["fr", "en"] = Field(default="fr")
+
+
+class BriefResponse(BaseModel):
+    llm_brief: Optional[dict[str, str]] = None
+    llm_model: Optional[str] = None
+    elapsed_ms: int = 0
 
 
 class EntityAnchor(BaseModel):

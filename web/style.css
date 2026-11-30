@@ -289,6 +289,20 @@ body {
 }
 .brief-pillar p { font-size: 0.85rem; color: var(--ink-1); line-height: 1.52; text-wrap: pretty; }
 
+.brief-skeleton { margin-bottom: 0.5rem; }
+.skel-line {
+    height: 12px; border-radius: 3px; margin-bottom: 0.45rem;
+    background: linear-gradient(90deg, var(--surface-subtle) 25%, var(--border) 50%, var(--surface-subtle) 75%);
+    background-size: 200% 100%;
+    animation: skel-shimmer 1.4s ease-in-out infinite;
+}
+.skel-lead { height: 18px; width: 92%; }
+.skel-lead-short { height: 18px; width: 64%; margin-bottom: 1rem; }
+@keyframes skel-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
 .brief-facts {
     display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; align-items: center;
     font-size: 0.8rem; color: var(--ink-2);

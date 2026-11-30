@@ -1,4 +1,11 @@
-"""src/cartographe/retrieve/pipeline.py — Orchestrateur complet du moteur d'analyse (§5)."""
+"""src/cartographe/retrieve/pipeline.py — Orchestrateur rapide du moteur d'analyse (§5).
+
+Optimisations latence :
+- Extraction de situation déterministe en 0 ms (repli LLM uniquement si 0 ancrage et rôle inconnu).
+- Brief exécutif LLM compact (`format: "json"`, keep_alive=30m, num_predict=260) découplable via
+  `options.include_brief=False` + endpoint asynchrone `POST /v1/brief`.
+- Garde-fou anti-hallucination post-LLM (`_verify_brief_grounding`).
+"""
 
 from __future__ import annotations
 
@@ -14,12 +21,12 @@ from cartographe.retrieve.assemble import _truncate_words, assemble_response
 from cartographe.retrieve.traverse import traverse_graph
 
 
-async def _generate_concise_brief(
+async def generate_brief_for_response(
     user_text: str,
     resp: AnalyzeResponse,
     llm_client: LLMClient | None,
 ) -> dict[str, str] | None:
-    """Génère une synthèse exécutive en français naturel, sans jargon brut, ancrée sur les résultats du graphe."""
+    """Génère une synthèse exécutive concise en français naturel, sans jargon brut, ancrée sur le graphe."""
     if llm_client is None or llm_client.provider in ("none", "off", "disabled", ""):
         return None
     if resp.situation.contexte.get("out_of_scope") or not resp.par_referentiel:
@@ -32,71 +39,53 @@ async def _generate_concise_brief(
         summary = (item.get("short_summary") or "").strip()
         ref = item.get("referentiel", "")
         sref = item.get("source_ref", "")
-        body = summary if (summary and summary != title) else title
-        return f"[{ref} {sref}] {title} — {body[:160]}".strip()
+        body = summary if (summary and summary != title) else ""
+        return f"[{ref} {sref}] {title}" + (f" ({body[:110]})" if body else "")
 
-    # Préférer les couches concrètes du playbook technique pour des mesures parlantes
     playbook_hints: list[str] = []
-    for layer in (resp.technical_playbook or [])[:4]:
-        acts = [a.get("title", "")[:60] for a in layer.get("actions", [])[:2]]
+    for layer in (resp.technical_playbook or [])[:3]:
+        acts = [a.get("title", "")[:55] for a in layer.get("actions", [])[:2]]
         if acts:
             playbook_hints.append(f"{layer['layer']}: {', '.join(acts)}")
 
     grounded_facts = {
-        "situation_utilisateur": user_text.strip()[:350],
-        "role_detecte": exec_sum.get("role"),
-        "qualification_indicative": exec_sum.get("qualification_hint"),
-        "obligations_cles": [_fmt_fact(x) for x in exec_sum.get("top_obligations", [])[:3]],
-        "risques_cles": [_fmt_fact(x) for x in exec_sum.get("top_risks", [])[:3]],
-        "mesures_cles": [_fmt_fact(x) for x in exec_sum.get("top_measures", [])[:3]],
-        "couches_techniques": playbook_hints,
-        "sanctions_cles": [_fmt_fact(x) for x in exec_sum.get("top_sanctions", [])[:2]],
+        "situation": user_text.strip()[:280],
+        "role": exec_sum.get("role"),
+        "qualification": exec_sum.get("qualification_hint"),
+        "obligations": [_fmt_fact(x) for x in exec_sum.get("top_obligations", [])[:3]],
+        "risques": [_fmt_fact(x) for x in exec_sum.get("top_risks", [])[:3]],
+        "mesures": [_fmt_fact(x) for x in exec_sum.get("top_measures", [])[:3]],
+        "playbook": playbook_hints,
     }
 
-    schema = {
-        "type": "object",
-        "properties": {
-            "en_bref": {"type": "string"},
-            "gouvernance": {"type": "string"},
-            "risques": {"type": "string"},
-            "mesures": {"type": "string"},
-        },
-        "required": ["en_bref", "gouvernance", "risques", "mesures"],
-    }
+    # Prompt compact (~180 tokens -> préfill ultra-rapide sur Apple Silicon)
     system_prompt = (
-        "Tu es un RSSI et architecte IA senior qui briefe un DSI en langage clair et naturel.\n"
-        "Ta mission : traduire les résultats bruts du graphe en une synthèse exécutive en français fluide, "
-        "concrète et immédiatement compréhensible par un décideur qui ne connaît pas les codes des référentiels.\n\n"
-        "RÈGLES STRICTES :\n"
-        "1. LANGAGE NATUREL D'ABORD : explique concrètement ce que cela implique pour le système décrit par l'utilisateur. "
-        "NE JAMAIS lister des codes secs sans les traduire en français courant (ex: INTERDIT d'écrire « Techniques AML.T0002.002, AML.T0006 » ou « Conformité à ai-act Art. 10(3), 13(2) »).\n"
-        "2. ZÉRO LISTE DE SLUGS : n'énumère JAMAIS les noms techniques des référentiels (interdit : « mitre-atlas, nist-800-53-r5, owasp-llm-2025 »).\n"
-        "3. RÉFÉRENCES DISCRÈTES : si tu cites un article ou une norme, mets-la brièvement entre parenthèses à la fin d'une explication claire (ex: « … (AI Act, Art. 13-14) »).\n"
-        "4. ANCRAGE STRICT & R7 : appuie-toi UNIQUEMENT sur les faits fournis, n'invente rien et ne rends aucun avis juridique définitif.\n"
-        "5. FORMAT DES 4 CHAMPS (JSON strict) :\n"
-        "   - en_bref : 1 à 2 phrases fluides résumant l'enjeu principal pour CE projet précis.\n"
-        "   - gouvernance : 1 phrase expliquant concrètement ce qu'il faut documenter, encadrer ou superviser.\n"
-        "   - risques : 1 phrase expliquant en clair les menaces ou vulnérabilités concrètes à craindre.\n"
-        "   - mesures : 1 phrase donnant les 2 à 3 actions prioritaires à mettre en place.\n\n"
-        "EXEMPLE DE STYLE ATTENDU (format uniquement, ne copie pas son contenu) :\n"
-        "{\"en_bref\": \"Votre assistant connecté aux données internes présente surtout un risque de détournement d'actions et de fuite de données, avec des exigences de transparence et de supervision humaine à cadrer.\", "
-        "\"gouvernance\": \"Il faut documenter la qualité des données, fournir une notice claire aux utilisateurs et formaliser la validation humaine sur les actions sensibles (AI Act, Art. 10, 13, 14).\", "
-        "\"risques\": \"Les principales menaces concernent la manipulation de la configuration de l'agent et la découverte de vos services IA exposés par un attaquant.\", "
-        "\"mesures\": \"En priorité, restreignez strictement les droits des outils appelés par l'agent, contrôlez les accès aux données et sensibilisez les utilisateurs aux manipulations de prompts.\"}"
+        "Tu es un RSSI / architecte IA parlant à un DSI. Réponds UNIQUEMENT en JSON valide avec les 4 clés exactes "
+        "\"en_bref\", \"gouvernance\", \"risques\", \"mesures\" (en français clair, fluide et concret).\n"
+        "Règles :\n"
+        "- Langage courant d'abord : INTERDIT de lister des codes secs (AML.T..., LLM01) ou des slugs de référentiels.\n"
+        "- Références discrètes entre parenthèses en fin de phrase uniquement si présentes dans les faits.\n"
+        "- 1 phrase claire par champ (max 25 mots), aucun avis juridique, n'invente aucune référence.\n"
+        "- Dans \"mesures\", donne 2-3 actions techniques concrètes issues de mesures/playbook (jamais d'articles AI Act)."
     )
     out = await llm_client.generate_json(
         system_prompt=system_prompt,
         user_data=json.dumps(grounded_facts, ensure_ascii=False),
-        json_schema=schema,
+        max_tokens=260,
+        use_strict_schema=False,
     )
     if not isinstance(out, dict):
         return None
     brief = {
-        k: _truncate_words(str(out.get(k, "")).strip(), 360)
+        k: _truncate_words(str(out.get(k, "")).strip(), 340)
         for k in ("en_bref", "gouvernance", "risques", "mesures")
         if out.get(k)
     }
     return _verify_brief_grounding(brief, exec_sum, grounded_facts)
+
+
+# Alias conservé pour compatibilité interne
+_generate_concise_brief = generate_brief_for_response
 
 
 def _verify_brief_grounding(
@@ -121,14 +110,11 @@ def _verify_brief_grounding(
     def _clean_field(field_name: str, text: str) -> str:
         if not text:
             return text
-        # 1. Retirer toute parenthèse citant AI Act dans `mesures` (hors rubrique)
         if field_name == "mesures":
             text = re.sub(r"\s*\([^)]*AI[\s-]?Act[^)]*\)", "", text, flags=re.I)
 
-        # 2. Vérifier les citations d'articles entre parenthèses (ex: "(AI Act, Art. 13-20)")
         def _check_paren(m: re.Match) -> str:
             inner = m.group(0)
-            # Plage inventée (ex: Art. 13-20) -> vérifier que les deux bornes existent dans allowed_articles
             for a1, a2 in re.findall(r"Art\.\s*(\d+)\s*[-–]\s*(\d+)", inner):
                 if a1 not in allowed_articles or a2 not in allowed_articles:
                     return ""
@@ -141,18 +127,14 @@ def _verify_brief_grounding(
             return inner
 
         text = re.sub(r"\s*\([^)]*\)", _check_paren, text)
-        # 3. Retirer aussi toute citation hors parenthèse d'un code inventé
         for code in set(re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+)\b", text)):
             if code not in allowed_codes:
                 text = text.replace(code, "").replace("  ", " ")
-        # Nettoyage ponctuation résiduelle
         text = re.sub(r"\s+([.,;:])", r"\1", text)
         text = re.sub(r"\s{2,}", " ", text).strip()
         return text
 
     cleaned = {k: _clean_field(k, v) for k, v in brief.items()}
-
-    # 4. Si le graphe n'a retourné aucun risque concret, interdire au LLM d'en inventer
     if not exec_sum.get("top_risks"):
         cleaned["risques"] = (
             "Aucun scénario d'attaque technique spécifique n'a été remonté pour cette saisie ; "
@@ -166,9 +148,21 @@ async def analyze_text(
     repo: GraphRepo,
     llm_client: LLMClient | None = None,
 ) -> AnalyzeResponse:
-    """Exécute le pipeline complet : situation -> ancrage -> traversée -> score -> assemblage -> brief court LLM."""
-    situation, warnings = await extract_situation(request.text, llm_client=llm_client)
-    anchors, coverage = await anchor_entities(request.text, situation, repo, llm_client=llm_client)
+    """Exécute le pipeline rapide : situation (0 ms) -> ancrage -> traversée -> score -> assemblage -> brief optionnel."""
+    # 1. Extraction déterministe instantanée (0 ms) ; évite ~4,7 s d'appel LLM redondant
+    situation, warnings = await extract_situation(request.text, llm_client=None)
+    anchors, coverage = await anchor_entities(request.text, situation, repo, llm_client=None)
+
+    # Repli LLM d'extraction uniquement si la saisie est dans le périmètre mais sans aucun ancrage exact
+    if (
+        llm_client is not None
+        and not situation.contexte.get("out_of_scope")
+        and coverage.exact == 0
+        and not situation.contexte.get("role_detecte")
+    ):
+        situation, warnings = await extract_situation(request.text, llm_client=llm_client)
+        anchors, coverage = await anchor_entities(request.text, situation, repo, llm_client=llm_client)
+
     traversal = await traverse_graph(
         text=request.text,
         anchors=anchors,
@@ -186,8 +180,10 @@ async def analyze_text(
         warnings=warnings,
         options=request.options,
     )
-    brief = await _generate_concise_brief(request.text, resp, llm_client)
-    if brief:
-        resp.executive_summary["llm_brief"] = brief
-        resp.executive_summary["llm_used"] = True
+    if request.options.include_brief and llm_client is not None:
+        brief = await generate_brief_for_response(request.text, resp, llm_client)
+        if brief:
+            resp.executive_summary["llm_brief"] = brief
+            resp.executive_summary["llm_used"] = True
+            resp.executive_summary["llm_model"] = llm_client.resolved_model_name
     return resp

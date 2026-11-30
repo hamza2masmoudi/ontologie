@@ -86,12 +86,14 @@ async def anchor_entities(
     approx_th = float(thresholds.get("approx_threshold", 0.35))
     max_anchors = int(thresholds.get("max_anchors", 12))
 
-    # 1. Récupérer tous les nœuds conceptuels (terminologie-v0.1)
-    concept_hits = await repo.fulltext_search("concept", limit=300)
-    # Also fetch all concepts via a broad search if needed
-    concepts: list[NodeBase] = [n for n, _ in concept_hits if n.id.startswith("concept:")]
-    if len(concepts) < 20 and hasattr(repo, "_nodes"):
-        concepts = [n for n in repo._nodes.values() if n.id.startswith("concept:")]
+    # 1. Récupérer les nœuds conceptuels (accès O(1) en mémoire, fallback fulltext pour Neo4j)
+    if hasattr(repo, "_concept_nodes") and repo._concept_nodes:
+        concepts: list[NodeBase] = repo._concept_nodes
+    else:
+        concept_hits = await repo.fulltext_search("concept", limit=300)
+        concepts = [n for n, _ in concept_hits if n.id.startswith("concept:")]
+        if len(concepts) < 20 and hasattr(repo, "_nodes"):
+            concepts = [n for n in repo._nodes.values() if n.id.startswith("concept:")]
 
     anchors: list[EntityAnchor] = []
     matched_concept_ids: set[str] = set()
