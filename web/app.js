@@ -703,8 +703,8 @@ function buildWhatIfScenarios(currentText) {
 
     if (/\b(recrutement|cv|rh|scoring|crédit|credit|embauche)\b/.test(low)) {
         scenarios.push({
-            label: 'Limiter à une aide rédactionnelle (hors scoring décisionnel RH)',
-            targetText: 'Nous sommes déployeur en interne d\'un assistant LLM d\'aide à la rédaction d\'offres d\'emploi et de synthèses documentaires, sans scoring ni filtrage automatisé de candidats.',
+            label: 'Limiter à une aide rédactionnelle interne (sortir du périmètre Annexe III)',
+            targetText: 'Nous sommes déployeur en interne d\'un assistant LLM d\'aide à la rédaction de textes et de synthèses documentaires à usage interne général, avec validation humaine systématique.',
         });
     } else {
         scenarios.push({
