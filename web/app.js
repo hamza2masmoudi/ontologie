@@ -69,7 +69,22 @@ function setupEventListeners() {
     // Modal
     modalClose.addEventListener('click', () => itemModal.close());
     itemModal.addEventListener('click', e => { if (e.target === itemModal) itemModal.close(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') itemModal.close(); });
+    const resModal = document.getElementById('resource-modal');
+    const resClose = document.getElementById('resource-modal-close');
+    if (resClose && resModal) {
+        resClose.addEventListener('click', () => resModal.close());
+        resModal.addEventListener('click', e => { if (e.target === resModal) resModal.close(); });
+    }
+    const navSources = document.getElementById('nav-sources');
+    const navGlossary = document.getElementById('nav-glossary');
+    if (navSources) navSources.addEventListener('click', () => openResourceModal('sources'));
+    if (navGlossary) navGlossary.addEventListener('click', () => openResourceModal('glossary'));
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+            itemModal.close();
+            if (resModal) resModal.close();
+        }
+    });
 
     // Graph controls
     maxNodesInput.addEventListener('input', e => {
@@ -260,10 +275,11 @@ function displayResults(analysis) {
     // Par référentiel (vue synthétique par défaut)
     renderReferentiel(analysis.par_referentiel);
 
-    // Graphe (Vue Ontologie agrégée par défaut)
+    // Graphe (Vue Ontologie agrégée par défaut, onglet Graphe actif en premier)
     currentGraphData = analysis.graph;
     viewBtns.ontology.classList.add('active');
     viewBtns.detail.classList.remove('active');
+    switchTab('graph');
     initGraph('cy-graph', analysis.graph);
     renderLegend(analysis.graph);
     resetGraphDetailPanel();
@@ -614,45 +630,51 @@ function switchTab(tabName) {
     if (tabName === 'glossary' && !glossaryLoaded) loadGlossaryTab();
 }
 
-async function loadSourcesTab() {
-    const el = document.getElementById('sources-table');
-    if (!el) return;
+async function openResourceModal(kind) {
+    const modal = document.getElementById('resource-modal');
+    const title = document.getElementById('resource-modal-title');
+    const body = document.getElementById('resource-modal-body');
+    if (!modal || !title || !body) return;
+
+    title.textContent = kind === 'sources' ? 'Sources & couverture' : 'Glossaire canonique';
+    body.textContent = 'Chargement…';
+    modal.showModal();
+
     try {
-        const r = await fetch(`${API_BASE}/sources`);
-        const rows = await r.json();
-        el.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
-            <thead><tr><th>Source</th><th>Version</th><th>Statut</th><th>Chargé</th><th>Attendu</th><th>Raison</th></tr></thead>
-            <tbody>${rows.map(s => `<tr>
-                <td><strong>${escapeHtml(s.source_id)}</strong></td>
-                <td>${escapeHtml(s.version)}</td>
-                <td>${escapeHtml(s.status)}</td>
-                <td>${s.loaded_count}</td>
-                <td>${escapeHtml(s.expected_count)}</td>
-                <td>${escapeHtml(s.reason || '')}</td>
-            </tr>`).join('')}</tbody>
-        </table>`;
-        sourcesLoaded = true;
+        if (kind === 'sources') {
+            const r = await fetch(`${API_BASE}/sources`);
+            const rows = await r.json();
+            body.innerHTML = `<table class="resource-table">
+                <thead><tr><th>Source</th><th>Version</th><th>Statut</th><th>Chargé</th><th>Attendu</th></tr></thead>
+                <tbody>${rows.map(s => `<tr>
+                    <td><strong>${escapeHtml(REFERENTIEL_LABELS[s.source_id] || s.source_id)}</strong><br><small style="color:#64748b;">${escapeHtml(s.source_id)}</small></td>
+                    <td>${escapeHtml(s.version)}</td>
+                    <td><span class="badge ${s.status === 'loaded' ? 'badge-validated' : 'badge-unreviewed'}">${escapeHtml(s.status)}</span></td>
+                    <td><strong>${s.loaded_count}</strong></td>
+                    <td style="color:#94a3b8;">${escapeHtml(s.expected_count)}</td>
+                </tr>`).join('')}</tbody>
+            </table>`;
+        } else {
+            const r = await fetch(`${API_BASE}/glossary`);
+            const items = await r.json();
+            body.innerHTML = items.map(g => `<div style="margin-bottom:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid rgba(148,163,184,0.16);">
+                <strong>${escapeHtml(g.label_fr)}</strong> ${g.label_en ? `<em style="color:#94a3b8;">(${escapeHtml(g.label_en)})</em>` : ''}
+                <code style="font-size:0.72rem;color:#38bdf8;margin-left:0.4rem;">${escapeHtml(g.id)}</code>
+                <div style="font-size:0.83rem;color:#cbd5e1;margin-top:0.2rem;">${escapeHtml(g.definition || '')}</div>
+                ${g.rationale ? `<small style="color:#64748b;">Motif : ${escapeHtml(g.rationale)}</small>` : ''}
+            </div>`).join('');
+        }
     } catch {
-        el.textContent = 'Erreur lors du chargement des sources.';
+        body.textContent = 'Erreur lors du chargement.';
     }
 }
 
+async function loadSourcesTab() {
+    await openResourceModal('sources');
+}
+
 async function loadGlossaryTab() {
-    const el = document.getElementById('glossary-list');
-    if (!el) return;
-    try {
-        const r = await fetch(`${API_BASE}/glossary`);
-        const items = await r.json();
-        el.innerHTML = items.map(g => `<div style="margin-bottom:0.75rem;padding-bottom:0.5rem;border-bottom:1px solid #334155;">
-            <strong>${escapeHtml(g.label_fr)}</strong> ${g.label_en ? `<em>(${escapeHtml(g.label_en)})</em>` : ''}
-            <code style="font-size:0.75rem;">${escapeHtml(g.id)}</code>
-            <div>${escapeHtml(g.definition || '')}</div>
-            ${g.rationale ? `<small style="color:#94a3b8;">Motif : ${escapeHtml(g.rationale)}</small>` : ''}
-        </div>`).join('');
-        glossaryLoaded = true;
-    } catch {
-        el.textContent = 'Erreur lors du chargement du glossaire.';
-    }
+    await openResourceModal('glossary');
 }
 
 // ===== PANNEAU DÉTAIL GRAPHE AGRÉGÉ (CODE COULEUR PAR RÉFÉRENTIEL) =====
