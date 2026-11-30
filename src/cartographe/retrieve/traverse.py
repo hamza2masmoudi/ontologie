@@ -218,16 +218,26 @@ async def traverse_graph(
             if is_new and next_hop < depth and len(nodes) < max_expanded:
                 queue.append(nbr.id)
 
-    # 4. Calculer le score déterministe pour chaque nœud
+    # 4. Calculer le score déterministe pour chaque nœud (avec pondération par rôle détecté)
+    detected_role_cid = situation.contexte.get("role_concept_id")
+    roles_by_node: dict[str, set[str]] = {}
+    for e in edges_map.values():
+        if e.type.value == "IMPOSES_ON":
+            roles_by_node.setdefault(e.source_id, set()).add(e.target_id)
+
     scores: dict[str, float] = {}
     for nid, node in nodes.items():
         lex = _lexical_overlap(query_tokens, node)
+        rm = 0
+        if detected_role_cid and nid in roles_by_node:
+            rm = 1 if detected_role_cid in roles_by_node[nid] else -1
         scores[nid] = compute_score(
             node=node,
             anchor_score=anchor_scores.get(nid, 0.5),
             hops=hops.get(nid, 1),
             edge_types_along_path=edge_types_path.get(nid, []),
             lexical_overlap=lex,
+            role_match=rm,
         )
 
     trace.append({

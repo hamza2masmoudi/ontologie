@@ -48,7 +48,7 @@
 
             <div class="options">
                 <label>
-                    <input type="checkbox" id="opt-unreviewed"> Inclure éléments non revus
+                    <input type="checkbox" id="opt-unreviewed" checked> Inclure liens inférés (non encore validés par un humain)
                 </label>
                 <label>
                     Profondeur:
@@ -107,6 +107,15 @@
 
             <!-- PANNEAU: PAR RÉFÉRENTIEL -->
             <div role="tabpanel" id="panel-referentiel" class="tab-panel active" aria-labelledby="tab-referentiel">
+                <div class="ref-toolbar">
+                    <div class="ref-profile-filters" role="group" aria-label="Filtrer par profil">
+                        <button type="button" class="profile-btn active" data-profile="all">Tous</button>
+                        <button type="button" class="profile-btn" data-profile="legal">⚖️ Obligations & Sanctions</button>
+                        <button type="button" class="profile-btn" data-profile="attack">⚔️ Risques & Attaques</button>
+                        <button type="button" class="profile-btn" data-profile="defense">🛡️ Mesures & Objectifs</button>
+                    </div>
+                    <input type="search" id="ref-search" class="ref-search" placeholder="Filtrer par mot-clé ou référentiel…" aria-label="Filtrer les résultats">
+                </div>
                 <div id="referentiel-content" class="referentiel-grid">
                     <!-- Rempli dynamiquement -->
                 </div>
@@ -178,8 +187,9 @@
 
             <!-- QUESTIONS POUR AFFINER -->
             <div id="questions-section" class="questions-section" hidden>
-                <h3>Questions pour affiner</h3>
+                <h3>Questions pour affiner (cliquer pour relancer l'analyse)</h3>
                 <ul id="questions-list"></ul>
+                <div id="quick-refine-bar" class="quick-refine-bar"></div>
             </div>
         </section>
     </main>

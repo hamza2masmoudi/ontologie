@@ -49,22 +49,13 @@ def _first_words(text: str, n: int = 12) -> str:
     return " ".join(text.split()[:n])
 
 
-def parse_ai_act_html(
-    html_text: str,
-    known_concepts: set[str] | None = None,
-    omnibus_html: str | None = None,
-) -> tuple[list[NodeBase], list[EdgeBase], dict[str, int]]:
-    """Parse un fichier HTML officiel EUR-Lex AI Act (et optionnellement Omnibus)."""
+def _extract_paragraphs_by_art(html_text: str) -> dict[str, list[str]]:
+    import warnings
+    from bs4 import XMLParsedAsHTMLWarning
+    warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
     soup = BeautifulSoup(html_text, "lxml")
-    nodes: list[NodeBase] = []
-    edges: list[EdgeBase] = []
-    norm_by_art: dict[str, str] = {}
-    prov_by_art: dict[str, str] = {}
-
-    # Extraction par articles (structure EUR-Lex: div.eli-subdivision ou p.ti-art)
     current_art = "0"
     paragraphs_by_art: dict[str, list[str]] = {}
-
     for el in soup.find_all(["p", "div", "span"]):
         txt = el.get_text(" ", strip=True)
         if not txt:
@@ -76,6 +67,23 @@ def parse_ai_act_html(
             continue
         if el.name == "p" and current_art != "0" and len(txt) > 20:
             paragraphs_by_art.setdefault(current_art, []).append(txt)
+    return paragraphs_by_art
+
+
+def parse_ai_act_html(
+    html_text: str,
+    known_concepts: set[str] | None = None,
+    omnibus_html: str | None = None,
+    fr_html: str | None = None,
+) -> tuple[list[NodeBase], list[EdgeBase], dict[str, int]]:
+    """Parse un fichier HTML officiel EUR-Lex AI Act (EN + FR officiel + Omnibus optionnel)."""
+    nodes: list[NodeBase] = []
+    edges: list[EdgeBase] = []
+    norm_by_art: dict[str, str] = {}
+    prov_by_art: dict[str, str] = {}
+
+    paragraphs_by_art = _extract_paragraphs_by_art(html_text)
+    fr_paras_by_art = _extract_paragraphs_by_art(fr_html) if fr_html else {}
 
     prov_count = 0
     norm_count = 0
@@ -84,7 +92,9 @@ def parse_ai_act_html(
     milestone_count = 0
 
     for art_num, paras in paragraphs_by_art.items():
+        fr_paras = fr_paras_by_art.get(art_num, [])
         for idx, p_text in enumerate(paras, 1):
+            fr_text = fr_paras[idx - 1] if idx - 1 < len(fr_paras) else p_text
             locator = f"Art. {art_num}({idx})"
             pid = f"{SOURCE_ID}:{VERSION}:prov-art-{art_num}-{idx}"
             prov_count += 1
@@ -93,10 +103,11 @@ def parse_ai_act_html(
                 id=pid,
                 label_fr=locator,
                 label_en=locator,
+                definition=fr_text[:500],
                 family=Family.ELEMENT,
                 kind="Provision",
                 number=locator,
-                text=p_text[:1200],
+                text=fr_text[:1200],
                 provenance=Provenance(
                     source_id=SOURCE_ID,
                     source_version=VERSION,
@@ -117,13 +128,14 @@ def parse_ai_act_html(
                 )
                 nodes.append(NodeBase(
                     id=nid,
-                    label_fr=f"{locator}: {p_text[:70]}",
+                    label_fr=f"{locator}: {fr_text[:70]}",
                     label_en=f"{locator}: {p_text[:70]}",
+                    definition=fr_text[:500],
                     family=Family.ELEMENT,
                     kind="Norm",
                     force=ForceNorme.OBLIGATION_LEGALE,
                     authority="UE",
-                    text=p_text[:1200],
+                    text=fr_text[:1200],
                     provenance=Provenance(
                         source_id=SOURCE_ID,
                         source_version=VERSION,
@@ -397,4 +409,10 @@ def parse_ai_act(raw_dir: Path, known_concepts: set[str] | None = None) -> tuple
     if not target:
         return [], [], {"provisions": 0, "norms": 0, "prohibited": 0, "sanctions": 0, "milestones": 0}
     omni_html = omni_file.read_text(encoding="utf-8") if omni_file.exists() else None
-    return parse_ai_act_html(target.read_text(encoding="utf-8"), known_concepts=known_concepts, omnibus_html=omni_html)
+    fr_html = fr_file.read_text(encoding="utf-8") if fr_file.exists() else None
+    return parse_ai_act_html(
+        target.read_text(encoding="utf-8"),
+        known_concepts=known_concepts,
+        omnibus_html=omni_html,
+        fr_html=fr_html,
+    )

@@ -20,6 +20,8 @@ let currentAnalysis = null;
 let currentGraphData = null;
 let itemsById = new Map();
 const expandedReferentiels = new Set();
+let activeProfileFilter = 'all';
+let activeSearchQuery = '';
 
 // ===== DOM ELEMENTS =====
 const inputText = document.getElementById('input-text');
@@ -82,6 +84,22 @@ function setupEventListeners() {
     document.querySelectorAll('.example-btn').forEach(btn => {
         btn.addEventListener('click', () => loadExample(btn.dataset.example));
     });
+
+    // Filtres rapides Par référentiel (profil + mot-clé)
+    document.querySelectorAll('.profile-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeProfileFilter = btn.dataset.profile || 'all';
+            document.querySelectorAll('.profile-btn').forEach(b => b.classList.toggle('active', b === btn));
+            if (currentAnalysis) renderReferentiel(currentAnalysis.par_referentiel);
+        });
+    });
+    const refSearch = document.getElementById('ref-search');
+    if (refSearch) {
+        refSearch.addEventListener('input', e => {
+            activeSearchQuery = (e.target.value || '').trim().toLowerCase();
+            if (currentAnalysis) renderReferentiel(currentAnalysis.par_referentiel);
+        });
+    }
 
     // Exports & revue humaine
     const btnMd = document.getElementById('btn-export-md');
@@ -252,10 +270,11 @@ function displayResults(analysis) {
     renderAnchors(analysis.situation?.entities || []);
     document.getElementById('reasoning-trace').textContent = JSON.stringify(analysis.trace, null, 2);
 
-    // Questions
+    // Questions + boutons de précision rapide cliquables en 1 clic
     if (analysis.questions?.length) {
         questionsSection.hidden = false;
-        questionsList.innerHTML = analysis.questions.map(q => `<li>${q}</li>`).join('');
+        questionsList.innerHTML = analysis.questions.map(q => `<li>${escapeHtml(q)}</li>`).join('');
+        renderQuickRefineChips(analysis.situation?.inconnues || []);
     } else {
         questionsSection.hidden = true;
     }
@@ -282,19 +301,33 @@ function renderReferentiel(parReferentiel) {
         { key: 'sanctions_echeances', label: 'Sanctions & échéances', class: 'sanctions' },
     ];
 
-    for (const ref of parReferentiel) {
-        const block = document.createElement('div');
-        block.className = 'referentiel-block';
+    const profileBuckets = {
+        all: null,
+        legal: new Set(['obligations_exigences', 'sanctions_echeances']),
+        attack: new Set(['risques_techniques_attaque', 'vulnerabilites', 'dommages']),
+        defense: new Set(['objectifs_controle', 'mesures', 'recommandations_methodes']),
+    };
+    const allowedKeys = profileBuckets[activeProfileFilter] || null;
 
+    for (const ref of parReferentiel) {
         const refColor = REFERENTIEL_COLORS[ref.referentiel] || '#475569';
         const refLabel = REFERENTIEL_LABELS[ref.referentiel] || ref.referentiel;
         const isExpanded = expandedReferentiels.has(ref.referentiel);
+        const refMatchesSearch = !activeSearchQuery || refLabel.toLowerCase().includes(activeSearchQuery) || ref.referentiel.toLowerCase().includes(activeSearchQuery);
 
         let totalCount = 0;
         let bodyHtml = '';
 
         for (const list of lists) {
-            const items = ref[list.key] || [];
+            if (allowedKeys && !allowedKeys.has(list.key)) continue;
+            let items = ref[list.key] || [];
+            if (activeSearchQuery && !refMatchesSearch) {
+                items = items.filter(it =>
+                    (it.title || '').toLowerCase().includes(activeSearchQuery) ||
+                    (it.short_summary || '').toLowerCase().includes(activeSearchQuery) ||
+                    (it.source_ref || '').toLowerCase().includes(activeSearchQuery)
+                );
+            }
             if (!items.length) continue;
             totalCount += items.length;
 
@@ -318,9 +351,10 @@ function renderReferentiel(parReferentiel) {
             }
         }
 
-        if (!bodyHtml) {
-            bodyHtml = '<div class="referentiel-list"><p style="color:var(--color-text-muted);font-size:0.875rem;">Aucun élément pour ce référentiel</p></div>';
-        }
+        if (totalCount === 0) continue;
+
+        const block = document.createElement('div');
+        block.className = 'referentiel-block';
 
         block.innerHTML = `
             <div class="referentiel-header" style="border-left: 4px solid ${refColor};">
@@ -337,6 +371,39 @@ function renderReferentiel(parReferentiel) {
         `;
         referentielContent.appendChild(block);
     }
+
+    if (!referentielContent.children.length) {
+        referentielContent.innerHTML = '<div class="reasoning-section"><p>Aucun élément ne correspond à ce filtre.</p></div>';
+    }
+}
+
+function renderQuickRefineChips(inconnues) {
+    const bar = document.getElementById('quick-refine-bar');
+    if (!bar) return;
+    const chips = [];
+    if (inconnues.includes('role_acteur')) {
+        chips.push({ label: '+ Je suis Fournisseur', append: ' Nous sommes fournisseur du système.' });
+        chips.push({ label: '+ Je suis Déployeur', append: ' Nous sommes déployeur en interne.' });
+    }
+    if (inconnues.includes('secteur_finalite')) {
+        chips.push({ label: '+ RH / Recrutement', append: ' Finalité : recrutement RH (haut risque).' });
+        chips.push({ label: '+ Santé / Finance', append: ' Secteur : santé et finance.' });
+        chips.push({ label: '+ Usage interne général', append: ' Usage interne général.' });
+    }
+    if (inconnues.includes('juridiction')) {
+        chips.push({ label: '+ Marché UE', append: ' Mise en service dans l\'Union européenne.' });
+    }
+    bar.innerHTML = chips.map((c, i) => `<button type="button" class="refine-chip" data-idx="${i}">${escapeHtml(c.label)}</button>`).join('');
+    bar.querySelectorAll('.refine-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const c = chips[parseInt(btn.dataset.idx, 10)];
+            if (c) {
+                inputText.value = (inputText.value.trim() + c.append).slice(0, 8000);
+                updateCharCount();
+                runAnalysis();
+            }
+        });
+    });
 }
 
 function renderCompactChip(item, referentielName, refColor) {

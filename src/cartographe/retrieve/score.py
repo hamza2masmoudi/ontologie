@@ -21,6 +21,7 @@ def compute_score(
     edge_types_along_path: list[str] | None = None,
     lexical_overlap: float = 0.0,
     thresholds: dict[str, Any] | None = None,
+    role_match: int = 0,  # +1 = rôle ciblé, -1 = autre rôle exclusivement, 0 = neutre
 ) -> float:
     """Calcule le score de pertinence déterministe d'un nœud dans [0.0, 1.0]."""
     cfg = (thresholds or load_thresholds()).get("scoring", {})
@@ -50,11 +51,22 @@ def compute_score(
     elif node.provenance.review_status == ReviewStatus.NEEDS_HUMAN_REVIEW:
         prov_bonus = float(cfg.get("review_penalty_needs_review", -0.05))
 
-    # 5. Bonus de force normative
+    # 5. Bonus de force normative + priorité obligations opérationnelles sur définitions Art. 1-3
     force_bonus = 0.0
     if node.force is not None:
         f_val = node.force.value if isinstance(node.force, ForceNorme) else str(node.force)
         force_bonus = float(force_weights.get(f_val, 0.0))
 
-    raw = base + lex_boost + prov_bonus + force_bonus
+    norm_priority = 0.0
+    if node.provenance.source_id == "ai-act":
+        if node.kind == "Norm":
+            norm_priority += 0.12
+        elif node.kind == "Provision" and (node.number in ("1", "2", "3") or node.provenance.source_ref.startswith(("Art. 1(", "Art. 2(", "Art. 3("))):
+            norm_priority -= 0.18
+        if role_match > 0:
+            norm_priority += 0.15
+        elif role_match < 0:
+            norm_priority -= 0.15
+
+    raw = base + lex_boost + prov_bonus + force_bonus + norm_priority
     return round(max(0.0, min(1.0, raw)), 4)

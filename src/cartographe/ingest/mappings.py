@@ -117,8 +117,8 @@ def generate_candidate_mappings(
     eligible = [
         n for n in nodes
         if not n.id.startswith("concept:")
-        and n.family in (Family.VOLET_ATTAQUE, Family.VOLET_DEFENSE)
-        and n.kind in ("Technique", "Vulnerability", "Harm", "ControlObjective", "ControlImplementation")
+        and n.family in (Family.ELEMENT, Family.VOLET_ATTAQUE, Family.VOLET_DEFENSE)
+        and n.kind in ("Norm", "Technique", "Vulnerability", "Harm", "ControlObjective", "ControlImplementation")
     ]
     if len(eligible) < 2:
         return []
@@ -127,7 +127,7 @@ def generate_candidate_mappings(
     docs_tokens: dict[str, Counter[str]] = {}
     df: Counter[str] = Counter()
     for n in eligible:
-        txt = f"{n.label_en or n.label_fr} {n.definition or ''}"
+        txt = f"{n.label_en or n.label_fr} {n.definition or ''} {(n.text or '')[:300]}"
         toks = _tokenize(txt)
         c = Counter(toks)
         docs_tokens[n.id] = c
@@ -143,12 +143,14 @@ def generate_candidate_mappings(
         vecs[nid] = v
         norms[nid] = norm
 
-    # Sources prioritaires à relier (OWASP + NIST 100-2 + NIST 600-1 risques) -> autres référentiels
+    # Sources prioritaires à relier (OWASP + NIST 100-2 + NIST 600-1 risques + NIST AI RMF subcats + AI Act Norms clés)
     anchor_sources = {"owasp-llm-2025", "owasp-llm-2026", "owasp-agentic-2026", "nist-ai-100-2"}
     anchors = [
         n for n in eligible
         if n.provenance.source_id in anchor_sources
         or (n.provenance.source_id == "nist-ai-600-1" and n.kind == "Harm")
+        or (n.provenance.source_id == "nist-ai-rmf" and n.kind == "ControlObjective")
+        or (n.provenance.source_id == "ai-act" and n.kind == "Norm")
     ]
 
     edges: list[EdgeBase] = []
@@ -160,21 +162,28 @@ def generate_candidate_mappings(
             continue
         scored: list[tuple[float, NodeBase]] = []
         for tgt in eligible:
-            # Contrainte dure : jamais intra-référentiel ; même famille (Attaque<->Attaque ou Défense<->Défense)
+            # Contrainte dure : jamais intra-référentiel
             if tgt.provenance.source_id == src.provenance.source_id:
                 continue
-            if tgt.family != src.family:
+            # Compatibilité : Attaque<->Attaque, Défense<->Défense, ou Element:Norm -> VoletDefense
+            compatible = (
+                (src.family == tgt.family and src.family in (Family.VOLET_ATTAQUE, Family.VOLET_DEFENSE))
+                or (src.family == Family.ELEMENT and src.kind == "Norm" and tgt.family == Family.VOLET_DEFENSE)
+            )
+            if not compatible:
                 continue
             v_tgt = vecs[tgt.id]
             dot = sum(val * v_tgt.get(tok, 0.0) for tok, val in v_src.items())
             if dot <= 0:
                 continue
             sim = dot / (norms[src.id] * norms[tgt.id])
-            if sim >= min_score:
+            th = 0.28 if src.family == Family.ELEMENT else min_score
+            if sim >= th:
                 scored.append((sim, tgt))
 
         scored.sort(key=lambda x: (-x[0], x[1].id))
-        for sim, tgt in scored[:top_k]:
+        limit_k = 2 if src.family == Family.ELEMENT else top_k
+        for sim, tgt in scored[:limit_k]:
             pair = (src.id, tgt.id)
             if pair in seen_pairs or (tgt.id, src.id) in seen_pairs:
                 continue
