@@ -325,9 +325,10 @@ function openModal(item, referentiel) {
 
     const pourquoiList = document.getElementById('modal-pourquoi');
     if (item.pourquoi?.length) {
-        pourquoiList.querySelector('ol').innerHTML = item.pourquoi.map(p => `<li>${escapeHtml(p)}</li>`).join('');
+        pourquoiList.innerHTML = item.pourquoi.map(p => `<li>${escapeHtml(p)}</li>`).join('');
         pourquoiList.hidden = false;
     } else {
+        pourquoiList.innerHTML = '';
         pourquoiList.hidden = true;
     }
 
@@ -356,6 +357,9 @@ function applyFamilyFilters() {
 }
 
 // ===== TABS =====
+let sourcesLoaded = false;
+let glossaryLoaded = false;
+
 function switchTab(tabName) {
     tabBtns.forEach(btn => {
         const isActive = btn.dataset.tab === tabName;
@@ -367,6 +371,49 @@ function switchTab(tabName) {
         panel.classList.toggle('active', isActive);
         panel.hidden = !isActive;
     });
+    if (tabName === 'sources' && !sourcesLoaded) loadSourcesTab();
+    if (tabName === 'glossary' && !glossaryLoaded) loadGlossaryTab();
+}
+
+async function loadSourcesTab() {
+    const el = document.getElementById('sources-table');
+    if (!el) return;
+    try {
+        const r = await fetch(`${API_BASE}/sources`);
+        const rows = await r.json();
+        el.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+            <thead><tr><th>Source</th><th>Version</th><th>Statut</th><th>Chargé</th><th>Attendu</th><th>Raison</th></tr></thead>
+            <tbody>${rows.map(s => `<tr>
+                <td><strong>${escapeHtml(s.source_id)}</strong></td>
+                <td>${escapeHtml(s.version)}</td>
+                <td>${escapeHtml(s.status)}</td>
+                <td>${s.loaded_count}</td>
+                <td>${escapeHtml(s.expected_count)}</td>
+                <td>${escapeHtml(s.reason || '')}</td>
+            </tr>`).join('')}</tbody>
+        </table>`;
+        sourcesLoaded = true;
+    } catch {
+        el.textContent = 'Erreur lors du chargement des sources.';
+    }
+}
+
+async function loadGlossaryTab() {
+    const el = document.getElementById('glossary-list');
+    if (!el) return;
+    try {
+        const r = await fetch(`${API_BASE}/glossary`);
+        const items = await r.json();
+        el.innerHTML = items.map(g => `<div style="margin-bottom:0.75rem;padding-bottom:0.5rem;border-bottom:1px solid #334155;">
+            <strong>${escapeHtml(g.label_fr)}</strong> ${g.label_en ? `<em>(${escapeHtml(g.label_en)})</em>` : ''}
+            <code style="font-size:0.75rem;">${escapeHtml(g.id)}</code>
+            <div>${escapeHtml(g.definition || '')}</div>
+            ${g.rationale ? `<small style="color:#94a3b8;">Motif : ${escapeHtml(g.rationale)}</small>` : ''}
+        </div>`).join('');
+        glossaryLoaded = true;
+    } catch {
+        el.textContent = 'Erreur lors du chargement du glossaire.';
+    }
 }
 
 // ===== LEGEND =====

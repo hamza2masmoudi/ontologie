@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cartographe — IA × Cyber</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/vendor/cytoscape.min.js"></script>
 </head>
 <body>
     <header class="banner">
@@ -91,9 +92,11 @@
 
             <!-- ONGLETS -->
             <div class="tabs" role="tablist" aria-label="Vues des résultats">
-                <button role="tab" id="tab-referentiel" class="tab-btn active" aria-selected="true" aria-controls="panel-referentiel">Par référentiel</button>
-                <button role="tab" id="tab-graph" class="tab-btn" aria-selected="false" aria-controls="panel-graph">Graphe</button>
-                <button role="tab" id="tab-reasoning" class="tab-btn" aria-selected="false" aria-controls="panel-reasoning">Comment j'ai raisonné</button>
+                <button role="tab" id="tab-referentiel" data-tab="referentiel" class="tab-btn active" aria-selected="true" aria-controls="panel-referentiel">Par référentiel</button>
+                <button role="tab" id="tab-graph" data-tab="graph" class="tab-btn" aria-selected="false" aria-controls="panel-graph">Graphe</button>
+                <button role="tab" id="tab-reasoning" data-tab="reasoning" class="tab-btn" aria-selected="false" aria-controls="panel-reasoning">Comment j'ai raisonné</button>
+                <button role="tab" id="tab-sources" data-tab="sources" class="tab-btn" aria-selected="false" aria-controls="panel-sources">Sources & couverture</button>
+                <button role="tab" id="tab-glossary" data-tab="glossary" class="tab-btn" aria-selected="false" aria-controls="panel-glossary">Glossaire</button>
             </div>
 
             <!-- PANNEAU: PAR RÉFÉRENTIEL -->
@@ -140,6 +143,22 @@
                 </div>
             </div>
 
+            <!-- PANNEAU: SOURCES & COUVERTURE -->
+            <div role="tabpanel" id="panel-sources" class="tab-panel" aria-labelledby="tab-sources" hidden>
+                <div id="sources-content" class="reasoning-section">
+                    <h3>Sources & couverture</h3>
+                    <div id="sources-table">Chargement…</div>
+                </div>
+            </div>
+
+            <!-- PANNEAU: GLOSSAIRE -->
+            <div role="tabpanel" id="panel-glossary" class="tab-panel" aria-labelledby="tab-glossary" hidden>
+                <div id="glossary-content" class="reasoning-section">
+                    <h3>Glossaire canonique</h3>
+                    <div id="glossary-list">Chargement…</div>
+                </div>
+            </div>
+
             <!-- QUESTIONS POUR AFFINER -->
             <div id="questions-section" class="questions-section" hidden>
                 <h3>Questions pour affiner</h3>
@@ -181,6 +200,6 @@
         <p>Cartographe v0.1 — <strong>Aide à l'analyse, pas un avis juridique</strong></p>
     </footer>
 
-    <script type="module" src="app.js"></script>
+    <script type="module" src="/static/app.js"></script>
 </body>
 </html>

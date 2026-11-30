@@ -1,36 +1,65 @@
-# src/cartographe/api/main.py
-# FastAPI app — endpoints: /v1/analyze, /v1/node/{id}, /v1/sources, /v1/glossary, /v1/stats, /v1/health
+"""src/cartographe/api/main.py — FastAPI app : /v1/analyze, /v1/node/{id}, /v1/sources, /v1/glossary, /v1/stats, /v1/health."""
 
+from __future__ import annotations
+
+from collections import Counter
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException, Request, status
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, FileResponse
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+
 import uvicorn
+import yaml
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 from cartographe.config import settings
-from cartographe.repo import Neo4jRepo, MemoryRepo, get_repo
+from cartographe.ingest.fetchers import load_manifest
+from cartographe.ingest.loader import load_into_repo
+from cartographe.llm.client import LLMClient
 from cartographe.models import (
-    AnalyzeRequest, AnalyzeResponse, NodeDetail, SourceInfo,
-    GlossaryEntry, StatsResponse, HealthResponse
+    AnalyzeRequest,
+    AnalyzeResponse,
+    Family,
+    GlossaryEntry,
+    HealthResponse,
+    NodeDetail,
+    SourceInfo,
+    StatsResponse,
 )
+from cartographe.repo import MemoryRepo, Neo4jRepo
+from cartographe.repo.base import GraphRepo
+from cartographe.retrieve.pipeline import analyze_text
+
+_repo: GraphRepo | None = None
+_llm: LLMClient | None = None
 
 
-# ===== LIFESPAN =====
+async def _init_repo() -> GraphRepo:
+    """Connecte Neo4j si disponible, sinon repli sur MemoryRepo chargé depuis ontology/curated/."""
+    try:
+        neo = Neo4jRepo(settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password)
+        await neo.connect()
+        if await neo.health_check():
+            return neo
+        await neo.close()
+    except Exception:
+        pass
 
-_repo: Neo4jRepo | MemoryRepo | None = None
+    mem = MemoryRepo()
+    await mem.connect()
+    await load_into_repo(mem, validate=False)
+    return mem
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _repo
-    # Startup
-    _repo = Neo4jRepo(settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password)
-    await _repo.connect()
+    global _repo, _llm
+    _repo = await _init_repo()
+    _llm = LLMClient()
     yield
-    # Shutdown
-    await _repo.close()
+    if _repo is not None:
+        await _repo.close()
+        _repo = None
 
 
 app = FastAPI(
@@ -42,7 +71,6 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -51,16 +79,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Static files (web UI)
-app.mount("/static", StaticFiles(directory=settings.web_path), name="static")
+if settings.web_path.exists():
+    app.mount("/static", StaticFiles(directory=settings.web_path), name="static")
 
 
-# ===== DEPENDENCIES =====
-
-async def get_repo_dep() -> Neo4jRepo | MemoryRepo:
+async def get_repo_dep() -> GraphRepo:
+    global _repo
     if _repo is None:
-        raise HTTPException(status_code=503, detail="Repository not initialized")
+        _repo = await _init_repo()
     return _repo
+
+
+def get_llm_dep() -> LLMClient:
+    global _llm
+    if _llm is None:
+        _llm = LLMClient()
+    return _llm
 
 
 def verify_api_key(request: Request):
@@ -70,11 +104,8 @@ def verify_api_key(request: Request):
             raise HTTPException(status_code=401, detail="Invalid API key")
 
 
-# ===== ROUTES =====
-
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def root():
-    """Sert l'interface web."""
     index_file = settings.web_path / "index.html"
     if index_file.exists():
         return FileResponse(index_file)
@@ -82,41 +113,31 @@ async def root():
 
 
 @app.get("/v1/health", response_model=HealthResponse, tags=["System"])
-async def health(repo=Depends(get_repo_dep)):
-    """Health check."""
-    neo4j_ok = await repo.health_check()
+async def health(repo: GraphRepo = Depends(get_repo_dep), llm: LLMClient = Depends(get_llm_dep)):
+    repo_ok = await repo.health_check()
+    ollama_ok = await llm.is_ollama_available()
+    embed_ok = await llm.is_embeddings_available()
     return HealthResponse(
-        status="ok" if neo4j_ok else "degraded",
-        neo4j_connected=neo4j_ok,
-        ollama_available=False,  # TODO: check Ollama
-        embeddings_available=False,  # TODO: check embeddings
+        status="ok" if repo_ok else "degraded",
+        neo4j_connected=repo_ok and isinstance(repo, Neo4jRepo),
+        ollama_available=ollama_ok,
+        embeddings_available=embed_ok,
     )
 
 
 @app.post("/v1/analyze", response_model=AnalyzeResponse, tags=["Analysis"])
 async def analyze(
     request: AnalyzeRequest,
-    repo=Depends(get_repo_dep),
+    repo: GraphRepo = Depends(get_repo_dep),
+    llm: LLMClient = Depends(get_llm_dep),
     _auth=Depends(verify_api_key),
 ):
-    """Analyse un texte libre et retourne obligations, risques, mesures, graphe, etc."""
-    # TODO: Implémenter pipeline complet (situation, anchor, traverse, score, assemble)
-    # Pour l'instant, retourne structure vide
-    return AnalyzeResponse(
-        situation=request.text,  # type: ignore - placeholder
-        coverage={"exact": 0, "approx": 0, "non_couvert": 0, "concepts_non_couverts": []},
-        par_referentiel=[],
-        graph={"nodes": [], "edges": [], "family_view": []},
-        summary="Pipeline non implémenté",
-        questions=[],
-        trace=[],
-        assumptions=[],
-        warnings=["Pipeline d'analyse non implémenté — retourne structure vide"],
-    )
+    """Analyse un texte libre et retourne obligations, risques, mesures, graphe, trace."""
+    return await analyze_text(request, repo, llm_client=llm)
 
 
-@app.get("/v1/node/{node_id}", response_model=NodeDetail, tags=["Graph"])
-async def get_node(node_id: str, repo=Depends(get_repo_dep)):
+@app.get("/v1/node/{node_id:path}", response_model=NodeDetail, tags=["Graph"])
+async def get_node(node_id: str, repo: GraphRepo = Depends(get_repo_dep)):
     """Récupère un nœud avec ses arêtes entrantes/sortantes."""
     node = await repo.get_node(node_id)
     if not node:
@@ -133,28 +154,71 @@ async def get_node(node_id: str, repo=Depends(get_repo_dep)):
 
 
 @app.get("/v1/sources", response_model=list[SourceInfo], tags=["Sources"])
-async def list_sources(repo=Depends(get_repo_dep)):
-    """Liste les sources avec statut et comptages."""
-    # TODO: Implémenter depuis manifest.yaml + comptages Neo4j
-    return []
+async def list_sources(repo: GraphRepo = Depends(get_repo_dep)):
+    """Liste les sources depuis manifest.yaml avec comptages en direct depuis le repo."""
+    manifest = load_manifest()
+    out: list[SourceInfo] = []
+    for e in manifest.get("sources", []):
+        sid = e["source_id"]
+        live_count = await repo.count_nodes(source_id=sid)
+        out.append(SourceInfo(
+            source_id=sid,
+            name=str(e.get("name", sid)),
+            editor=str(e.get("editor", "")),
+            tier=int(e.get("tier", 3)),
+            version=str(e.get("version", "")),
+            publication_date=str(e.get("publication_date", "")),
+            licence=str(e.get("licence", "")),
+            status=str(e.get("status", "not_loaded")),
+            expected_count=str(e.get("expected_count", "")),
+            loaded_count=live_count if live_count > 0 else int(e.get("loaded_count", 0)),
+            reason=e.get("reason"),
+        ))
+    return out
 
 
 @app.get("/v1/glossary", response_model=list[GlossaryEntry], tags=["Glossary"])
-async def glossary(repo=Depends(get_repo_dep)):
-    """Glossaire des concepts canoniques (asserted_by=spec)."""
-    # TODO: Query nodes with asserted_by=spec
-    return []
+async def glossary():
+    """Glossaire des concepts canoniques tirés de l'ontologie (ontology/concepts/*.yaml)."""
+    cdir = settings.ontology_path / "concepts"
+    entries: list[GlossaryEntry] = []
+    if cdir.exists():
+        for yaml_file in sorted(cdir.glob("*.yaml")):
+            with open(yaml_file, encoding="utf-8") as f:
+                data = yaml.safe_load(f) or {}
+            for c in data.get("concepts", []):
+                entries.append(GlossaryEntry(
+                    id=c["id"],
+                    label_fr=c["label_fr"],
+                    label_en=c.get("label_en"),
+                    definition=c.get("definition"),
+                    aliases=c.get("aliases", []),
+                    authority=c.get("authority"),
+                    rationale=c.get("rationale"),
+                ))
+    return entries
 
 
 @app.get("/v1/stats", response_model=StatsResponse, tags=["Stats"])
-async def stats(repo=Depends(get_repo_dep)):
-    """Statistiques globales: comptages nœuds/arêtes par famille, distribution review_status."""
-    # TODO: Implémenter
+async def stats(repo: GraphRepo = Depends(get_repo_dep)):
+    """Statistiques globales : sources, comptages nœuds/arêtes par famille, distribution review_status."""
+    sources = await list_sources(repo)
+    node_counts: dict[str, int] = {}
+    for fam in Family:
+        node_counts[fam.value] = await repo.count_nodes(family=fam.value)
+    node_counts["total"] = await repo.count_nodes()
+
+    edge_counts: dict[str, int] = {"total": await repo.count_edges()}
+    review_dist: Counter[str] = Counter()
+    if hasattr(repo, "_nodes"):
+        for n in repo._nodes.values():  # type: ignore[attr-defined]
+            review_dist[n.provenance.review_status.value] += 1
+
     return StatsResponse(
-        sources=[],
-        node_counts={},
-        edge_counts={},
-        review_status_distribution={},
+        sources=sources,
+        node_counts=node_counts,
+        edge_counts=edge_counts,
+        review_status_distribution=dict(review_dist),
     )
 
 

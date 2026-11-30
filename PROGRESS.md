@@ -12,8 +12,8 @@
 | P5 | Couche normative AI Act (Norms, IMPOSES_ON, APPLIES_TO, qualifications, sanctions, jalons, Omnibus) | ⚠️ Bloqué (source) | Parseur `ai_act.py` prêt (Norms, ProhibitedUse, IMPOSES_ON, APPLIES_TO, Sanctions, Milestones, Omnibus) ; EUR-Lex retourne HTTP 202 (CloudFront anti-bot) → `not_loaded`, dépôt manuel requis (`docs/FICHIERS_A_DEPOSER.md`) |
 | P6 | Correspondances (natives puis candidates) et embeddings/index | ✅ Terminé | 12 correspondances natives OWASP→ATLAS + 28 candidates lexicales TF-IDF validées (3269 arêtes) ; client LLM/Embeddings (`src/cartographe/llm/client.py`) avec repli lexical sans Ollama |
 | P7 | Moteur d'analyse (§5) et score | ✅ Terminé | `nlu/{cues.yaml,situation.py,anchor.py}`, `retrieve/{score.py,traverse.py,assemble.py,pipeline.py}`, `config/thresholds.yaml`, `docs/SCORING.md` ; tests de propriétés + fumée verts |
-| P8 | API puis interface | ⏳ En cours | |
-| P9 | Tier 2 (si accessible), eval, documentation, RUNBOOK.md, make rebuild sur base vide | ⬜ À faire | |
+| P8 | API puis interface | ✅ Terminé | API FastAPI complète (`/v1/{health,analyze,node,sources,glossary,stats}`), UI web (`index.html`, `app.js`, `graph.js`, `cytoscape.min.js`), onglets Sources & Glossaire, 9 tests de contrat verts (48 passed) |
+| P9 | Tier 2 (si accessible), eval, documentation, RUNBOOK.md, make rebuild sur base vide | ⏳ En cours | |
 | P10 | Vérification finale : make rebuild, verify, test, stats, eval | ⬜ À faire | |
 
 ## Décisions conservatoires (R12)
