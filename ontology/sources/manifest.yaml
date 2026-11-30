@@ -280,11 +280,10 @@ sources:
   - https://www.iso.org/standard/81230.html
   files: []
   licence: Payante (ISO) — aucun texte, jamais
-  status: not_loaded
-  reason: Norme payante ciblée (SMSI-IA) — pas de téléchargement ni d'extraction de
-    texte (R9)
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: N/A
-  loaded_count: 0
+  loaded_count: 65
 - source_id: iso-27090
   name: ISO/IEC 27090 (Cybersécurité de l'IA)
   editor: ISO/IEC

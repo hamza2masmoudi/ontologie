@@ -12,6 +12,7 @@ import yaml
 from cartographe.config import settings
 from cartographe.ingest.fetchers import load_manifest, save_manifest
 from cartographe.ingest.parsers.ai_act import parse_ai_act
+from cartographe.ingest.parsers.iso_crosswalk import parse_iso_42001_crosswalk
 from cartographe.ingest.parsers.mitre_atlas import parse_mitre_atlas
 from cartographe.ingest.parsers.nist_ai_100_2 import parse_nist_ai_100_2
 from cartographe.ingest.parsers.nist_ai_600_1 import parse_nist_ai_600_1
@@ -235,6 +236,13 @@ def ingest_sources(
         if n_cap:
             _save_parsed(cdir, "nist-cyber-ai-profile", n_cap, e_cap, c_cap)
         results["nist-cyber-ai-profile"] = {"nodes": len(n_cap), "edges": len(e_cap), "counts": c_cap}
+
+    # 6c. Crosswalk officiel NIST -> ISO/IEC 42001 (identifiants de clauses uniquement, zéro texte ISO — R9)
+    if source_id in (None, "iso-42001"):
+        n_iso, e_iso, c_iso = parse_iso_42001_crosswalk(rdir, known_rmf_subcats=rmf_subcats)
+        if n_iso:
+            _save_parsed(cdir, "iso-42001", n_iso, e_iso, c_iso)
+        results["iso-42001"] = {"nodes": len(n_iso), "edges": len(e_iso), "counts": c_iso}
 
     # 7. Correspondances inter-référentiels (P6: natives OWASP->ATLAS + candidates lexicales)
     if source_id is None:

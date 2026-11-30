@@ -2,7 +2,7 @@
 
 | Source ID | Version | Date | Statut | Attendu | Chargé | Raison |
 |---|---|---|---|---|---|---|
-| ai-act | 2024-1689+2026-1744 | 2024-07-12 | loaded | ~139 articles, ~500+ paragraphs, Annexes I-III | 2041 | Chargé depuis fichier brut officiel |
+| ai-act | 2024-1689+2026-1744 | 2024-07-12 | loaded | ~139 articles, ~500+ paragraphs, Annexes I-III | 2049 | Chargé depuis fichier brut officiel |
 | nist-ai-rmf | 1.0 | 2023-01-26 | loaded | 4 functions, 19 categories, 72 subcategories, ~200+ playbook actions | 701 | Chargé depuis fichier brut officiel |
 | nist-ai-600-1 | 2024 | 2024-07-26 | loaded | ~12 GAI risks, ~100+ actions with GV/MP/MS/MG prefixes | 224 | Chargé depuis fichier brut officiel |
 | nist-ai-100-2 | E2025 | 2025-03-01 | partial | 4 attacker objectives, ~50+ attack classes/types, mitigations | 43 | Chargé depuis fichier brut officiel |
@@ -15,7 +15,7 @@
 | mitre-d3fend | latest | 2024-01-01 | loaded | ~500+ defensive techniques | 466 | Chargé depuis fichier brut officiel |
 | nist-cyber-ai-profile | draft | 2025-06-01 | loaded | Concept 'direction' (sécuriser IA / défense cyber par IA / attaque par IA) | 109 | Chargé depuis fichier brut officiel |
 | internal-excel | current | 2026-11-27 | not_loaded | Selon contenu fichier | 0 | Fichier Excel à fournir par l'utilisateur (onglets: 1. Exigences, 2. Moyens, 3. Exceptions, PARAM) |
-| iso-42001 | 2023 | 2023-12-01 | not_loaded | N/A | 0 | Norme payante ciblée (SMSI-IA) — pas de téléchargement ni d'extraction de texte (R9) |
+| iso-42001 | 2023 | 2023-12-01 | loaded | N/A | 65 | Chargé depuis fichier brut officiel |
 | iso-27090 | draft | 2025-01-01 | not_loaded | N/A | 0 | Norme payante ciblée (cybersécurité des systèmes d'IA) — pas d'extraction de texte (R9) |
 | iso-27001-ia | 2022 | 2022-10-25 | not_loaded | N/A | 0 | Norme payante ciblée uniquement sur les mesures applicables à l'IA — pas d'extraction de texte (R9) |
 | ebios-rm | 1.5 | 2024-09-01 | not_loaded | N/A | 0 | Méthode non catalogue ; concepts (RiskScenario, SourceDeRisque) déjà dans ontologie via terminologie |

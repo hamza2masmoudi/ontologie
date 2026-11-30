@@ -34,6 +34,10 @@ def _count_raw_independent(source_id: str, raw_dir: Path) -> tuple[int, str]:
         arts = set(re.findall(r"\bArticle\s+(\d+)\b", txt))
         return len(arts), f"{len(arts)} articles détectés dans XHTML officiel"
 
+    if source_id == "iso-42001":
+        p = raw_dir / "iso-42001" / "2023" / "NIST_AI_RMF_to_ISO_IEC_42001_Crosswalk.pdf"
+        return (1, "Crosswalk officiel NIST AIRC (IDs uniquement, R9)") if p.exists() else (0, "Crosswalk absent")
+
     if source_id == "nist-cyber-ai-profile":
         p = raw_dir / "nist-cyber-ai-profile" / "draft" / "NIST.IR.8596.iprd.pdf"
         return (1, "PDF IR 8596 présent") if p.exists() else (0, "PDF absent")

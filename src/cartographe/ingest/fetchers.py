@@ -98,6 +98,9 @@ FETCH_SPECS: dict[str, list[tuple[str, str] | tuple[str, str, dict[str, str]]]] 
     "nist-cyber-ai-profile": [
         ("https://nvlpubs.nist.gov/nistpubs/ir/2025/NIST.IR.8596.iprd.pdf", "NIST.IR.8596.iprd.pdf"),
     ],
+    "iso-42001": [
+        ("https://airc.nist.gov/docs/NIST_AI_RMF_to_ISO_IEC_42001_Crosswalk.pdf", "NIST_AI_RMF_to_ISO_IEC_42001_Crosswalk.pdf"),
+    ],
 }
 
 
