@@ -199,6 +199,38 @@ async def glossary():
     return entries
 
 
+from pydantic import BaseModel, Field
+from cartographe.review import load_human_reviews, record_human_review
+
+
+class ReviewRequest(BaseModel):
+    target_id: str = Field(..., min_length=1)
+    decision: str = Field(..., pattern="^(validated|needs_human_review|rejected)$")
+    reviewer: str = Field(default="human", max_length=80)
+    note: str = Field(default="", max_length=300)
+
+
+@app.post("/v1/review", tags=["Review"])
+async def submit_review(
+    req: ReviewRequest,
+    repo: GraphRepo = Depends(get_repo_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Enregistre une revue humaine explicite (R6) et met à jour le nœud en mémoire si chargé."""
+    entry = record_human_review(req.target_id, req.decision, req.reviewer, req.note)
+    if hasattr(repo, "_nodes") and req.target_id in repo._nodes:  # type: ignore[attr-defined]
+        from cartographe.models import ReviewStatus
+        if req.decision == "validated":
+            repo._nodes[req.target_id].provenance.review_status = ReviewStatus.VALIDATED  # type: ignore[attr-defined]
+    return {"status": "recorded", "review": entry}
+
+
+@app.get("/v1/reviews", tags=["Review"])
+async def list_reviews():
+    """Liste les revues humaines enregistrées."""
+    return {"reviews": load_human_reviews()}
+
+
 @app.get("/v1/stats", response_model=StatsResponse, tags=["Stats"])
 async def stats(repo: GraphRepo = Depends(get_repo_dep)):
     """Statistiques globales : sources, comptages nœuds/arêtes par famille, distribution review_status."""

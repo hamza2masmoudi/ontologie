@@ -68,6 +68,12 @@ FETCH_SPECS: dict[str, list[tuple[str, str]]] = {
     "owasp-agentic-2026": [
         ("https://genai.owasp.org/download/52117/?tmstv=1765059207", "owasp_agentic_2026.pdf"),
     ],
+    "nist-csf-2-0": [
+        (
+            "https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/CSF/v2.0/json/NIST_CSF_v2.0_catalog.json",
+            "csf_2.0.oscal.json",
+        ),
+    ],
     "nist-800-53-r5": [
         (
             "https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json",

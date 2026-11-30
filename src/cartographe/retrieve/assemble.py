@@ -197,8 +197,20 @@ def assemble_response(
         for (src_id, ver), buckets in sorted(grouped.items())
     ]
 
-    # 2. Construire le graphe (top max_graph_nodes + entités d'entrée)
-    top_node_ids = {n.id for n in ref_nodes[:max_graph_nodes]}
+    # 2. Construire le graphe avec rééquilibrage stratifié par référentiel (évite la domination d'une seule source)
+    by_src_nodes: dict[str, list[NodeBase]] = defaultdict(list)
+    for n in ref_nodes:
+        by_src_nodes[n.provenance.source_id].append(n)
+    top_node_ids: set[str] = set()
+    if by_src_nodes:
+        per_src_quota = max(4, max_graph_nodes // max(1, len(by_src_nodes)))
+        for src_list in by_src_nodes.values():
+            for n in src_list[:per_src_quota]:
+                top_node_ids.add(n.id)
+        for n in ref_nodes:
+            if len(top_node_ids) >= max_graph_nodes:
+                break
+            top_node_ids.add(n.id)
     for a in anchors:
         if a.concept_id and a.concept_id in traversal.nodes:
             top_node_ids.add(a.concept_id)

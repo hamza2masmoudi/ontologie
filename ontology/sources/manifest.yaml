@@ -25,7 +25,7 @@ sources:
     -> HTTP 202 (0 bytes)
   expected_count: ~139 articles, ~500+ paragraphs, Annexes I-III
   loaded_count: 0
-  retrieved_at: '2026-11-27T15:22:36Z'
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: nist-ai-rmf
   name: NIST AI RMF 1.0 + Playbook
   editor: NIST
@@ -44,7 +44,7 @@ sources:
   reason: Chargé depuis fichier brut officiel
   expected_count: 4 functions, 19 categories, 72 subcategories, ~200+ playbook actions
   loaded_count: 701
-  retrieved_at: '2026-11-27T15:22:36Z'
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: nist-ai-600-1
   name: NIST AI 600-1 (Generative AI Profile)
   editor: NIST
@@ -62,7 +62,7 @@ sources:
   reason: Chargé depuis fichier brut officiel
   expected_count: ~12 GAI risks, ~100+ actions with GV/MP/MS/MG prefixes
   loaded_count: 224
-  retrieved_at: '2026-11-27T15:22:36Z'
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: nist-ai-100-2
   name: NIST AI 100-2 E2025 (Adversarial ML Taxonomy)
   editor: NIST
@@ -83,7 +83,7 @@ sources:
   reason: Chargé depuis fichier brut officiel
   expected_count: 4 attacker objectives, ~50+ attack classes/types, mitigations
   loaded_count: 43
-  retrieved_at: '2026-11-27T15:22:36Z'
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: mitre-atlas
   name: MITRE ATLAS
   editor: MITRE
@@ -98,13 +98,13 @@ sources:
   - path: data/raw/mitre-atlas/latest/ATLAS-latest.yaml
     sha256: ac41ee9f99a47084ba5fdfc77ae83a28687e12390240fffeb37df7914ffe142d
   - path: data/raw/mitre-atlas/latest/manifest.yaml
-    sha256: f8a72a0beecfa9e6f3e1aa2ee4c22899046037ed71328c5d01528709e8d6d820
+    sha256: 5db06c0e4819dffdd40cc929e04f62a733e82a5fa62ba7b2f51505349002fafb
   licence: Apache 2.0 / MITRE terms
   status: loaded
   reason: Chargé depuis fichier brut officiel
   expected_count: ~14 tactics, ~100+ techniques, ~20 mitigations, ~30 case studies
   loaded_count: 358
-  retrieved_at: '2026-11-27T15:24:29Z'
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: owasp-llm-2025
   name: OWASP Top 10 for LLM Applications 2025
   editor: OWASP
@@ -141,7 +141,7 @@ sources:
   reason: Chargé depuis fichier brut officiel
   expected_count: 10 entries (LLM01-LLM10) with mitigations
   loaded_count: 36
-  retrieved_at: '2026-11-27T15:22:36Z'
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: owasp-llm-2026
   name: OWASP Top 10 for LLM Applications 2026
   editor: OWASP
@@ -159,8 +159,8 @@ sources:
   status: loaded
   reason: Chargé depuis fichier brut officiel
   expected_count: 10 entries (LLM01-LLM10) with mitigations
-  loaded_count: 10
-  retrieved_at: '2026-11-27T15:24:30Z'
+  loaded_count: 43
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: owasp-agentic-2026
   name: OWASP Top 10 for Agentic Applications 2026
   editor: OWASP
@@ -178,8 +178,8 @@ sources:
   status: loaded
   reason: Chargé depuis fichier brut officiel
   expected_count: 10 entries (ASI01-ASI10) with mitigations
-  loaded_count: 10
-  retrieved_at: '2026-11-27T15:24:34Z'
+  loaded_count: 16
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: nist-csf-2-0
   name: NIST CSF 2.0
   editor: NIST
@@ -191,13 +191,14 @@ sources:
   - https://github.com/usnistgov/oscal-content
   - https://csrc.nist.gov/pubs/cswp/29/2024/final
   files:
-  - path: data/raw/nist-csf/2.0/csf_2_0.oscal.json
-    sha256: PENDING_DOWNLOAD
+  - path: data/raw/nist-csf-2-0/2.0/csf_2.0.oscal.json
+    sha256: 0ac12904a4bcd877ec91be8e7ddc27278c88b0088c7db77d60ee24918e2563e2
   licence: Public domain (US government work)
-  status: not_loaded
-  reason: Tier 2 — optionnel ; fichier OSCAL non téléchargé
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: 6 functions, 22 categories, 106 subcategories
-  loaded_count: 0
+  loaded_count: 225
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: nist-800-53-r5
   name: NIST SP 800-53 Rev. 5
   editor: NIST
@@ -208,13 +209,14 @@ sources:
   urls:
   - https://github.com/usnistgov/oscal-content/tree/main/nist.gov/SP800-53/rev5
   files:
-  - path: data/raw/nist-800-53/rev5/800-53_rev5.oscal.json
-    sha256: PENDING_DOWNLOAD
+  - path: data/raw/nist-800-53-r5/rev5/800-53_rev5.oscal.json
+    sha256: 64ca6b4161de51ab6af098a7d101d326f14c95e1abf721396cd8a049e8115eeb
   licence: Public domain (US government work)
-  status: not_loaded
-  reason: Tier 2 — optionnel ; fichier OSCAL non téléchargé
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: ~1000+ controls across 20 families
-  loaded_count: 0
+  loaded_count: 344
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: mitre-d3fend
   name: MITRE D3FEND
   editor: MITRE
@@ -225,13 +227,14 @@ sources:
   urls:
   - https://d3fend.mitre.org/
   files:
-  - path: data/raw/mitre-d3fend/latest/d3fend.ttl
-    sha256: PENDING_DOWNLOAD
+  - path: data/raw/mitre-d3fend/latest/d3fend.json
+    sha256: e1546d432c6aa64d45b62dd9e9484b0774ae84de7ff3605ff9dd4e20278957bf
   licence: MITRE terms
-  status: not_loaded
-  reason: Tier 2 — optionnel ; ontologie non téléchargée
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: ~500+ defensive techniques
-  loaded_count: 0
+  loaded_count: 466
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: nist-cyber-ai-profile
   name: NIST Cyber AI Profile (IR 8596 draft)
   editor: NIST
@@ -250,6 +253,7 @@ sources:
   expected_count: Concept 'direction' (sécuriser IA / défense cyber par IA / attaque
     par IA)
   loaded_count: 0
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: internal-excel
   name: Exigences internes (Excel)
   editor: Interne
@@ -267,6 +271,7 @@ sources:
     3. Exceptions, PARAM)'
   expected_count: Selon contenu fichier
   loaded_count: 0
+  retrieved_at: '2026-11-30T09:35:03Z'
 - source_id: iso-42001
   name: ISO/IEC 42001:2023 (SMSI-IA)
   editor: ISO/IEC

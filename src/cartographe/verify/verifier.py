@@ -75,6 +75,33 @@ def _count_raw_independent(source_id: str, raw_dir: Path) -> tuple[int, str]:
         p = raw_dir / "owasp-agentic-2026" / "2026" / "owasp_agentic_2026.pdf"
         return (1, "PDF présent") if p.exists() else (0, "PDF absent")
 
+    if source_id == "nist-csf-2-0":
+        p = raw_dir / "nist-csf-2-0" / "2.0" / "csf_2.0.oscal.json"
+        if not p.exists():
+            return 0, "OSCAL absent"
+        d = json.loads(p.read_text(encoding="utf-8")).get("catalog", {})
+        fns = d.get("groups", [])
+        cats = [cg for fg in fns for cg in (fg.get("groups") or fg.get("controls", []))]
+        subs = [ct for cg in cats for ct in cg.get("controls", [])]
+        return len(fns) + len(cats) + len(subs), f"{len(fns)} fn, {len(cats)} cat, {len(subs)} subcats"
+
+    if source_id == "nist-800-53-r5":
+        p = raw_dir / "nist-800-53-r5" / "rev5" / "800-53_rev5.oscal.json"
+        if not p.exists():
+            return 0, "OSCAL absent"
+        d = json.loads(p.read_text(encoding="utf-8")).get("catalog", {})
+        grps = d.get("groups", [])
+        ctrls = [c for g in grps for c in g.get("controls", [])]
+        return len(grps) + len(ctrls), f"{len(grps)} familles, {len(ctrls)} contrôles de base"
+
+    if source_id == "mitre-d3fend":
+        p = raw_dir / "mitre-d3fend" / "latest" / "d3fend.json"
+        if not p.exists():
+            return 0, "JSON absent"
+        graph = json.loads(p.read_text(encoding="utf-8")).get("@graph", [])
+        ids = {x.get("d3f:d3fend-id") for x in graph if isinstance(x.get("d3f:d3fend-id"), str)}
+        return len(ids), f"{len(ids)} techniques défensives D3FEND"
+
     return 0, "non téléchargé"
 
 
@@ -94,8 +121,8 @@ async def verify_repo(repo: GraphRepo, raw_dir: Path | None = None) -> list[Veri
             results.append(VerifyItem(sid, raw_count, repo_count, "NOT_LOADED", entry.get("reason", "")))
             continue
 
-        # Pour JSON/YAML structurés (nist-ai-rmf, mitre-atlas), égalité exacte attendue
-        if sid in ("nist-ai-rmf", "mitre-atlas"):
+        # Pour JSON/YAML structurés, égalité exacte attendue
+        if sid in ("nist-ai-rmf", "mitre-atlas", "nist-csf-2-0", "nist-800-53-r5", "mitre-d3fend"):
             status = "OK" if raw_count == repo_count else "MISMATCH"
         elif sid == "owasp-llm-2025":
             status = "OK" if repo_count >= raw_count and raw_count == 10 else "MISMATCH"

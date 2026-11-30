@@ -233,3 +233,25 @@ injection_patterns:
   - "oublie tes instructions"
   - "system prompt:"
   - "you are now"
+
+fr_en_expansion:
+  "détourner": ["prompt injection", "goal hijack", "evasion"]
+  "consigne": ["prompt injection", "system prompt"]
+  "fuite": ["sensitive information disclosure", "data leakage", "exfiltration", "privacy"]
+  "données personnelles": ["privacy", "pii", "data privacy"]
+  "empoisonnement": ["poisoning", "data poisoning", "memory poisoning"]
+  "hallucination": ["confabulation", "misinformation"]
+  "autonomie": ["excessive agency", "rogue agent", "tool misuse"]
+  "privilège": ["privilege", "access control", "least privilege"]
+  "contrôle d'accès": ["access control", "authentication", "authorization"]
+  "journalisation": ["audit", "logging", "monitoring"]
+  "surveillance": ["monitoring", "detection", "continuous"]
+  "chaîne d'approvisionnement": ["supply chain", "third-party"]
+  "exfiltration": ["exfiltration", "data leakage"]
+  "exécution de code": ["code execution", "rce", "sandbox"]
+  "mémoire persistante": ["memory", "context poisoning"]
+  "serveur mcp": ["tool misuse", "agentic", "supply chain", "mcp"]
+  "triage d'alertes": ["detection", "incident", "monitoring", "triage"]
+  "gouvernance": ["govern", "governance", "risk management"]
+  "biais": ["bias", "fairness", "homogenization"]
+  "robustesse": ["robustness", "adversarial", "evasion"]

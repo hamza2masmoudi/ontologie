@@ -140,17 +140,27 @@ async def traverse_graph(
 
     trace.append({"step": "seed_anchors", "anchors": seed_count, "with_ancestors": len(nodes)})
 
-    # 2. Recherche directe fulltext sur le texte saisi (récupère directement les nœuds de référentiels pertinents)
+    # 2. Recherche directe fulltext sur le texte saisi + expansion bilingue FR->EN
     direct_hits = await repo.fulltext_search(safe_text, limit=30)
-    # Compléter par des recherches sur les termes clés significatifs
     extra_queries = [a.text for a in anchors[:6]]
+    from cartographe.nlu.situation import load_cues
+    fr_en = load_cues().get("fr_en_expansion", {})
+    low_safe = safe_text.lower()
+    for fr_term, en_list in fr_en.items():
+        if fr_term in low_safe:
+            extra_queries.extend(en_list)
     if "defense_cyber_ia" in situation.directions:
-        extra_queries.append("detection monitoring incident")
+        extra_queries.extend(["detection monitoring incident", "network traffic analysis"])
     if "attaque_ia" in situation.directions:
         extra_queries.append("phishing abuse misuse")
 
+    seen_eq: set[str] = set()
     for q in extra_queries:
-        for n, sc in await repo.fulltext_search(q, limit=12):
+        ql = q.lower().strip()
+        if not ql or ql in seen_eq:
+            continue
+        seen_eq.add(ql)
+        for n, sc in await repo.fulltext_search(q, limit=10):
             direct_hits.append((n, sc))
 
     direct_added = 0

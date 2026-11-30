@@ -173,10 +173,32 @@ def parse_owasp_2026_pdf(
 
     nodes: list[NodeBase] = []
     edges: list[EdgeBase] = []
-    for code, title in sorted(found.items()):
+    mit_count = 0
+
+    # Localiser le début de chaque section dans le corps du document (après la table des matières)
+    ordered_codes = sorted(found.keys())
+    body_start = min(len(full_text) // 10, 6000)
+    section_positions: list[tuple[int, str, str]] = []
+    for code in ordered_codes:
+        title = found[code]
+        raw_code = code.split(":")[0]
+        # Chercher l'occurrence dans le corps (pas dans la TOC)
+        pos = full_text.find(f"{code}", body_start)
+        if pos == -1:
+            pos = full_text.find(f"{raw_code}:", body_start)
+        if pos == -1:
+            pos = full_text.find(raw_code, body_start)
+        if pos == -1:
+            pos = max(0, full_text.find(raw_code))
+        section_positions.append((pos, code, title))
+    section_positions.sort(key=lambda x: x[0])
+
+    for idx_s, (pos, code, title) in enumerate(section_positions):
+        next_pos = section_positions[idx_s + 1][0] if idx_s + 1 < len(section_positions) else min(len(full_text), pos + 18000)
+        section_text = full_text[pos:next_pos]
+
         kind = _kind_for_entry(code, title, curated)
-        pos = full_text.find(m.group(1) if found else code)
-        ctx = re.sub(r"\s+", " ", full_text[max(0, full_text.find(code)):max(0, full_text.find(code)) + 600]).strip()
+        ctx = re.sub(r"\s+", " ", section_text[:650]).strip()
         nid = f"{source_id}:{version}:{code}"
         nodes.append(NodeBase(
             id=nid,
@@ -199,7 +221,71 @@ def parse_owasp_2026_pdf(
             ),
         ))
 
-    return nodes, edges, {"entries": len(nodes), "mitigations": 0}
+        # Extraire les mesures de Prevention and Mitigation (Strategies / Guidelines)
+        m_prev = re.search(
+            r"Prevention and Mitigation (?:Strategies|Guidelines)\s*(.*?)(?=\n(?:Example Attack|Attack Scenarios|References|Related|Key Takeaways|Common Examples)\b|\Z)",
+            section_text,
+            re.S | re.I,
+        )
+        if m_prev:
+            prev_block = m_prev.group(1)
+            bullets = [
+                re.sub(r"^[•●\-\*\d\.\s]+", "", ln).strip()
+                for ln in prev_block.splitlines()
+                if re.match(r"^\s*(?:[•●\-\*]|\d+\.)\s+\S", ln) and len(ln.strip()) >= 18
+            ]
+            # Fallback sur lignes de titres de mesures (ex: "Least Privilege: ...")
+            if not bullets:
+                bullets = [
+                    ln.strip()
+                    for ln in prev_block.splitlines()
+                    if ":" in ln and 20 <= len(ln.strip()) <= 220 and not ln.strip().lower().startswith(("note:", "http"))
+                ]
+            seen_b: set[str] = set()
+            for idx_m, b in enumerate(bullets[:6], 1):
+                clean_b = re.sub(r"\s+", " ", b).strip()
+                if clean_b.lower() in seen_b or len(clean_b) < 15:
+                    continue
+                seen_b.add(clean_b.lower())
+                mit_count += 1
+                mid = f"{source_id}:{version}:mitigation-{code}-{idx_m}"
+                nodes.append(NodeBase(
+                    id=mid,
+                    label_fr=f"{code} Mesure {idx_m}: {clean_b[:60]}",
+                    label_en=f"{code} Mitigation {idx_m}: {clean_b[:60]}",
+                    definition=clean_b[:500],
+                    description=clean_b[:500],
+                    family=Family.VOLET_DEFENSE,
+                    kind="ControlImplementation",
+                    control_impl_name=f"{code} Mitigation {idx_m}",
+                    framework="OWASP",
+                    impl_type="technique",
+                    text=clean_b[:1200],
+                    provenance=Provenance(
+                        source_id=source_id,
+                        source_version=version,
+                        source_ref=f"{code} Prevention {idx_m}",
+                        source_url=url,
+                        asserted_by=AssertedBy.SOURCE,
+                        review_status=ReviewStatus.UNREVIEWED,
+                    ),
+                ))
+                edges.append(EdgeBase(
+                    source_id=mid,
+                    target_id=nid,
+                    type=EdgeType.MITIGATES,
+                    mitigation_type="preventive",
+                    effectiveness="unknown",
+                    provenance=Provenance(
+                        source_id=source_id,
+                        source_version=version,
+                        source_ref=f"{code} Prevention {idx_m}",
+                        source_url=url,
+                        asserted_by=AssertedBy.SOURCE,
+                    ),
+                ))
+
+    return nodes, edges, {"entries": len(ordered_codes), "mitigations": mit_count}
 
 
 def link_owasp_editions(nodes_2025: list[NodeBase], nodes_2026: list[NodeBase]) -> list[EdgeBase]:

@@ -279,6 +279,43 @@ def rebuild(
     asyncio.run(_rebuild())
 
 
+@app.command("ingest-internal")
+def ingest_internal(
+    xlsx: Path = typer.Option(..., "--xlsx", help="Chemin du fichier Excel interne (.xlsx)"),
+    output_dir: Path = typer.Option(settings.ontology_path / "curated", "--output"),
+):
+    """Importe les exigences internes depuis un fichier Excel (.xlsx) vers curated JSON."""
+    from cartographe.ingest.loader import _save_parsed
+    from cartographe.ingest.parsers.internal_excel import parse_internal_excel
+
+    nodes, edges, counts = parse_internal_excel(xlsx)
+    if not nodes:
+        console.print(f"[yellow]Aucune exigence trouvée dans {xlsx}[/yellow]")
+        raise typer.Exit(1)
+    out = _save_parsed(output_dir, "internal-excel", nodes, edges, counts)
+    console.print(f"[green]Import interne OK:[/green] {counts} -> {out}")
+
+
+@app.command()
+def review(
+    target_id: Optional[str] = typer.Argument(None, help="ID du nœud ou 'src|TYPE|tgt' à valider/rejeter"),
+    decision: str = typer.Option("validated", "--decision", help="validated | needs_human_review | rejected"),
+    note: str = typer.Option("", "--note", help="Commentaire de revue humaine"),
+):
+    """Revue humaine (R6) : liste les revues ou enregistre une validation humaine explicite."""
+    from cartographe.review import load_human_reviews, record_human_review
+
+    if not target_id:
+        revs = load_human_reviews()
+        console.print(f"[bold blue]REVIEWS[/bold blue] — {len(revs)} revue(s) humaine(s) enregistrée(s)")
+        for tid, info in list(revs.items())[:30]:
+            console.print(f"  - {tid}: [green]{info['decision']}[/green] ({info['reviewed_at']})")
+        return
+
+    entry = record_human_review(target_id, decision, reviewer="human-cli", note=note)
+    console.print(f"[green]Revue enregistrée:[/green] {entry}")
+
+
 @app.command()
 def check_env():
     """Vérifie l'environnement: Python, Docker, Ollama, réseau."""

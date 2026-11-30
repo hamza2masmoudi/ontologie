@@ -83,6 +83,14 @@ function setupEventListeners() {
         btn.addEventListener('click', () => loadExample(btn.dataset.example));
     });
 
+    // Exports & revue humaine
+    const btnMd = document.getElementById('btn-export-md');
+    const btnJson = document.getElementById('btn-export-json');
+    if (btnMd) btnMd.addEventListener('click', exportMarkdown);
+    if (btnJson) btnJson.addEventListener('click', exportJson);
+    const btnVal = document.getElementById('btn-validate-item');
+    if (btnVal) btnVal.addEventListener('click', validateCurrentModalItem);
+
     // Interactions graphe ontologique agrégé -> panneau latéral coloré par référentiel
     document.addEventListener('ontologyEdgeSelected', e => renderEdgeDetailPanel(e.detail));
     document.addEventListener('ontologyFamilySelected', e => renderFamilyDetailPanel(e.detail));
@@ -404,7 +412,12 @@ referentielContent.addEventListener('keydown', e => {
     }
 });
 
+let currentModalItemId = null;
+
 function openModal(item, referentiel) {
+    currentModalItemId = item.id;
+    const revFb = document.getElementById('review-feedback');
+    if (revFb) revFb.textContent = '';
     document.getElementById('modal-title').textContent = item.title;
     document.getElementById('modal-badges').innerHTML = `
         <span class="badge badge-info">${referentiel}</span>
@@ -678,6 +691,85 @@ function renderLegend(graphData) {
             </span>
         `;
     }).join('');
+}
+
+async function validateCurrentModalItem() {
+    if (!currentModalItemId) return;
+    const fb = document.getElementById('review-feedback');
+    try {
+        const resp = await fetch(`${API_BASE}/review`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ target_id: currentModalItemId, decision: 'validated', reviewer: 'human-ui' }),
+        });
+        if (!resp.ok) throw new Error('Erreur revue');
+        document.getElementById('modal-status').textContent = 'Statut de revue: validated';
+        if (fb) fb.textContent = 'Enregistré dans human_reviews.yaml';
+    } catch {
+        if (fb) fb.textContent = 'Impossible d\'enregistrer la revue.';
+    }
+}
+
+function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function exportJson() {
+    if (!currentAnalysis) return;
+    downloadFile('cartographe-analyse.json', JSON.stringify(currentAnalysis, null, 2), 'application/json');
+}
+
+function exportMarkdown() {
+    if (!currentAnalysis) return;
+    const a = currentAnalysis;
+    const lines = [
+        '# Analyse Cartographe — IA × Cyber',
+        '',
+        '> **Aide à l\'analyse, pas un avis juridique.**',
+        '',
+        `## Synthèse`,
+        a.summary || '',
+        '',
+        `- Couverture : ${a.coverage.exact} reconnu(s), ${a.coverage.approx} approximé(s), ${a.coverage.non_couvert} non couvert(s)`,
+        `- Directions : ${(a.situation?.directions || []).join(', ') || '—'}`,
+        '',
+        '## Résultats par référentiel',
+        '',
+    ];
+    const keys = [
+        ['obligations_exigences', 'Obligations & exigences'],
+        ['recommandations_methodes', 'Recommandations & méthodes'],
+        ['risques_techniques_attaque', 'Risques & techniques d\'attaque'],
+        ['vulnerabilites', 'Vulnérabilités'],
+        ['dommages', 'Dommages'],
+        ['objectifs_controle', 'Objectifs de contrôle'],
+        ['mesures', 'Mesures'],
+        ['sanctions_echeances', 'Sanctions & échéances'],
+    ];
+    for (const ref of a.par_referentiel || []) {
+        lines.push(`### ${REFERENTIEL_LABELS[ref.referentiel] || ref.referentiel} (v${ref.version})`);
+        lines.push('');
+        for (const [k, label] of keys) {
+            const items = ref[k] || [];
+            if (!items.length) continue;
+            lines.push(`#### ${label} (${items.length})`);
+            for (const it of items) {
+                lines.push(`- **${it.title}** (${it.source_ref || it.id}) — ${it.short_summary || it.relevance_phrase}${it.source_url ? ` ([source](${it.source_url}))` : ''}`);
+            }
+            lines.push('');
+        }
+    }
+    if (a.questions?.length) {
+        lines.push('## Questions pour affiner', '');
+        for (const q of a.questions) lines.push(`- ${q}`);
+    }
+    downloadFile('cartographe-analyse.md', lines.join('\n') + '\n', 'text/markdown;charset=utf-8');
 }
 
 // ===== ANCHORS =====

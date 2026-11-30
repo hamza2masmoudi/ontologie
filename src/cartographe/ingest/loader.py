@@ -21,6 +21,12 @@ from cartographe.ingest.parsers.owasp import (
     parse_owasp_2025,
     parse_owasp_2026_pdf,
 )
+from cartographe.ingest.parsers.tier2 import (
+    parse_mitre_d3fend,
+    parse_nist_800_53_r5,
+    parse_nist_csf_2_0,
+)
+from cartographe.review import apply_human_reviews
 from cartographe.models import (
     AssertedBy,
     EdgeBase,
@@ -204,6 +210,25 @@ def ingest_sources(
             _save_parsed(cdir, "ai-act", nodes_aa, edges_aa, counts_aa)
         results["ai-act"] = {"nodes": len(nodes_aa), "edges": len(edges_aa), "counts": counts_aa}
 
+    # 6b. Tier 2 officiels (NIST CSF 2.0, NIST 800-53 r5, MITRE D3FEND)
+    if source_id in (None, "nist-csf-2-0"):
+        n_csf, e_csf, c_csf = parse_nist_csf_2_0(rdir)
+        if n_csf:
+            _save_parsed(cdir, "nist-csf-2-0", n_csf, e_csf, c_csf)
+        results["nist-csf-2-0"] = {"nodes": len(n_csf), "edges": len(e_csf), "counts": c_csf}
+
+    if source_id in (None, "nist-800-53-r5"):
+        n_853, e_853, c_853 = parse_nist_800_53_r5(rdir)
+        if n_853:
+            _save_parsed(cdir, "nist-800-53-r5", n_853, e_853, c_853)
+        results["nist-800-53-r5"] = {"nodes": len(n_853), "edges": len(e_853), "counts": c_853}
+
+    if source_id in (None, "mitre-d3fend"):
+        n_d3f, e_d3f, c_d3f = parse_mitre_d3fend(rdir)
+        if n_d3f:
+            _save_parsed(cdir, "mitre-d3fend", n_d3f, e_d3f, c_d3f)
+        results["mitre-d3fend"] = {"nodes": len(n_d3f), "edges": len(e_d3f), "counts": c_d3f}
+
     # 7. Correspondances inter-référentiels (P6: natives OWASP->ATLAS + candidates lexicales)
     if source_id is None:
         from cartographe.ingest.mappings import (
@@ -268,6 +293,7 @@ async def load_into_repo(
 
     # Filtrer arêtes vers des nœuds non chargés (ex: cross-source quand source unique)
     valid_edges = [e for e in all_edges if e.source_id in seen_node_ids and e.target_id in seen_node_ids]
+    all_nodes, valid_edges = apply_human_reviews(all_nodes, valid_edges)
 
     if validate:
         res = validate_graph(all_nodes, valid_edges, allow_orphans=True)

@@ -31,6 +31,10 @@ export const REFERENTIEL_COLORS = {
     'owasp-llm-2026': '#9333ea',
     'owasp-agentic-2026': '#c026d3',
     'ai-act': '#d97706',
+    'nist-csf-2-0': '#0284c7',
+    'nist-800-53-r5': '#1d4ed8',
+    'mitre-d3fend': '#15803d',
+    'internal-excel': '#4f46e5',
     'terminologie-v0.1': '#475569',
     'saisie': '#0891b2',
 };
@@ -44,6 +48,10 @@ export const REFERENTIEL_LABELS = {
     'owasp-llm-2026': 'OWASP LLM 2026',
     'owasp-agentic-2026': 'OWASP Agentic 2026',
     'ai-act': 'AI Act (UE)',
+    'nist-csf-2-0': 'NIST CSF 2.0',
+    'nist-800-53-r5': 'NIST 800-53 r5',
+    'mitre-d3fend': 'MITRE D3FEND',
+    'internal-excel': 'Exigences internes',
     'terminologie-v0.1': 'Ontologie',
     'saisie': 'Saisie utilisateur',
 };

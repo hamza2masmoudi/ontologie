@@ -74,7 +74,13 @@
 
         <!-- RÉSULTATS -->
         <section id="results" class="results-section" hidden aria-labelledby="results-title">
-            <h2 id="results-title">Résultats</h2>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.75rem;">
+                <h2 id="results-title" style="margin:0;">Résultats</h2>
+                <div style="display:flex;gap:0.5rem;">
+                    <button type="button" id="btn-export-md" class="btn-secondary">📄 Exporter Markdown</button>
+                    <button type="button" id="btn-export-json" class="btn-secondary">📦 Exporter JSON</button>
+                </div>
+            </div>
 
             <!-- BANDEAU COUVERTURE -->
             <div id="coverage-banner" class="coverage-banner" role="status" aria-live="polite">
@@ -198,6 +204,10 @@
                         <a id="modal-url" href="#" target="_blank" rel="noopener">Source officielle →</a>
                     </div>
                     <div class="modal-status" id="modal-status"></div>
+                    <div style="margin-top:0.75rem;">
+                        <button type="button" id="btn-validate-item" class="btn-secondary">✅ Valider (revue humaine)</button>
+                        <span id="review-feedback" style="margin-left:0.5rem;font-size:0.8rem;color:#16a34a;"></span>
+                    </div>
                 </div>
                 <div class="modal-pourquoi">
                     <h4>Pourquoi ? (chemin dans le graphe)</h4>
