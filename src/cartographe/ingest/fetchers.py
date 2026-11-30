@@ -35,11 +35,23 @@ OWASP_2025_FILES = [
     "LLM10_UnboundedConsumption.md",
 ]
 
-FETCH_SPECS: dict[str, list[tuple[str, str]]] = {
+FETCH_SPECS: dict[str, list[tuple[str, str] | tuple[str, str, dict[str, str]]]] = {
     "ai-act": [
-        ("https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202401689", "ai_act_2024_1689_en.html"),
-        ("https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=OJ:L_202401689", "ai_act_2024_1689_fr.html"),
-        ("https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32026R1744", "omnibus_2026_1744_en.html"),
+        (
+            "https://publications.europa.eu/resource/celex/32024R1689",
+            "ai_act_2024_1689_en.html",
+            {"Accept": "application/xhtml+xml", "Accept-Language": "eng"},
+        ),
+        (
+            "https://publications.europa.eu/resource/celex/32024R1689",
+            "ai_act_2024_1689_fr.html",
+            {"Accept": "application/xhtml+xml", "Accept-Language": "fra"},
+        ),
+        (
+            "https://publications.europa.eu/resource/celex/32026R1744",
+            "omnibus_2026_1744_en.html",
+            {"Accept": "application/xhtml+xml", "Accept-Language": "eng"},
+        ),
     ],
     "nist-ai-rmf": [
         ("https://airc.nist.gov/docs/playbook.json", "playbook.json"),
@@ -82,6 +94,9 @@ FETCH_SPECS: dict[str, list[tuple[str, str]]] = {
     ],
     "mitre-d3fend": [
         ("https://d3fend.mitre.org/ontologies/d3fend.json", "d3fend.json"),
+    ],
+    "nist-cyber-ai-profile": [
+        ("https://nvlpubs.nist.gov/nistpubs/ir/2025/NIST.IR.8596.iprd.pdf", "NIST.IR.8596.iprd.pdf"),
     ],
 }
 
@@ -131,10 +146,13 @@ def fetch_source(
     downloaded: list[dict[str, str]] = []
     errors: list[str] = []
     try:
-        for url, filename in specs:
+        for spec in specs:
+            url = spec[0]
+            filename = spec[1]
+            extra_headers = spec[2] if len(spec) > 2 else None
             target = base_dir / filename
             try:
-                resp = client.get(url)
+                resp = client.get(url, headers=extra_headers) if extra_headers else client.get(url)
                 if resp.status_code == 202 or resp.status_code >= 400 or len(resp.content) == 0:
                     errors.append(f"{url} -> HTTP {resp.status_code} ({len(resp.content)} bytes)")
                     continue
@@ -155,7 +173,7 @@ def fetch_source(
     return FetchResult(
         source_id=source_id,
         status="not_loaded",
-        files=[{"path": f"data/raw/{source_id}/{version}/{fn}", "sha256": "PENDING_DOWNLOAD"} for _, fn in specs],
+        files=[{"path": f"data/raw/{source_id}/{version}/{spec[1]}", "sha256": "PENDING_DOWNLOAD"} for spec in specs],
         reason="; ".join(errors) or "Échec téléchargement",
     )
 

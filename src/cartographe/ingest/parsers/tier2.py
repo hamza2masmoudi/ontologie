@@ -308,3 +308,79 @@ def parse_mitre_d3fend(raw_dir: Path) -> tuple[list[NodeBase], list[EdgeBase], d
         ))
 
     return nodes, edges, {"techniques": len(nodes)}
+
+
+def parse_nist_cyber_ai_profile(raw_dir: Path) -> tuple[list[NodeBase], list[EdgeBase], dict[str, int]]:
+    """Parse NIST IR 8596 (Cyber AI Profile PDF) -> 3 Focus Areas (Method) + AI-specific CSF considerations (Guidance)."""
+    import re
+    import pdfplumber
+
+    p = raw_dir / "nist-cyber-ai-profile" / "draft" / "NIST.IR.8596.iprd.pdf"
+    if not p.exists():
+        return [], [], {"focus_areas": 0, "subcategories": 0}
+
+    with pdfplumber.open(p) as pdf:
+        full_text = "\n".join((pg.extract_text() or "") for pg in pdf.pages)
+
+    source_id = "nist-cyber-ai-profile"
+    version = "draft"
+    url = "https://csrc.nist.gov/pubs/ir/8596.iprd"
+
+    nodes: list[NodeBase] = []
+    edges: list[EdgeBase] = []
+
+    focus_areas = [
+        ("secure", "Securing AI System Components (Secure)", "Sécuriser les composants d'un système d'IA (Secure)"),
+        ("defend", "Conducting AI-Enabled Cyber Defense (Defend)", "Défense cyber assistée par IA (Defend)"),
+        ("thwart", "Thwarting AI-Enabled Cyber Attacks (Thwart)", "Contrer les cyberattaques assistées par IA (Thwart)"),
+    ]
+    for slug, en_lbl, fr_lbl in focus_areas:
+        nodes.append(NodeBase(
+            id=f"{source_id}:{version}:focus-{slug}",
+            label_fr=fr_lbl,
+            label_en=en_lbl,
+            definition=f"NIST IR 8596 Cyber AI Profile Focus Area: {en_lbl}",
+            family=Family.ELEMENT,
+            kind="Method",
+            title=en_lbl,
+            text=f"NIST IR 8596 Focus Area — {en_lbl}"[:1200],
+            provenance=Provenance(
+                source_id=source_id,
+                source_version=version,
+                source_ref=f"Focus Area:{slug}",
+                source_url=url,
+                asserted_by=AssertedBy.SOURCE,
+                review_status=ReviewStatus.UNREVIEWED,
+            ),
+        ))
+
+    # Extraire les sous-catégories CSF 2.0 priorisées dans le profil (ex: GV.OC-01, PR.AA-01, DE.CM-01)
+    sub_re = re.compile(r"\b((?:GV|ID|PR|DE|RS|RC)\.[A-Z]{2}-\d{2})\b")
+    seen_subs: set[str] = set()
+    for m in sub_re.finditer(full_text):
+        code = m.group(1)
+        if code in seen_subs:
+            continue
+        seen_subs.add(code)
+        snippet = re.sub(r"\s+", " ", full_text[m.start():m.start() + 450]).strip()
+        nid = f"{source_id}:{version}:profile-{code}"
+        nodes.append(NodeBase(
+            id=nid,
+            label_fr=f"Cyber AI Profile {code}",
+            label_en=f"Cyber AI Profile {code}",
+            definition=snippet[:500],
+            family=Family.ELEMENT,
+            kind="Guidance",
+            title=f"Cyber AI Profile {code}",
+            text=snippet[:1200],
+            provenance=Provenance(
+                source_id=source_id,
+                source_version=version,
+                source_ref=code,
+                source_url=url,
+                asserted_by=AssertedBy.SOURCE,
+                review_status=ReviewStatus.UNREVIEWED,
+            ),
+        ))
+
+    return nodes, edges, {"focus_areas": len(focus_areas), "subcategories": len(seen_subs)}

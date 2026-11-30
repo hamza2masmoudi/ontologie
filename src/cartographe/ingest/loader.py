@@ -25,6 +25,7 @@ from cartographe.ingest.parsers.tier2 import (
     parse_mitre_d3fend,
     parse_nist_800_53_r5,
     parse_nist_csf_2_0,
+    parse_nist_cyber_ai_profile,
 )
 from cartographe.review import apply_human_reviews
 from cartographe.models import (
@@ -228,6 +229,12 @@ def ingest_sources(
         if n_d3f:
             _save_parsed(cdir, "mitre-d3fend", n_d3f, e_d3f, c_d3f)
         results["mitre-d3fend"] = {"nodes": len(n_d3f), "edges": len(e_d3f), "counts": c_d3f}
+
+    if source_id in (None, "nist-cyber-ai-profile"):
+        n_cap, e_cap, c_cap = parse_nist_cyber_ai_profile(rdir)
+        if n_cap:
+            _save_parsed(cdir, "nist-cyber-ai-profile", n_cap, e_cap, c_cap)
+        results["nist-cyber-ai-profile"] = {"nodes": len(n_cap), "edges": len(e_cap), "counts": c_cap}
 
     # 7. Correspondances inter-référentiels (P6: natives OWASP->ATLAS + candidates lexicales)
     if source_id is None:

@@ -12,20 +12,17 @@ sources:
   - https://eur-lex.europa.eu/eli/reg/2026/1744/oj
   files:
   - path: data/raw/ai-act/2024-1689+2026-1744/ai_act_2024_1689_en.html
-    sha256: PENDING_DOWNLOAD
+    sha256: 8f0b656302f9864cc87e040c371f209a9d65ae1a6cecc25ca5eb737e872d721a
   - path: data/raw/ai-act/2024-1689+2026-1744/ai_act_2024_1689_fr.html
-    sha256: PENDING_DOWNLOAD
+    sha256: d8b1a7775f597dc8d49a2bdc91af0dca3bc12ac558b97504685f9534660bb44e
   - path: data/raw/ai-act/2024-1689+2026-1744/omnibus_2026_1744_en.html
-    sha256: PENDING_DOWNLOAD
+    sha256: 9d754652b867722807e4219c85912ce354233e58a1b4eb8c7752b4d1922993db
   licence: Public domain (EU law)
-  status: not_loaded
-  reason: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202401689
-    -> HTTP 202 (0 bytes); https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=OJ:L_202401689
-    -> HTTP 202 (0 bytes); https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32026R1744
-    -> HTTP 202 (0 bytes)
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: ~139 articles, ~500+ paragraphs, Annexes I-III
-  loaded_count: 0
-  retrieved_at: '2026-11-30T09:35:03Z'
+  loaded_count: 2041
+  retrieved_at: '2026-11-30T09:42:38Z'
 - source_id: nist-ai-rmf
   name: NIST AI RMF 1.0 + Playbook
   editor: NIST
@@ -245,15 +242,15 @@ sources:
   urls:
   - https://csrc.nist.gov/news/2025/nist-releases-prelim-draft-cyber-ai-profile
   files:
-  - path: data/raw/nist-cyber-ai-profile/draft/IR_8596_draft.pdf
-    sha256: PENDING_DOWNLOAD
+  - path: data/raw/nist-cyber-ai-profile/draft/NIST.IR.8596.iprd.pdf
+    sha256: 4744b04dd75a278476b618b39ff57daef45c46760ec623f3e31543e73112cfde
   licence: Public domain (US government work)
-  status: not_loaded
-  reason: Tier 2 — optionnel ; projet préliminaire non téléchargé
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: Concept 'direction' (sécuriser IA / défense cyber par IA / attaque
     par IA)
-  loaded_count: 0
-  retrieved_at: '2026-11-30T09:35:03Z'
+  loaded_count: 109
+  retrieved_at: '2026-11-30T09:42:40Z'
 - source_id: internal-excel
   name: Exigences internes (Excel)
   editor: Interne

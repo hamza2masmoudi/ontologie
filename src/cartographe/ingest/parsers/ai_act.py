@@ -255,6 +255,7 @@ def parse_ai_act_html(
                     kind="Sanction",
                     sanction_name=f"Sanction {locator}",
                     sanction_article=locator,
+                    sanction_target="personne_morale",
                     text=p_text[:1200],
                     provenance=Provenance(
                         source_id=SOURCE_ID,

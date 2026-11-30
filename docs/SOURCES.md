@@ -2,7 +2,7 @@
 
 | Source ID | Version | Date | Statut | Attendu | Chargé | Raison |
 |---|---|---|---|---|---|---|
-| ai-act | 2024-1689+2026-1744 | 2024-07-12 | not_loaded | ~139 articles, ~500+ paragraphs, Annexes I-III | 0 | https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202401689 -> HTTP 202 (0 bytes); https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=OJ:L_202401689 -> HTTP 202 (0 bytes); https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32026R1744 -> HTTP 202 (0 bytes) |
+| ai-act | 2024-1689+2026-1744 | 2024-07-12 | loaded | ~139 articles, ~500+ paragraphs, Annexes I-III | 2041 | Chargé depuis fichier brut officiel |
 | nist-ai-rmf | 1.0 | 2023-01-26 | loaded | 4 functions, 19 categories, 72 subcategories, ~200+ playbook actions | 701 | Chargé depuis fichier brut officiel |
 | nist-ai-600-1 | 2024 | 2024-07-26 | loaded | ~12 GAI risks, ~100+ actions with GV/MP/MS/MG prefixes | 224 | Chargé depuis fichier brut officiel |
 | nist-ai-100-2 | E2025 | 2025-03-01 | partial | 4 attacker objectives, ~50+ attack classes/types, mitigations | 43 | Chargé depuis fichier brut officiel |
@@ -13,7 +13,7 @@
 | nist-csf-2-0 | 2.0 | 2024-02-26 | loaded | 6 functions, 22 categories, 106 subcategories | 225 | Chargé depuis fichier brut officiel |
 | nist-800-53-r5 | rev5 | 2020-12-10 | loaded | ~1000+ controls across 20 families | 344 | Chargé depuis fichier brut officiel |
 | mitre-d3fend | latest | 2024-01-01 | loaded | ~500+ defensive techniques | 466 | Chargé depuis fichier brut officiel |
-| nist-cyber-ai-profile | draft | 2025-06-01 | not_loaded | Concept 'direction' (sécuriser IA / défense cyber par IA / attaque par IA) | 0 | Tier 2 — optionnel ; projet préliminaire non téléchargé |
+| nist-cyber-ai-profile | draft | 2025-06-01 | loaded | Concept 'direction' (sécuriser IA / défense cyber par IA / attaque par IA) | 109 | Chargé depuis fichier brut officiel |
 | internal-excel | current | 2026-11-27 | not_loaded | Selon contenu fichier | 0 | Fichier Excel à fournir par l'utilisateur (onglets: 1. Exigences, 2. Moyens, 3. Exceptions, PARAM) |
 | iso-42001 | 2023 | 2023-12-01 | not_loaded | N/A | 0 | Norme payante ciblée (SMSI-IA) — pas de téléchargement ni d'extraction de texte (R9) |
 | iso-27090 | draft | 2025-01-01 | not_loaded | N/A | 0 | Norme payante ciblée (cybersécurité des systèmes d'IA) — pas d'extraction de texte (R9) |

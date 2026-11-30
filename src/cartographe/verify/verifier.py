@@ -26,6 +26,18 @@ class VerifyItem:
 
 def _count_raw_independent(source_id: str, raw_dir: Path) -> tuple[int, str]:
     """Recompte indépendant des fichiers bruts sans réutiliser les parseurs (R5)."""
+    if source_id == "ai-act":
+        p = raw_dir / "ai-act" / "2024-1689+2026-1744" / "ai_act_2024_1689_en.html"
+        if not p.exists():
+            return 0, "HTML absent"
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        arts = set(re.findall(r"\bArticle\s+(\d+)\b", txt))
+        return len(arts), f"{len(arts)} articles détectés dans XHTML officiel"
+
+    if source_id == "nist-cyber-ai-profile":
+        p = raw_dir / "nist-cyber-ai-profile" / "draft" / "NIST.IR.8596.iprd.pdf"
+        return (1, "PDF IR 8596 présent") if p.exists() else (0, "PDF absent")
+
     if source_id == "nist-ai-rmf":
         p = raw_dir / "nist-ai-rmf" / "1.0" / "playbook.json"
         if not p.exists():

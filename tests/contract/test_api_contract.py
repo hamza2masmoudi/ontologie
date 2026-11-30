@@ -38,7 +38,8 @@ def test_sources_endpoint(client: TestClient):
     by_id = {s["source_id"]: s for s in sources}
     assert by_id["nist-ai-rmf"]["loaded_count"] == 701
     assert by_id["mitre-atlas"]["loaded_count"] == 358
-    assert by_id["ai-act"]["status"] == "not_loaded"
+    assert by_id["ai-act"]["status"] == "loaded"
+    assert by_id["ai-act"]["loaded_count"] > 1000
 
 
 def test_glossary_endpoint(client: TestClient):

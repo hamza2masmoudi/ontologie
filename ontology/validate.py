@@ -179,11 +179,15 @@ def validate_graph(
                         "name": ("name", "label_fr"),
                         "label": ("role_label", "label_fr"),
                         "description": ("role_description", "description", "definition"),
+                        "article": ("article", "prohibited_article", "sanction_article"),
+                        "target": ("sanction_target",),
                     }
                     candidates = attr_map.get(pname, (pname,))
                     val = next((getattr(node, c, None) for c in candidates if getattr(node, c, None) not in (None, "")), None)
                     if val is None and pname == "source" and prov.source_id:
                         val = prov.source_id
+                    if val is None and pname == "valid_from" and prov.valid_from:
+                        val = prov.valid_from
                     if val is None:
                         if pname in ("name", "title") and node.label_fr:
                             continue
