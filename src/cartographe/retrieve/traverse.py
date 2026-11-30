@@ -32,9 +32,11 @@ class TraversalResult:
     nodes: dict[str, NodeBase]
     edges: list[EdgeBase]
     paths: dict[str, list[str]]        # node_id -> liste d'étapes lisibles
-    scores: dict[str, float]           # node_id -> score [0, 1]
+    scores: dict[str, float]           # node_id -> score [0, 1)
     hops: dict[str, int]               # node_id -> distance minimale
     trace: list[dict[str, Any]]
+    parent_labels: dict[str, str] | None = None  # subtechnique_id -> parent label
+    requested_refs: set[str] | None = None
 
 
 def _is_valid_at(node: NodeBase, as_of: str | None) -> bool:
@@ -140,7 +142,7 @@ async def traverse_graph(
 
     trace.append({"step": "seed_anchors", "anchors": seed_count, "with_ancestors": len(nodes)})
 
-    # 2. Recherche directe fulltext sur le texte saisi + expansion bilingue FR->EN
+    # 2. Recherche directe fulltext sur le texte saisi + expansion bilingue FR->EN + ciblage contextuel
     direct_hits = await repo.fulltext_search(safe_text, limit=30)
     extra_queries = [a.text for a in anchors[:6]]
     from cartographe.nlu.situation import load_cues
@@ -149,14 +151,60 @@ async def traverse_graph(
     for fr_term, en_list in fr_en.items():
         if fr_term in low_safe:
             extra_queries.extend(en_list)
+
+    # Détection explicite des référentiels nommés dans la saisie (ne jamais renvoyer 0 quand demandés)
+    requested_refs: set[str] = set()
+    ref_patterns: list[tuple[str, str, list[str]]] = [
+        (r"\bd3fend\b", "mitre-d3fend", ["Network Traffic Analysis", "Operating System Monitoring", "Process Analysis", "System Call Analysis", "Inbound Traffic Filtering", "Decoy"]),
+        (r"\b(?:nist\s*)?800-?53\b", "nist-800-53-r5", ["SI-4", "AU-6", "AC-6", "IR-4", "SC-7", "RA-5", "SI-7", "AC-2"]),
+        (r"\b(?:iso\s*(?:\/iec\s*)?42001|42001)\b", "iso-42001", ["ISO/IEC 42001 A.", "A.6", "A.7", "A.8", "A.9", "ISO/IEC 42001"]),
+        (r"\bowasp\b", "owasp-llm-2026", ["LLM01", "LLM02", "LLM06", "ASI01", "ASI02"]),
+        (r"\batlas\b", "mitre-atlas", ["Prompt Injection", "Poison", "Exfiltration"]),
+        (r"\b(?:nist\s*)?csf\b", "nist-csf-2-0", ["GV.RM", "DE.CM", "PR.AA", "RS.MI"]),
+        (r"\bai\s*act\b", "ai-act", ["Art. 4", "Art. 50"]),
+    ]
+    for pat, ref_id, ref_queries in ref_patterns:
+        if re.search(pat, low_safe):
+            requested_refs.add(ref_id)
+            extra_queries.extend(ref_queries)
+
+    # Ciblage contextuel par (rôle × qualification) pour aligner l'AI Act et couvrir les risques Annexe III
+    q_hint = str(situation.contexte.get("qualification_hint") or "unknown").lower()
+    role_str = str(situation.contexte.get("role_detecte") or "").lower()
+    if q_hint == "high_risk_annex_iii":
+        extra_queries.extend([
+            "Harmful Bias", "Data Privacy", "Confabulation", "Human-AI Configuration",
+            "Art. 9", "Art. 10", "Art. 13", "Art. 14", "Art. 15", "Art. 16", "Art. 17",
+            "Art. 26", "Art. 27",
+        ])
+    elif q_hint == "prohibited":
+        extra_queries.extend(["Art. 5", "pratique interdite"])
+    elif q_hint == "gpai":
+        extra_queries.extend(["Art. 53", "Art. 55"])
+    else:
+        if "deploy" in role_str or "déploy" in role_str:
+            extra_queries.extend(["Art. 50", "Art. 4", "Art. 26"])
+        else:
+            extra_queries.extend(["Art. 50", "Art. 4"])
+
+    # Ciblage OWASP Agentic / LLM quand l'architecture mentionne agent, MCP, RAG, LLM ou email
+    if re.search(r"\b(agent\w*|mcp|erp|tool\s*use|appel\w*\s+d['’]outils?|virement|paiement|autonome)\b", low_safe):
+        extra_queries.extend(["ASI01", "ASI02", "ASI03", "ASI05", "Tool Misuse", "Excessive Agency", "Agent Goal Hijack", "Prompt Injection"])
+        requested_refs.add("owasp-agentic-2026")
+    if re.search(r"\b(llm|rag|vectoriel|embedding|chatbot|prompt|email|mail)\b", low_safe):
+        extra_queries.extend(["LLM01", "LLM02", "LLM06", "LLM08", "Prompt Injection", "Sensitive Information Disclosure", "Vector and Embedding"])
+        requested_refs.add("owasp-llm-2026")
+
     # Normaliser "Article 53" -> "Art. 53" pour cibler directement les dispositions AI Act
     for art_num in re.findall(r"\b(?:article|art\.?)\s+(\d+)\b", safe_text, re.I):
         extra_queries.append(f"Art. {art_num}")
     # Ajouter les termes techniques EN extraits par le LLM local (si actif)
     for llm_term in situation.contexte.get("search_terms_en", []) or []:
         extra_queries.append(str(llm_term))
-    if "defense_cyber_ia" in situation.directions:
-        extra_queries.extend(["detection monitoring incident", "network traffic analysis"])
+    if "defense_cyber_ia" in situation.directions or re.search(r"\b(soc|siem|edr|cti|alerte|confinement)\b", low_safe):
+        extra_queries.extend([
+            "Network Traffic Analysis", "Operating System Monitoring", "SI-4", "AU-6", "IR-4", "Poison", "evasion",
+        ])
     if "attaque_ia" in situation.directions:
         extra_queries.append("phishing abuse misuse")
 
@@ -166,7 +214,7 @@ async def traverse_graph(
         if not ql or ql in seen_eq:
             continue
         seen_eq.add(ql)
-        for n, sc in await repo.fulltext_search(q, limit=10):
+        for n, sc in await repo.fulltext_search(q, limit=8):
             direct_hits.append((n, sc))
 
     direct_added = 0
@@ -189,11 +237,11 @@ async def traverse_graph(
         )
         queue.append(n.id)
 
-    trace.append({"step": "direct_fulltext", "added": direct_added, "total_seeds": len(nodes)})
+    trace.append({"step": "direct_fulltext", "added": direct_added, "total_seeds": len(nodes), "requested_refs": sorted(requested_refs)})
 
     # 3. Expansion BFS jusqu'à `depth`
     visited_expanded: set[str] = set()
-    max_expanded = 250
+    max_expanded = 320
     while queue and len(nodes) < max_expanded:
         curr_id = queue.popleft()
         curr_hop = hops.get(curr_id, 0)
@@ -221,7 +269,31 @@ async def traverse_graph(
             if is_new and next_hop < depth and len(nodes) < max_expanded:
                 queue.append(nbr.id)
 
-    # 4. Calculer le score déterministe pour chaque nœud (avec pondération par rôle détecté)
+    # 3b. Garantie 1-saut : récupérer les mitigations OWASP/ATLAS liées par MITIGATES + libellé parent des sous-techniques
+    parent_labels: dict[str, str] = {}
+    owasp_or_sub_ids = [
+        nid for nid, n in list(nodes.items())
+        if n.provenance.source_id.startswith("owasp-") or n.is_subtechnique
+    ]
+    for nid in owasp_or_sub_ids:
+        neighbors = await repo.get_neighbors(nid, direction="both", limit=20)
+        for edge, nbr in neighbors:
+            if edge.type.value == "PART_OF" and edge.source_id == nid:
+                parent_labels[nid] = nbr.label_fr
+            if edge.type.value == "MITIGATES" and _edge_allowed(edge, include_unreviewed) and _is_valid_at(nbr, as_of):
+                ekey = (edge.source_id, edge.target_id, edge.type.value)
+                edges_map[ekey] = edge
+                if nbr.id not in nodes:
+                    step_desc = f"{nodes[nid].label_fr} ←[MITIGATES]— {nbr.label_fr}"
+                    _register(
+                        nbr,
+                        min(depth, hops.get(nid, 0) + 1),
+                        paths.get(nid, []) + [step_desc],
+                        anchor_scores.get(nid, 0.7),
+                        edge_types_path.get(nid, []) + ["MITIGATES"],
+                    )
+
+    # 4. Calculer le score déterministe pour chaque nœud (aligné rôle × qualification × référentiels demandés)
     detected_role_cid = situation.contexte.get("role_concept_id")
     roles_by_node: dict[str, set[str]] = {}
     for e in edges_map.values():
@@ -241,6 +313,9 @@ async def traverse_graph(
             edge_types_along_path=edge_types_path.get(nid, []),
             lexical_overlap=lex,
             role_match=rm,
+            role_label=situation.contexte.get("role_detecte"),
+            qualification_hint=situation.contexte.get("qualification_hint"),
+            requested_refs=requested_refs,
         )
 
     trace.append({
@@ -263,4 +338,6 @@ async def traverse_graph(
         scores=scores,
         hops=hops,
         trace=trace,
+        parent_labels=parent_labels,
+        requested_refs=requested_refs,
     )

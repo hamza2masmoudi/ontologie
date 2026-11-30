@@ -1,4 +1,4 @@
-// web/app.js — Cartographe UI principal
+// web/app.js — Cartographe UI principal (Architectural Editorial Workbench)
 // Modules ES, sans bundler, Cytoscape.js vendoré
 
 import {
@@ -22,6 +22,8 @@ let itemsById = new Map();
 const expandedReferentiels = new Set();
 let activeProfileFilter = 'all';
 let activeSearchQuery = '';
+let activePrioFilter = 'all';
+let activeOwnerFilter = 'all';
 let diffMode = false;
 const GAP_STORAGE_KEY = 'cartographe_gap_v1';
 const implementedMeasures = new Set(JSON.parse(localStorage.getItem(GAP_STORAGE_KEY) || '[]'));
@@ -36,7 +38,6 @@ const charCount = document.getElementById('char-count');
 const btnAnalyze = document.getElementById('btn-analyze');
 const inputError = document.getElementById('input-error');
 const resultsSection = document.getElementById('results');
-const coverageBanner = document.getElementById('coverage-banner');
 const covExact = document.getElementById('cov-exact');
 const covApprox = document.getElementById('cov-approx');
 const covUncovered = document.getElementById('cov-uncovered');
@@ -61,12 +62,10 @@ const viewBtns = {
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
-    loadExamples();
     checkAPIHealth();
 });
 
 function setupEventListeners() {
-    // Input + raccourci clavier Cmd/Ctrl + Enter (Linear-style)
     inputText.addEventListener('input', updateCharCount);
     inputText.addEventListener('keydown', e => {
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !btnAnalyze.disabled) {
@@ -76,7 +75,7 @@ function setupEventListeners() {
     });
     btnAnalyze.addEventListener('click', runAnalysis);
 
-    // Barre de requête compacte (Modifier / Nouvelle analyse / Brand reset)
+    // Barre de requête compacte
     const btnEdit = document.getElementById('btn-edit-query');
     const btnNew = document.getElementById('btn-new-query');
     const brandReset = document.getElementById('brand-reset');
@@ -96,9 +95,14 @@ function setupEventListeners() {
         inputText.focus();
     };
     if (btnNew) btnNew.addEventListener('click', resetToHome);
-    if (brandReset) brandReset.addEventListener('click', resetToHome);
+    if (brandReset) {
+        brandReset.addEventListener('click', resetToHome);
+        brandReset.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetToHome(); }
+        });
+    }
 
-    // Tabs & boutons de navigation guidée (Étape suivante / Retour)
+    // Navigation par étapes
     tabBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     document.querySelectorAll('[data-goto-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -107,7 +111,7 @@ function setupEventListeners() {
         });
     });
 
-    // Modal
+    // Modales
     modalClose.addEventListener('click', () => itemModal.close());
     itemModal.addEventListener('click', e => { if (e.target === itemModal) itemModal.close(); });
     const resModal = document.getElementById('resource-modal');
@@ -116,10 +120,8 @@ function setupEventListeners() {
         resClose.addEventListener('click', () => resModal.close());
         resModal.addEventListener('click', e => { if (e.target === resModal) resModal.close(); });
     }
-    const navSources = document.getElementById('nav-sources');
-    const navGlossary = document.getElementById('nav-glossary');
-    if (navSources) navSources.addEventListener('click', () => openResourceModal('sources'));
-    if (navGlossary) navGlossary.addEventListener('click', () => openResourceModal('glossary'));
+    document.getElementById('nav-sources')?.addEventListener('click', () => openResourceModal('sources'));
+    document.getElementById('nav-glossary')?.addEventListener('click', () => openResourceModal('glossary'));
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
             itemModal.close();
@@ -127,16 +129,16 @@ function setupEventListeners() {
         }
     });
 
-    // Graph controls
+    // Contrôles graphe
     maxNodesInput.addEventListener('input', e => {
         maxNodesVal.textContent = e.target.value;
-        if (currentGraphData) updateGraph(currentGraphData, { maxNodes: parseInt(e.target.value) });
+        if (currentGraphData) updateGraph(currentGraphData, { maxNodes: parseInt(e.target.value, 10) });
     });
     familyFilters.forEach(cb => cb.addEventListener('change', applyFamilyFilters));
     viewBtns.ontology.addEventListener('click', () => switchGraphView('ontology'));
     viewBtns.detail.addEventListener('click', () => switchGraphView('detail'));
 
-    // Examples & mode Diff
+    // Exemples & Mode Diff
     document.querySelectorAll('.example-btn[data-example]').forEach(btn => {
         btn.addEventListener('click', () => loadExample(btn.dataset.example));
     });
@@ -147,17 +149,17 @@ function setupEventListeners() {
             btnDiff.classList.toggle('active', diffMode);
             const wrap = document.getElementById('diff-after-wrap');
             if (wrap) wrap.hidden = !diffMode;
-            btnAnalyze.querySelector('.btn-text').textContent = diffMode ? 'Comparer (Diff)' : 'Analyser';
+            btnAnalyze.querySelector('.btn-text').textContent = diffMode ? 'Comparer A → B' : 'Analyser';
             if (diffMode && !inputText.value.trim()) {
                 inputText.value = 'Chatbot RAG interne en lecture seule basé sur un LLM et une base documentaire interne.';
                 const afterEl = document.getElementById('input-text-after');
-                if (afterEl) afterEl.value = 'Agent IA autonome connecté en écriture à notre ERP via un serveur MCP, avec mémoire persistante et lecture d emails entrants.';
+                if (afterEl) afterEl.value = 'Agent IA autonome connecté en écriture à notre ERP via un serveur MCP, avec mémoire persistante et lecture d\'emails entrants.';
                 updateCharCount();
             }
         });
     }
 
-    // Filtres rapides Par référentiel (profil + mot-clé)
+    // Filtres Référentiels
     document.querySelectorAll('.profile-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             activeProfileFilter = btn.dataset.profile || 'all';
@@ -165,23 +167,32 @@ function setupEventListeners() {
             if (currentAnalysis) renderReferentiel(currentAnalysis.par_referentiel);
         });
     });
-    const refSearch = document.getElementById('ref-search');
-    if (refSearch) {
-        refSearch.addEventListener('input', e => {
-            activeSearchQuery = (e.target.value || '').trim().toLowerCase();
-            if (currentAnalysis) renderReferentiel(currentAnalysis.par_referentiel);
+    document.getElementById('ref-search')?.addEventListener('input', e => {
+        activeSearchQuery = (e.target.value || '').trim().toLowerCase();
+        if (currentAnalysis) renderReferentiel(currentAnalysis.par_referentiel);
+    });
+
+    // Filtres Playbook (Priorité + Propriétaire)
+    document.querySelectorAll('.prio-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activePrioFilter = btn.dataset.prio || 'all';
+            document.querySelectorAll('.prio-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+            if (currentAnalysis) renderTechnicalPlaybook(currentAnalysis.technical_playbook || []);
         });
-    }
+    });
+    document.getElementById('owner-filter')?.addEventListener('change', e => {
+        activeOwnerFilter = e.target.value || 'all';
+        if (currentAnalysis) renderTechnicalPlaybook(currentAnalysis.technical_playbook || []);
+    });
 
     // Exports & revue humaine
-    const btnMd = document.getElementById('btn-export-md');
-    const btnJson = document.getElementById('btn-export-json');
-    if (btnMd) btnMd.addEventListener('click', exportMarkdown);
-    if (btnJson) btnJson.addEventListener('click', exportJson);
-    const btnVal = document.getElementById('btn-validate-item');
-    if (btnVal) btnVal.addEventListener('click', validateCurrentModalItem);
+    document.getElementById('btn-export-csv')?.addEventListener('click', exportCsv);
+    document.getElementById('btn-playbook-csv')?.addEventListener('click', exportCsv);
+    document.getElementById('btn-export-md')?.addEventListener('click', exportMarkdown);
+    document.getElementById('btn-export-json')?.addEventListener('click', exportJson);
+    document.getElementById('btn-validate-item')?.addEventListener('click', validateCurrentModalItem);
 
-    // Interactions graphe ontologique agrégé -> panneau latéral coloré par référentiel
+    // Interactions graphe -> inspecteur
     document.addEventListener('ontologyEdgeSelected', e => renderEdgeDetailPanel(e.detail));
     document.addEventListener('ontologyFamilySelected', e => renderFamilyDetailPanel(e.detail));
     document.addEventListener('detailNodeSelected', e => {
@@ -208,18 +219,11 @@ async function checkAPIHealth() {
 
 // ===== EXEMPLES =====
 const EXAMPLES = {
-    question: "Quelles sont les obligations du fournisseur d'un système d'IA à haut risque selon l'AI Act ?",
-    architecture: `Notre système : un chatbot RAG (LLM Llama-3-70B + index vectoriel FAISS) exposé via API REST.
-    Données : contrats juridiques internes (C3), entrées utilisateur non fiables.
-    Flux : utilisateur → API → récupération top-5 → LLM → réponse.
-    Humain valide les réponses avant envoi client. Déployeur = notre DSI.`,
-    precise: "Agent IA qui lit emails entrants, interroge index vectoriel de contrats, appelle API ERP en écriture via serveur MCP, humain valide paiements > 10k€. Quels risques et mesures ?",
-    defense: "Un LLM trie les alertes de notre SOC : il reçoit logs SIEM, enrichit avec CTI, propose triage. Quelle qualification AI Act et quelles mesures de robustesse ?",
+    question: "Nous développons en tant que fournisseur un système IA de pré-sélection et scoring de CV pour les équipes RH en Europe. Quelles obligations AI Act, clauses ISO 42001, risques et sanctions s'appliquent ?",
+    architecture: "Nous sommes déployeur d'un chatbot RAG interne (LLM + index vectoriel FAISS) interrogé via API REST sur des contrats juridiques internes. Un humain valide les réponses avant envoi client. Quels risques et mesures ?",
+    precise: "Nous sommes une banque française (déployeur). Un agent IA lit les emails entrants, interroge notre base vectorielle de contrats et appelle notre API ERP en écriture via un serveur MCP. Un humain valide uniquement les paiements > 10k€. Quels risques cyber, obligations AI Act et mesures techniques ?",
+    defense: "Notre SOC déploie un assistant LLM connecté au SIEM pour trier les alertes, enrichir avec de la CTI et proposer des playbooks de confinement EDR. Quels risques et quelles mesures D3FEND / NIST 800-53 mettre en place ?",
 };
-
-function loadExamples() {
-    // Already in HTML, just for reference
-}
 
 function loadExample(key) {
     const text = EXAMPLES[key];
@@ -228,6 +232,18 @@ function loadExample(key) {
         updateCharCount();
         inputText.focus();
     }
+}
+
+// ===== HELPERS DE TRUST / BADGES =====
+function renderTrustTag(badges) {
+    const tier = badges?.trust_tier || (badges?.review_status === 'validated' ? 'validated' : (badges?.asserted_by === 'source' ? 'official' : 'inferred'));
+    const lbl = badges?.trust_label || (tier === 'validated' ? 'Validé humain' : tier === 'official' ? 'Source officielle' : 'Lien inféré');
+    return `<span class="tag tag-${tier}">${escapeHtml(lbl)}</span>`;
+}
+
+function renderPrioTag(priority, label) {
+    const p = (priority || 'P2').toLowerCase();
+    return `<span class="tag tag-${p}">${escapeHtml(label || priority || 'P2')}</span>`;
 }
 
 // ===== ANALYSE =====
@@ -244,7 +260,7 @@ async function runAnalysis() {
     if (diffBox) diffBox.hidden = true;
 
     btnAnalyze.disabled = true;
-    btnAnalyze.querySelector('.btn-text').textContent = 'Analyse...';
+    btnAnalyze.querySelector('.btn-text').textContent = 'Analyse en cours…';
     btnAnalyze.querySelector('.btn-loader').hidden = false;
     inputError.hidden = true;
     resultsSection.hidden = true;
@@ -256,22 +272,21 @@ async function runAnalysis() {
             body: JSON.stringify({
                 text,
                 options: {
-                    depth: parseInt(document.getElementById('opt-depth').value),
+                    depth: parseInt(document.getElementById('opt-depth').value, 10),
                     as_of: document.getElementById('opt-asof').value || undefined,
                     include_unreviewed: document.getElementById('opt-unreviewed').checked,
                     language: 'fr',
-                }
-            })
+                },
+            }),
         });
 
         if (!resp.ok) {
             const err = await resp.json();
-            throw new Error(err.detail || 'Erreur analyse');
+            throw new Error(err.detail || 'Erreur lors de l\'analyse');
         }
 
         currentAnalysis = await resp.json();
         displayResults(currentAnalysis);
-
     } catch (err) {
         inputError.textContent = err.message;
         inputError.hidden = false;
@@ -286,7 +301,7 @@ function displayResults(analysis) {
     currentAnalysis = analysis;
     resultsSection.hidden = false;
 
-    // Replier la zone de saisie dans la barre compacte en haut pour libérer tout l'écran sur la valeur
+    // Replier la saisie dans la barre compacte
     const inputSec = document.getElementById('input-section');
     const activeBar = document.getElementById('active-query-bar');
     const preview = document.getElementById('active-query-preview');
@@ -296,7 +311,7 @@ function displayResults(analysis) {
         activeBar.hidden = false;
     }
 
-    // Coverage banner
+    // Métadonnées de couverture
     covExact.textContent = analysis.coverage.exact;
     covApprox.textContent = analysis.coverage.approx;
     covUncovered.textContent = analysis.coverage.non_couvert;
@@ -306,30 +321,21 @@ function displayResults(analysis) {
     warningsEl.textContent = '';
     warningsEl.hidden = true;
 
-    const dirParts = [];
-    if (analysis.situation?.directions?.length) {
-        dirParts.push(`Directions: ${analysis.situation.directions.join(', ')}`);
-    }
     if (analysis.coverage.concepts_non_couverts?.length) {
         const top = analysis.coverage.concepts_non_couverts
             .slice(0, 3)
             .map(c => c.term || c.concept_le_plus_proche)
             .filter(Boolean)
             .join(', ');
-        if (top) dirParts.push(`Non couverts: ${top}`);
+        if (top) directionsEl.textContent = `· Non couverts : ${top}`;
     }
-    directionsEl.textContent = dirParts.join(' | ');
 
-    const detectedRole = analysis.situation?.contexte?.role_detecte || analysis.situation?.contexte?.rôle_indice;
-    if (detectedRole) {
-        roleEl.textContent = `Rôle supposé: ${detectedRole}`;
-    }
     if (analysis.warnings?.length) {
-        warningsEl.textContent = `⚠️ ${analysis.warnings.join('; ')}`;
+        warningsEl.textContent = analysis.warnings.join(' · ');
         warningsEl.hidden = false;
     }
 
-    // Indexer les items par ID pour ouverture rapide depuis le graphe
+    // Indexer les items par ID
     itemsById = new Map();
     expandedReferentiels.clear();
     const listKeys = [
@@ -344,31 +350,30 @@ function displayResults(analysis) {
         }
     }
 
-    // Synthèse exécutive (lecture en 5 secondes)
+    // Rendu de toutes les vues
     renderExecutiveSummary(analysis.executive_summary);
-
-    // Playbook technique + Gap Analysis (conserve les cases cochées persistées en localStorage)
+    renderAttackChains(analysis.attack_chains || []);
     renderTechnicalPlaybook(analysis.technical_playbook || []);
     renderDossierPanel();
-
-    // Par référentiel (vue synthétique par défaut)
     renderReferentiel(analysis.par_referentiel);
 
-    // Graphe (Vue Ontologie agrégée par défaut, onglet Graphe actif en premier)
+    // Graphe préparé (onglet 01 Chaînes d'attaque ouvert en premier si présent, sinon Graphe)
     currentGraphData = analysis.graph;
     viewBtns.ontology.classList.add('active');
     viewBtns.detail.classList.remove('active');
-    switchTab('graph');
     initGraph('cy-graph', analysis.graph);
     renderLegend(analysis.graph);
     resetGraphDetailPanel();
 
-    // Raisonnement
+    const defaultTab = (analysis.attack_chains && analysis.attack_chains.length) ? 'chains' : 'graph';
+    switchTab(defaultTab);
+
+    // Trace technique
     document.getElementById('reasoning-situation').textContent = JSON.stringify(analysis.situation, null, 2);
     renderAnchors(analysis.situation?.entities || []);
     document.getElementById('reasoning-trace').textContent = JSON.stringify(analysis.trace, null, 2);
 
-    // Questions + boutons de précision rapide cliquables en 1 clic
+    // Affinage contextuel
     if (analysis.questions?.length) {
         questionsSection.hidden = false;
         questionsList.innerHTML = analysis.questions.map(q => `<li>${escapeHtml(q)}</li>`).join('');
@@ -376,11 +381,9 @@ function displayResults(analysis) {
     } else {
         questionsSection.hidden = true;
     }
-
-    // Summary
-    console.log('Summary:', analysis.summary);
 }
 
+// ===== 1. SYNTHÈSE EXÉCUTIVE =====
 function renderExecutiveSummary(exec) {
     const box = document.getElementById('executive-summary');
     if (!box) return;
@@ -393,14 +396,18 @@ function renderExecutiveSummary(exec) {
         if (!items || !items.length) return '';
         return `
             <div class="exec-col">
-                <h4>${title}</h4>
+                <h4>${escapeHtml(title)}</h4>
                 ${items.map(it => {
                     const col = REFERENTIEL_COLORS[it.referentiel] || '#475569';
                     const lbl = REFERENTIEL_LABELS[it.referentiel] || it.referentiel;
-                    const shortT = (it.title || '').length > 68 ? it.title.slice(0, 65) + '…' : it.title;
-                    return `<button type="button" class="exec-item" style="border-left-color:${col};" data-exec-id="${escapeHtml(it.id)}">
-                        ${escapeHtml(shortT)}
-                        <small>${escapeHtml(lbl)} · ${escapeHtml(it.source_ref || '')}</small>
+                    const shortT = (it.title || '').length > 74 ? it.title.slice(0, 71) + '…' : it.title;
+                    return `<button type="button" class="exec-item" data-exec-id="${escapeHtml(it.id)}">
+                        <span>${escapeHtml(shortT)}</span>
+                        <span class="exec-item-meta">
+                            <span class="ref-dot" style="background:${col};"></span>
+                            <span>${escapeHtml(lbl)}</span>
+                            <span>· ${escapeHtml(it.source_ref || '')}</span>
+                        </span>
                     </button>`;
                 }).join('')}
             </div>
@@ -412,25 +419,27 @@ function renderExecutiveSummary(exec) {
     const briefBlock = brief ? `
         ${brief.en_bref ? `<p class="brief-lead">${escapeHtml(brief.en_bref)}</p>` : ''}
         <div class="brief-pillars">
-            ${brief.gouvernance ? `<div class="brief-pillar"><div class="brief-pillar-label">Gouvernance & Conformité</div><p>${escapeHtml(brief.gouvernance)}</p></div>` : ''}
+            ${brief.gouvernance ? `<div class="brief-pillar"><div class="brief-pillar-label">Gouvernance &amp; Conformité</div><p>${escapeHtml(brief.gouvernance)}</p></div>` : ''}
             ${brief.risques ? `<div class="brief-pillar"><div class="brief-pillar-label">Risques majeurs</div><p>${escapeHtml(brief.risques)}</p></div>` : ''}
             ${brief.mesures ? `<div class="brief-pillar"><div class="brief-pillar-label">Priorités d'action</div><p>${escapeHtml(brief.mesures)}</p></div>` : ''}
         </div>
     ` : `<p class="brief-lead">${escapeHtml(currentAnalysis?.summary || '')}</p>`;
 
+    const topCount = (exec.top_obligations?.length || 0) + (exec.top_risks?.length || 0) + (exec.top_measures?.length || 0) + (exec.top_sanctions?.length || 0);
+
     box.innerHTML = `
         <div class="brief-top">
-            <span class="brief-kicker">L'essentiel à retenir</span>
-            <span class="brief-source-note">${brief ? 'Synthèse LLM local ancrée sur le graphe · ' : ''}${refCount} référentiel${refCount > 1 ? 's' : ''} concerné${refCount > 1 ? 's' : ''}</span>
+            <span class="brief-kicker">Synthèse exécutive</span>
+            <span class="brief-source-note">${brief ? 'Ancrée sur le graphe (LLM local) · ' : ''}${refCount} référentiel${refCount > 1 ? 's' : ''}</span>
         </div>
         ${briefBlock}
         <div class="brief-facts">
             <span>Rôle : <strong>${escapeHtml(exec.role || 'Non précisé')}</strong></span>
-            <span>Qualification : <strong>${escapeHtml(exec.qualification_hint || '—')}</strong></span>
+            <span>Qualification indicative : <strong>${escapeHtml(exec.qualification_hint || '—')}</strong></span>
             ${exec.llm_used ? '<span>Moteur : <strong>qwen2.5:7b (local)</strong></span>' : ''}
         </div>
         <details class="brief-details-toggle">
-            <summary>Afficher les principaux éléments détectés (${(exec.top_obligations?.length || 0) + (exec.top_risks?.length || 0) + (exec.top_measures?.length || 0) + (exec.top_sanctions?.length || 0)})</summary>
+            <summary>Consulter les ${topCount} éléments sources prioritaires</summary>
             <div class="exec-grid">
                 ${renderCol('Obligations', exec.top_obligations)}
                 ${renderCol('Risques & attaques', exec.top_risks)}
@@ -449,22 +458,102 @@ function renderExecutiveSummary(exec) {
     });
 }
 
+// ===== ÉTAPE 01 : CHAÎNES D'ATTAQUE -> CONTRE-MESURES =====
+function renderAttackChains(chains) {
+    const box = document.getElementById('attack-chains-content');
+    if (!box) return;
+    if (!chains || !chains.length) {
+        box.innerHTML = `<div class="trace-card"><p style="color:var(--ink-2);font-size:0.84rem;">Aucune chaîne d'attaque directe détectée pour cette saisie. Consultez le graphe ontologique ou précisez les composants techniques (LLM, RAG, agent, API).</p></div>`;
+        return;
+    }
+
+    box.innerHTML = chains.map(c => {
+        const t = c.threat || {};
+        const tCol = REFERENTIEL_COLORS[t.referentiel] || '#475569';
+        const tLbl = REFERENTIEL_LABELS[t.referentiel] || t.referentiel || '';
+        const obl = c.obligation;
+        const oblCol = obl ? (REFERENTIEL_COLORS[obl.referentiel] || '#475569') : '';
+        const barriers = c.barriers || [];
+
+        return `
+            <div class="chain-row">
+                <div class="chain-col chain-surface">
+                    <div class="chain-col-label">Surface exposée</div>
+                    <div class="chain-surface-name">${escapeHtml(c.surface)}</div>
+                    ${obl ? `
+                        <div class="chain-obl-box">
+                            <div class="chain-col-label">Obligation liée</div>
+                            <button type="button" class="chain-click" data-open-id="${escapeHtml(obl.id)}">
+                                <div style="font-size:0.78rem;font-weight:500;color:var(--ink-1);line-height:1.35;">${escapeHtml(obl.title)}</div>
+                                <div class="chain-meta">
+                                    <span class="ref-dot" style="background:${oblCol};"></span>
+                                    <span>${escapeHtml(obl.source_ref || '')}</span>
+                                </div>
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+                <div class="chain-col">
+                    <div class="chain-col-label">Scénario d'attaque / risque</div>
+                    <button type="button" class="chain-click" data-open-id="${escapeHtml(t.id)}">
+                        <div class="chain-title">${escapeHtml(t.title || '')}</div>
+                        ${t.short_summary && t.short_summary !== t.title ? `<div class="chain-summary">${escapeHtml(t.short_summary)}</div>` : ''}
+                        <div class="chain-meta">
+                            <span class="ref-dot" style="background:${tCol};"></span>
+                            <span>${escapeHtml(tLbl)}</span>
+                            <span>· ${escapeHtml(t.source_ref || '')}</span>
+                        </div>
+                    </button>
+                </div>
+                <div class="chain-col">
+                    <div class="chain-col-label">Barrières techniques (${barriers.length})</div>
+                    ${barriers.length ? barriers.map(b => {
+                        const bCol = REFERENTIEL_COLORS[b.referentiel] || '#475569';
+                        const bLbl = REFERENTIEL_LABELS[b.referentiel] || b.referentiel;
+                        return `
+                            <button type="button" class="chain-barrier" data-open-id="${escapeHtml(b.id)}">
+                                <div class="chain-barrier-top">
+                                    <span class="chain-barrier-title">${escapeHtml(b.title)}</span>
+                                    ${renderPrioTag(b.priority, b.priority)}
+                                </div>
+                                <div class="chain-meta" style="margin-top:0.2rem;">
+                                    <span class="ref-dot" style="background:${bCol};"></span>
+                                    <span>${escapeHtml(bLbl)}</span>
+                                    <span>· ${escapeHtml(b.owner || '')}</span>
+                                </div>
+                            </button>
+                        `;
+                    }).join('') : '<p style="font-size:0.8rem;color:var(--ink-3);">Aucune contre-mesure directe reliée.</p>'}
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    box.querySelectorAll('[data-open-id]').forEach(el => {
+        el.addEventListener('click', () => {
+            const found = itemsById.get(el.dataset.openId);
+            if (found) openModal(found.item, found.referentiel);
+        });
+    });
+}
+
+// ===== ÉTAPE 03 : PAR RÉFÉRENTIEL =====
 function renderReferentiel(parReferentiel) {
     referentielContent.innerHTML = '';
     if (!parReferentiel || !parReferentiel.length) {
-        referentielContent.innerHTML = '<div class="reasoning-section"><p>Aucun référentiel projeté pour cette saisie.</p></div>';
+        referentielContent.innerHTML = '<div class="trace-card"><p style="color:var(--ink-2);">Aucun référentiel projeté pour cette saisie.</p></div>';
         return;
     }
 
     const lists = [
-        { key: 'obligations_exigences', label: 'Obligations & exigences', class: 'obligations' },
-        { key: 'recommandations_methodes', label: 'Recommandations & méthodes', class: 'recommandations' },
-        { key: 'risques_techniques_attaque', label: 'Risques & techniques d\'attaque', class: 'risques' },
-        { key: 'vulnerabilites', label: 'Vulnérabilités', class: 'vulnerabilites' },
-        { key: 'dommages', label: 'Dommages', class: 'dommages' },
-        { key: 'objectifs_controle', label: 'Objectifs de contrôle', class: 'objectifs' },
-        { key: 'mesures', label: 'Mesures', class: 'mesures' },
-        { key: 'sanctions_echeances', label: 'Sanctions & échéances', class: 'sanctions' },
+        { key: 'obligations_exigences', label: 'Obligations & exigences' },
+        { key: 'recommandations_methodes', label: 'Recommandations & méthodes' },
+        { key: 'risques_techniques_attaque', label: 'Risques & techniques d\'attaque' },
+        { key: 'vulnerabilites', label: 'Vulnérabilités' },
+        { key: 'dommages', label: 'Dommages' },
+        { key: 'objectifs_controle', label: 'Objectifs de contrôle' },
+        { key: 'mesures', label: 'Mesures' },
+        { key: 'sanctions_echeances', label: 'Sanctions & échéances' },
     ];
 
     const profileBuckets = {
@@ -499,18 +588,17 @@ function renderReferentiel(parReferentiel) {
 
             if (isExpanded) {
                 bodyHtml += `
-                    <div class="referentiel-list ${list.class}">
+                    <div class="referentiel-list">
                         <h4>${list.label} (${items.length})</h4>
                         ${items.map(item => renderItemRow(item, ref.referentiel)).join('')}
                     </div>
                 `;
             } else {
-                // Vue synthétique lisible au premier coup d'œil : Référentiel : A · B · C
                 bodyHtml += `
                     <div class="compact-group">
                         <div class="compact-group-title">${list.label} (${items.length})</div>
                         <div class="compact-chips">
-                            ${items.map(item => renderCompactChip(item, ref.referentiel, refColor)).join('')}
+                            ${items.map(item => renderCompactChip(item, ref.referentiel)).join('')}
                         </div>
                     </div>
                 `;
@@ -521,25 +609,24 @@ function renderReferentiel(parReferentiel) {
 
         const block = document.createElement('div');
         block.className = 'referentiel-block';
-
         block.innerHTML = `
-            <div class="referentiel-header" style="border-left: 4px solid ${refColor};">
+            <div class="referentiel-header">
                 <div class="ref-header-left">
-                    <span class="ref-color-dot" style="background:${refColor};"></span>
+                    <span class="ref-dot" style="background:${refColor};width:9px;height:9px;"></span>
                     <strong>${escapeHtml(refLabel)}</strong>
                     <span class="referentiel-version">v${escapeHtml(ref.version)} · ${totalCount} élément${totalCount > 1 ? 's' : ''}</span>
                 </div>
                 <button type="button" class="ref-toggle-btn" data-ref="${escapeHtml(ref.referentiel)}">
-                    ${isExpanded ? 'Vue synthétique' : 'Déplier tout'}
+                    ${isExpanded ? 'Vue compacte' : 'Vue détaillée'}
                 </button>
             </div>
-            <div class="referentiel-lists" style="padding: 0.75rem 1rem;">${bodyHtml}</div>
+            <div class="referentiel-lists">${bodyHtml}</div>
         `;
         referentielContent.appendChild(block);
     }
 
     if (!referentielContent.children.length) {
-        referentielContent.innerHTML = '<div class="reasoning-section"><p>Aucun élément ne correspond à ce filtre.</p></div>';
+        referentielContent.innerHTML = '<div class="trace-card"><p style="color:var(--ink-2);">Aucun élément ne correspond à ce filtre.</p></div>';
     }
 }
 
@@ -548,8 +635,8 @@ function renderQuickRefineChips(inconnues) {
     if (!bar) return;
     const chips = [];
     if (inconnues.includes('role_acteur')) {
-        chips.push({ label: '+ Je suis Fournisseur', append: ' Nous sommes fournisseur du système.' });
-        chips.push({ label: '+ Je suis Déployeur', append: ' Nous sommes déployeur en interne.' });
+        chips.push({ label: '+ Rôle : Fournisseur', append: ' Nous sommes fournisseur du système.' });
+        chips.push({ label: '+ Rôle : Déployeur', append: ' Nous sommes déployeur en interne.' });
     }
     if (inconnues.includes('secteur_finalite')) {
         chips.push({ label: '+ RH / Recrutement', append: ' Finalité : recrutement RH (haut risque).' });
@@ -572,46 +659,49 @@ function renderQuickRefineChips(inconnues) {
     });
 }
 
-function renderCompactChip(item, referentielName, refColor) {
+function renderCompactChip(item, referentielName) {
     const shortLine = item.short_summary && item.short_summary !== item.title ? item.short_summary : '';
-    const shortTitle = item.title.length > 62 ? item.title.slice(0, 59) + '…' : item.title;
+    const shortTitle = item.title.length > 74 ? item.title.slice(0, 71) + '…' : item.title;
     return `
         <button type="button" class="compact-chip item-row"
-            style="border-left-color:${refColor};"
             data-item='${JSON.stringify(item).replace(/'/g, "&apos;")}'
-            data-referentiel="${escapeHtml(referentielName)}"
-            title="Cliquer pour voir l'extrait source complet et le chemin Pourquoi ?">
-            <span class="compact-chip-title">${escapeHtml(shortTitle)}</span>
+            data-referentiel="${escapeHtml(referentielName)}">
+            <span class="compact-chip-top">
+                <span class="compact-chip-title">${escapeHtml(shortTitle)}</span>
+            </span>
             ${shortLine ? `<span class="compact-chip-sub">${escapeHtml(shortLine)}</span>` : ''}
+            <span class="chain-meta" style="margin-top:0.2rem;">
+                <span>${escapeHtml(item.source_ref || '')}</span>
+                ${renderTrustTag(item.badges)}
+            </span>
         </button>
     `;
 }
 
 function renderItemRow(item, referentielName) {
     const badges = [];
-    if (item.badges.force) badges.push(`<span class="badge badge-${item.badges.force.toLowerCase().replace(' ', '-')}">${item.badges.force}</span>`);
-    if (item.badges.review_status) badges.push(`<span class="badge badge-${item.badges.review_status}">${item.badges.review_status}</span>`);
-    if (item.badges.version) badges.push(`<span class="badge badge-info">v${item.badges.version}</span>`);
+    if (item.badges.force) badges.push(`<span class="tag">${escapeHtml(item.badges.force)}</span>`);
+    badges.push(renderTrustTag(item.badges));
+    if (item.source_ref) badges.push(`<span class="tag">${escapeHtml(item.source_ref)}</span>`);
 
     return `
-        <div class="item-row" tabindex="0" role="button" data-item='${JSON.stringify(item).replace(/'/g, "&apos;")}' data-referentiel="${referentielName}">
+        <div class="item-row item-row-full" tabindex="0" role="button" data-item='${JSON.stringify(item).replace(/'/g, "&apos;")}' data-referentiel="${escapeHtml(referentielName)}">
             <div class="item-main">
                 <div class="item-title">${escapeHtml(item.title)}</div>
-                <div class="item-relevance">${escapeHtml(item.relevance_phrase)}</div>
+                <div class="item-relevance">${escapeHtml(item.short_summary || item.relevance_phrase)}</div>
                 <div class="item-badges">${badges.join('')}</div>
             </div>
-            <button class="btn-pourquoi" aria-label="Voir le chemin dans le graphe">Pourquoi ?</button>
+            <button type="button" class="btn-pourquoi" aria-label="Voir le chemin dans le graphe">Source</button>
         </div>
     `;
 }
 
 function escapeHtml(text) {
     const div = document.createElement('div');
-    div.textContent = text;
+    div.textContent = text ?? '';
     return div.innerHTML;
 }
 
-// Event delegation pour item-row et bouton Déplier/Synthèse
 referentielContent.addEventListener('click', e => {
     const toggleBtn = e.target.closest('.ref-toggle-btn');
     if (toggleBtn) {
@@ -622,16 +712,8 @@ referentielContent.addEventListener('click', e => {
         return;
     }
     const row = e.target.closest('.item-row');
-    if (row && !e.target.classList.contains('btn-pourquoi')) {
+    if (row) {
         openModal(JSON.parse(row.dataset.item.replace(/&apos;/g, "'")), row.dataset.referentiel);
-    }
-    if (e.target.classList.contains('btn-pourquoi')) {
-        e.stopPropagation();
-        const row = e.target.closest('.item-row');
-        if (row) {
-            const item = JSON.parse(row.dataset.item.replace(/&apos;/g, "'"));
-            showPourquoi(item.pourquoi || []);
-        }
     }
 });
 
@@ -645,6 +727,7 @@ referentielContent.addEventListener('keydown', e => {
     }
 });
 
+// ===== MODALE PROVENANCE =====
 let currentModalItemId = null;
 
 function openModal(item, referentiel) {
@@ -652,16 +735,28 @@ function openModal(item, referentiel) {
     const revFb = document.getElementById('review-feedback');
     if (revFb) revFb.textContent = '';
     document.getElementById('modal-title').textContent = item.title;
+
+    const officialSub = document.getElementById('modal-official-sub');
+    if (officialSub) {
+        if (item.badges?.official_title) {
+            officialSub.textContent = `Intitulé source : ${item.badges.official_title}`;
+            officialSub.hidden = false;
+        } else {
+            officialSub.hidden = true;
+        }
+    }
+
     document.getElementById('modal-badges').innerHTML = `
-        <span class="badge badge-info">${referentiel}</span>
-        ${item.badges.force ? `<span class="badge badge-${item.badges.force.toLowerCase().replace(' ', '-')}">${item.badges.force}</span>` : ''}
-        ${item.badges.review_status ? `<span class="badge badge-${item.badges.review_status}">${item.badges.review_status}</span>` : ''}
+        <span class="tag">${escapeHtml(REFERENTIEL_LABELS[referentiel] || referentiel)}</span>
+        ${item.badges?.force ? `<span class="tag">${escapeHtml(item.badges.force)}</span>` : ''}
+        ${renderTrustTag(item.badges)}
     `;
     document.getElementById('modal-relevance').textContent = item.relevance_phrase;
-    document.getElementById('modal-excerpt').textContent = item.source_excerpt || 'Non disponible (licence restrictive ou non chargé)';
-    document.getElementById('modal-ref').textContent = `Réf: ${item.source_ref || '—'}`;
-    document.getElementById('modal-version').textContent = `Version: ${item.badges.version || '—'}`;
-    document.getElementById('modal-date').textContent = `Récupéré: ${item.retrieved_at || '—'}`;
+    document.getElementById('modal-excerpt').textContent = item.source_excerpt || 'Extrait non affiché (licence restrictive ou référence d\'indexation uniquement).';
+    document.getElementById('modal-ref').textContent = `Réf. : ${item.source_ref || '—'}`;
+    document.getElementById('modal-version').textContent = `Version : ${item.badges?.version || '—'}`;
+    document.getElementById('modal-date').textContent = `Récupéré : ${(item.retrieved_at || '—').slice(0, 10)}`;
+
     const urlLink = document.getElementById('modal-url');
     if (item.source_url) {
         urlLink.href = item.source_url;
@@ -669,7 +764,7 @@ function openModal(item, referentiel) {
     } else {
         urlLink.hidden = true;
     }
-    document.getElementById('modal-status').textContent = `Statut de revue: ${item.review_status || '—'}`;
+    document.getElementById('modal-status').textContent = `Statut : ${item.badges?.trust_label || item.review_status || '—'}`;
 
     const pourquoiList = document.getElementById('modal-pourquoi');
     if (item.pourquoi?.length) {
@@ -683,13 +778,7 @@ function openModal(item, referentiel) {
     itemModal.showModal();
 }
 
-function showPourquoi(chemin) {
-    // Highlight path in graph
-    if (chemin.length) highlightPath(chemin);
-    // Could also open modal with just the path
-}
-
-// ===== GRAPH VIEW SWITCH =====
+// ===== GRAPHE & TABS =====
 function switchGraphView(view) {
     viewBtns.ontology.classList.toggle('active', view === 'ontology');
     viewBtns.detail.classList.toggle('active', view === 'detail');
@@ -699,14 +788,8 @@ function switchGraphView(view) {
 
 function applyFamilyFilters() {
     const activeFamilies = Array.from(familyFilters).filter(cb => cb.checked).map(cb => cb.value);
-    if (currentGraphData) {
-        updateGraph(currentGraphData, { families: activeFamilies });
-    }
+    if (currentGraphData) updateGraph(currentGraphData, { families: activeFamilies });
 }
-
-// ===== TABS =====
-let sourcesLoaded = false;
-let glossaryLoaded = false;
 
 function switchTab(tabName) {
     tabBtns.forEach(btn => {
@@ -721,8 +804,6 @@ function switchTab(tabName) {
     });
     if (tabName === 'graph') setTimeout(() => resizeGraph(), 50);
     if (tabName === 'dossier') renderDossierPanel();
-    if (tabName === 'sources' && !sourcesLoaded) loadSourcesTab();
-    if (tabName === 'glossary' && !glossaryLoaded) loadGlossaryTab();
 }
 
 async function openResourceModal(kind) {
@@ -731,7 +812,7 @@ async function openResourceModal(kind) {
     const body = document.getElementById('resource-modal-body');
     if (!modal || !title || !body) return;
 
-    title.textContent = kind === 'sources' ? 'Sources & couverture' : 'Glossaire canonique';
+    title.textContent = kind === 'sources' ? 'Sources officielles & couverture' : 'Glossaire canonique (terminologie v4)';
     body.textContent = 'Chargement…';
     modal.showModal();
 
@@ -740,23 +821,22 @@ async function openResourceModal(kind) {
             const r = await fetch(`${API_BASE}/sources`);
             const rows = await r.json();
             body.innerHTML = `<table class="resource-table">
-                <thead><tr><th>Source</th><th>Version</th><th>Statut</th><th>Chargé</th><th>Attendu</th></tr></thead>
+                <thead><tr><th>Référentiel</th><th>Version</th><th>Statut</th><th>Chargé</th><th>Attendu</th></tr></thead>
                 <tbody>${rows.map(s => `<tr>
-                    <td><strong>${escapeHtml(REFERENTIEL_LABELS[s.source_id] || s.source_id)}</strong><br><small style="color:#64748b;">${escapeHtml(s.source_id)}</small></td>
-                    <td>${escapeHtml(s.version)}</td>
-                    <td><span class="badge ${s.status === 'loaded' ? 'badge-validated' : 'badge-unreviewed'}">${escapeHtml(s.status)}</span></td>
-                    <td><strong>${s.loaded_count}</strong></td>
-                    <td style="color:#94a3b8;">${escapeHtml(s.expected_count)}</td>
+                    <td><strong>${escapeHtml(REFERENTIEL_LABELS[s.source_id] || s.source_id)}</strong><br><small style="color:var(--ink-3);font-family:var(--font-mono);">${escapeHtml(s.source_id)}</small></td>
+                    <td style="font-family:var(--font-mono);font-size:0.75rem;">${escapeHtml(s.version)}</td>
+                    <td><span class="tag ${s.status === 'loaded' ? 'tag-validated' : 'tag-inferred'}">${escapeHtml(s.status)}</span></td>
+                    <td style="font-family:var(--font-mono);"><strong>${s.loaded_count}</strong></td>
+                    <td style="color:var(--ink-3);font-size:0.76rem;">${escapeHtml(s.expected_count)}</td>
                 </tr>`).join('')}</tbody>
             </table>`;
         } else {
             const r = await fetch(`${API_BASE}/glossary`);
             const items = await r.json();
-            body.innerHTML = items.map(g => `<div style="margin-bottom:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid rgba(148,163,184,0.16);">
-                <strong>${escapeHtml(g.label_fr)}</strong> ${g.label_en ? `<em style="color:#94a3b8;">(${escapeHtml(g.label_en)})</em>` : ''}
-                <code style="font-size:0.72rem;color:#38bdf8;margin-left:0.4rem;">${escapeHtml(g.id)}</code>
-                <div style="font-size:0.83rem;color:#cbd5e1;margin-top:0.2rem;">${escapeHtml(g.definition || '')}</div>
-                ${g.rationale ? `<small style="color:#64748b;">Motif : ${escapeHtml(g.rationale)}</small>` : ''}
+            body.innerHTML = items.map(g => `<div style="margin-bottom:0.8rem;padding-bottom:0.7rem;border-bottom:1px solid var(--border);">
+                <strong>${escapeHtml(g.label_fr)}</strong> ${g.label_en ? `<em style="color:var(--ink-3);">(${escapeHtml(g.label_en)})</em>` : ''}
+                <code style="font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-3);margin-left:0.4rem;">${escapeHtml(g.id)}</code>
+                <div style="font-size:0.82rem;color:var(--ink-2);margin-top:0.2rem;">${escapeHtml(g.definition || '')}</div>
             </div>`).join('');
         }
     } catch {
@@ -764,22 +844,14 @@ async function openResourceModal(kind) {
     }
 }
 
-async function loadSourcesTab() {
-    await openResourceModal('sources');
-}
-
-async function loadGlossaryTab() {
-    await openResourceModal('glossary');
-}
-
-// ===== PANNEAU DÉTAIL GRAPHE AGRÉGÉ (CODE COULEUR PAR RÉFÉRENTIEL) =====
+// ===== INSPECTEUR DE GRAPHE =====
 function resetGraphDetailPanel() {
     const panel = document.getElementById('graph-detail-panel');
     if (!panel) return;
     panel.innerHTML = `
-        <div class="graph-detail-empty">
-            <strong>Détail des interactions</strong>
-            <p style="margin-top:0.5rem;">Cliquez sur une <strong>liaison chiffrée</strong> entre deux familles (ex. <em>Volet Défense → Volet Attaque</em>) ou sur une <strong>famille</strong> dans le graphe pour voir la liste exacte des liens avec leur code couleur par référentiel.</p>
+        <div class="inspector-empty">
+            <strong>Inspecteur de liaisons</strong>
+            <p>Cliquez sur un compteur entre deux familles (ex. Volet Défense → Volet Attaque) ou sur une famille pour afficher les relations exactes et leur référentiel source.</p>
         </div>
     `;
 }
@@ -792,7 +864,6 @@ function renderEdgeDetailPanel(edgeData, activeRefFilter = null) {
     const tfLabel = FAMILY_LABELS[edgeData.targetFamily] || edgeData.targetFamily;
     const allEdges = edgeData.detailEdges || [];
     const bySource = edgeData.bySource || {};
-
     const filtered = activeRefFilter ? allEdges.filter(e => e.referentiel === activeRefFilter) : allEdges;
 
     const pillsHtml = Object.entries(bySource)
@@ -801,21 +872,21 @@ function renderEdgeDetailPanel(edgeData, activeRefFilter = null) {
             const col = REFERENTIEL_COLORS[refId] || '#475569';
             const lbl = REFERENTIEL_LABELS[refId] || refId;
             const cls = activeRefFilter && activeRefFilter !== refId ? 'ref-pill inactive' : 'ref-pill';
-            return `<button type="button" class="${cls}" style="background:${col};" data-ref-filter="${escapeHtml(refId)}">${escapeHtml(lbl)} (${cnt})</button>`;
+            return `<button type="button" class="${cls}" data-ref-filter="${escapeHtml(refId)}"><span class="ref-dot" style="background:${col};"></span>${escapeHtml(lbl)} (${cnt})</button>`;
         }).join('');
 
     const cardsHtml = filtered.map(e => {
         const col = REFERENTIEL_COLORS[e.referentiel] || '#475569';
         const lbl = REFERENTIEL_LABELS[e.referentiel] || e.referentiel;
         return `
-            <div class="edge-detail-card" style="border-left-color:${col};" data-src-id="${escapeHtml(e.source)}" data-tgt-id="${escapeHtml(e.target)}">
+            <div class="edge-detail-card" data-src-id="${escapeHtml(e.source)}" data-tgt-id="${escapeHtml(e.target)}">
                 <div class="edge-detail-meta">
-                    <span class="ref-pill" style="background:${col};cursor:default;">${escapeHtml(lbl)}</span>
+                    <span class="ref-dot" style="background:${col};"></span>
+                    <span style="font-size:0.72rem;font-weight:600;color:var(--ink-1);">${escapeHtml(lbl)}</span>
                     <span class="edge-detail-rel">${escapeHtml(e.type)}</span>
-                    ${e.is_unreviewed ? '<span class="badge badge-unreviewed">non revu</span>' : ''}
                 </div>
                 <div class="edge-detail-nodes">
-                    ${escapeHtml(e.sourceLabel)} <span style="color:#64748b;">→</span> ${escapeHtml(e.targetLabel)}
+                    ${escapeHtml(e.sourceLabel)} <span style="color:var(--ink-3);">→</span> ${escapeHtml(e.targetLabel)}
                 </div>
             </div>
         `;
@@ -827,7 +898,7 @@ function renderEdgeDetailPanel(edgeData, activeRefFilter = null) {
             ${activeRefFilter ? '<button type="button" class="ref-toggle-btn" id="clear-ref-filter">Tous</button>' : ''}
         </div>
         <div class="ref-filter-bar">${pillsHtml}</div>
-        <div class="edge-detail-list">${cardsHtml || '<p style="font-size:0.85rem;color:#64748b;">Aucun lien pour ce filtre.</p>'}</div>
+        <div class="edge-detail-list">${cardsHtml || '<p style="font-size:0.82rem;color:var(--ink-3);">Aucun lien pour ce filtre.</p>'}</div>
     `;
 
     panel.querySelectorAll('[data-ref-filter]').forEach(btn => {
@@ -836,9 +907,7 @@ function renderEdgeDetailPanel(edgeData, activeRefFilter = null) {
             renderEdgeDetailPanel(edgeData, activeRefFilter === r ? null : r);
         });
     });
-    const clearBtn = panel.querySelector('#clear-ref-filter');
-    if (clearBtn) clearBtn.addEventListener('click', () => renderEdgeDetailPanel(edgeData, null));
-
+    panel.querySelector('#clear-ref-filter')?.addEventListener('click', () => renderEdgeDetailPanel(edgeData, null));
     panel.querySelectorAll('.edge-detail-card').forEach(card => {
         card.addEventListener('click', () => {
             const found = itemsById.get(card.dataset.srcId) || itemsById.get(card.dataset.tgtId);
@@ -866,7 +935,7 @@ function renderFamilyDetailPanel(famData, activeRefFilter = null) {
             const col = REFERENTIEL_COLORS[refId] || '#475569';
             const lbl = REFERENTIEL_LABELS[refId] || refId;
             const cls = activeRefFilter && activeRefFilter !== refId ? 'ref-pill inactive' : 'ref-pill';
-            return `<button type="button" class="${cls}" style="background:${col};" data-ref-filter="${escapeHtml(refId)}">${escapeHtml(lbl)} (${cnt})</button>`;
+            return `<button type="button" class="${cls}" data-ref-filter="${escapeHtml(refId)}"><span class="ref-dot" style="background:${col};"></span>${escapeHtml(lbl)} (${cnt})</button>`;
         }).join('');
 
     const cardsHtml = filtered.map(n => {
@@ -874,9 +943,10 @@ function renderFamilyDetailPanel(famData, activeRefFilter = null) {
         const col = REFERENTIEL_COLORS[refId] || '#475569';
         const lbl = REFERENTIEL_LABELS[refId] || refId;
         return `
-            <div class="edge-detail-card" style="border-left-color:${col};" data-node-id="${escapeHtml(n.id)}">
+            <div class="edge-detail-card" data-node-id="${escapeHtml(n.id)}">
                 <div class="edge-detail-meta">
-                    <span class="ref-pill" style="background:${col};cursor:default;">${escapeHtml(lbl)}</span>
+                    <span class="ref-dot" style="background:${col};"></span>
+                    <span style="font-size:0.72rem;font-weight:600;color:var(--ink-1);">${escapeHtml(lbl)}</span>
                     <span class="edge-detail-rel">${escapeHtml(n.kind)}</span>
                 </div>
                 <div class="edge-detail-nodes">${escapeHtml(n.label)}</div>
@@ -886,11 +956,11 @@ function renderFamilyDetailPanel(famData, activeRefFilter = null) {
 
     panel.innerHTML = `
         <div class="graph-detail-header">
-            <h4>Famille ${escapeHtml(famLabel)} (${filtered.length} nœuds)</h4>
+            <h4>Famille ${escapeHtml(famLabel)} (${filtered.length})</h4>
             ${activeRefFilter ? '<button type="button" class="ref-toggle-btn" id="clear-ref-filter">Tous</button>' : ''}
         </div>
         <div class="ref-filter-bar">${pillsHtml}</div>
-        <div class="edge-detail-list">${cardsHtml || '<p style="font-size:0.85rem;color:#64748b;">Aucun nœud dans cette famille pour cette saisie.</p>'}</div>
+        <div class="edge-detail-list">${cardsHtml || '<p style="font-size:0.82rem;color:var(--ink-3);">Aucun nœud dans cette famille.</p>'}</div>
     `;
 
     panel.querySelectorAll('[data-ref-filter]').forEach(btn => {
@@ -899,9 +969,7 @@ function renderFamilyDetailPanel(famData, activeRefFilter = null) {
             renderFamilyDetailPanel(famData, activeRefFilter === r ? null : r);
         });
     });
-    const clearBtn = panel.querySelector('#clear-ref-filter');
-    if (clearBtn) clearBtn.addEventListener('click', () => renderFamilyDetailPanel(famData, null));
-
+    panel.querySelector('#clear-ref-filter')?.addEventListener('click', () => renderFamilyDetailPanel(famData, null));
     panel.querySelectorAll('.edge-detail-card').forEach(card => {
         card.addEventListener('click', () => {
             const found = itemsById.get(card.dataset.nodeId);
@@ -910,26 +978,16 @@ function renderFamilyDetailPanel(famData, activeRefFilter = null) {
     });
 }
 
-// ===== LEGEND (CODE COULEUR PAR RÉFÉRENTIEL) =====
 function renderLegend(graphData) {
     const legend = document.getElementById('graph-legend');
     if (!legend || !graphData) return;
     const refsPresent = new Set();
-    for (const n of graphData.nodes || []) {
-        if (n.source_id) refsPresent.add(n.source_id);
-    }
-    for (const e of graphData.edges || []) {
-        if (e.source_id) refsPresent.add(e.source_id);
-    }
+    for (const n of graphData.nodes || []) { if (n.source_id) refsPresent.add(n.source_id); }
+    for (const e of graphData.edges || []) { if (e.source_id) refsPresent.add(e.source_id); }
     legend.innerHTML = Array.from(refsPresent).sort().map(refId => {
         const col = REFERENTIEL_COLORS[refId] || '#475569';
         const lbl = REFERENTIEL_LABELS[refId] || refId;
-        return `
-            <span class="legend-item">
-                <span class="legend-color" style="background:${col}"></span>
-                ${escapeHtml(lbl)}
-            </span>
-        `;
+        return `<span class="legend-item"><span class="legend-color" style="background:${col}"></span>${escapeHtml(lbl)}</span>`;
     }).join('');
 }
 
@@ -943,13 +1001,14 @@ async function validateCurrentModalItem() {
             body: JSON.stringify({ target_id: currentModalItemId, decision: 'validated', reviewer: 'human-ui' }),
         });
         if (!resp.ok) throw new Error('Erreur revue');
-        document.getElementById('modal-status').textContent = 'Statut de revue: validated';
+        document.getElementById('modal-status').textContent = 'Statut : Validé humain';
         if (fb) fb.textContent = 'Enregistré dans human_reviews.yaml';
     } catch {
         if (fb) fb.textContent = 'Impossible d\'enregistrer la revue.';
     }
 }
 
+// ===== EXPORTS (CSV JIRA / MARKDOWN / JSON) =====
 function downloadFile(filename, content, mime) {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -965,234 +1024,75 @@ function exportJson() {
     downloadFile('cartographe-analyse.json', JSON.stringify(currentAnalysis, null, 2), 'application/json');
 }
 
+function exportCsv() {
+    if (!currentAnalysis) return;
+    const rows = [
+        ['Priorite', 'Couche', 'Proprietaire', 'Statut_Gap', 'Action', 'Referentiel', 'Reference', 'Critere_Acceptation'],
+    ];
+    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    for (const layer of currentAnalysis.technical_playbook || []) {
+        for (const act of layer.actions || []) {
+            rows.push([
+                act.priority || 'P2',
+                layer.layer,
+                act.owner || '',
+                implementedMeasures.has(act.id) ? 'En place' : 'A faire',
+                act.title,
+                REFERENTIEL_LABELS[act.referentiel] || act.referentiel,
+                act.source_ref || '',
+                act.acceptance_criterion || '',
+            ]);
+        }
+    }
+    const csv = '\uFEFF' + rows.map(r => r.map(esc).join(',')).join('\n');
+    downloadFile('cartographe-plan-action.csv', csv, 'text/csv;charset=utf-8');
+}
+
 function exportMarkdown() {
     if (!currentAnalysis) return;
     const a = currentAnalysis;
+    const exec = a.executive_summary || {};
     const lines = [
-        '# Analyse Cartographe — IA × Cyber',
+        '# Dossier d\'analyse Cartographe — IA × Cyber',
         '',
         '> **Aide à l\'analyse, pas un avis juridique.**',
         '',
-        `## Synthèse`,
-        a.summary || '',
+        '## Synthèse exécutive',
+        exec.llm_brief?.en_bref || a.summary || '',
         '',
+        `- Rôle détecté : ${exec.role || 'Non précisé'}`,
+        `- Qualification indicative : ${exec.qualification_hint || '—'}`,
         `- Couverture : ${a.coverage.exact} reconnu(s), ${a.coverage.approx} approximé(s), ${a.coverage.non_couvert} non couvert(s)`,
-        `- Directions : ${(a.situation?.directions || []).join(', ') || '—'}`,
-        '',
-        '## Résultats par référentiel',
         '',
     ];
-    const keys = [
-        ['obligations_exigences', 'Obligations & exigences'],
-        ['recommandations_methodes', 'Recommandations & méthodes'],
-        ['risques_techniques_attaque', 'Risques & techniques d\'attaque'],
-        ['vulnerabilites', 'Vulnérabilités'],
-        ['dommages', 'Dommages'],
-        ['objectifs_controle', 'Objectifs de contrôle'],
-        ['mesures', 'Mesures'],
-        ['sanctions_echeances', 'Sanctions & échéances'],
-    ];
-    for (const ref of a.par_referentiel || []) {
-        lines.push(`### ${REFERENTIEL_LABELS[ref.referentiel] || ref.referentiel} (v${ref.version})`);
-        lines.push('');
-        for (const [k, label] of keys) {
-            const items = ref[k] || [];
-            if (!items.length) continue;
-            lines.push(`#### ${label} (${items.length})`);
-            for (const it of items) {
-                lines.push(`- **${it.title}** (${it.source_ref || it.id}) — ${it.short_summary || it.relevance_phrase}${it.source_url ? ` ([source](${it.source_url}))` : ''}`);
-            }
-            lines.push('');
+    if (a.attack_chains?.length) {
+        lines.push('## Chaînes d\'attaque et contre-mesures', '');
+        for (const c of a.attack_chains) {
+            const bars = (c.barriers || []).map(b => `${b.title} (${b.priority}, ${b.owner})`).join(' ; ');
+            lines.push(`- **${c.surface}** → ${c.threat?.title || ''} → *Barrières :* ${bars || '—'}`);
         }
+        lines.push('');
     }
-    if (a.questions?.length) {
-        lines.push('## Questions pour affiner', '');
-        for (const q of a.questions) lines.push(`- ${q}`);
-    }
-    const allActions = (a.technical_playbook || []).flatMap(l => l.actions || []);
+    const allActions = (a.technical_playbook || []).flatMap(l => (l.actions || []).map(x => ({ ...x, _layer: l.layer })));
     if (allActions.length) {
         const done = allActions.filter(x => implementedMeasures.has(x.id));
         const todo = allActions.filter(x => !implementedMeasures.has(x.id));
-        lines.push('', `## Gap Analysis (${done.length}/${allActions.length} mesures déjà en place)`, '');
-        lines.push('### ✅ Mesures déjà en place', '');
-        if (done.length) done.forEach(x => lines.push(`- [x] **${x.title}** (${REFERENTIEL_LABELS[x.referentiel] || x.referentiel})`));
-        else lines.push('- *(aucune cochée)*');
-        lines.push('', '### 🚧 Plan d\'action restant', '');
-        if (todo.length) todo.forEach(x => lines.push(`- [ ] **${x.title}** (${REFERENTIEL_LABELS[x.referentiel] || x.referentiel}) — ${x.short_summary}`));
-        else lines.push('- *(toutes les mesures listées sont cochées)*');
+        lines.push(`## Plan d'action exécutable (${done.length}/${allActions.length} en place)`, '');
+        lines.push('### À mettre en œuvre', '');
+        for (const x of todo) {
+            lines.push(`- [ ] **[${x.priority}]** ${x.title} — *${x.owner}* (${REFERENTIEL_LABELS[x.referentiel] || x.referentiel}) — Critère : ${x.acceptance_criterion}`);
+        }
+        if (done.length) {
+            lines.push('', '### Déjà en place', '');
+            for (const x of done) {
+                lines.push(`- [x] **[${x.priority}]** ${x.title} (${REFERENTIEL_LABELS[x.referentiel] || x.referentiel})`);
+            }
+        }
     }
     downloadFile('cartographe-analyse.md', lines.join('\n') + '\n', 'text/markdown;charset=utf-8');
 }
 
-function renderDossierPanel() {
-    const box = document.getElementById('dossier-preview');
-    if (!box || !currentAnalysis) return;
-    const a = currentAnalysis;
-    const exec = a.executive_summary || {};
-    const allActions = (a.technical_playbook || []).flatMap(l => l.actions || []);
-    const done = allActions.filter(x => implementedMeasures.has(x.id));
-    const todo = allActions.filter(x => !implementedMeasures.has(x.id));
-    const pct = allActions.length ? Math.round((done.length / allActions.length) * 100) : 0;
-
-    box.innerHTML = `
-        <div class="dossier-hero">
-            <div>
-                <h3 style="margin-bottom:0.2rem;font-size:0.98rem;">Dossier d'analyse prêt à partager</h3>
-                <p style="font-size:0.82rem;color:var(--text-2);">Intègre la synthèse exécutive, les référentiels concernés et votre avancement Gap Analysis.</p>
-            </div>
-            <div class="dossier-actions">
-                <button type="button" id="btn-print-dossier" class="btn-primary">Ouvrir le dossier imprimable (PDF)</button>
-                <button type="button" id="btn-dossier-md" class="btn-subtle">Markdown (avec Gap)</button>
-                <button type="button" id="btn-dossier-json" class="btn-subtle">JSON</button>
-            </div>
-        </div>
-        <div class="dossier-kpis">
-            <div class="dossier-kpi"><strong>${a.par_referentiel?.length || 0}</strong><span>Référentiels concernés</span></div>
-            <div class="dossier-kpi"><strong>${done.length} / ${allActions.length}</strong><span>Mesures déjà en place (${pct}%)</span></div>
-            <div class="dossier-kpi"><strong>${todo.length}</strong><span>Actions restantes</span></div>
-            <div class="dossier-kpi"><strong>${escapeHtml(exec.role || 'Non précisé')}</strong><span>Rôle détecté</span></div>
-        </div>
-        <div class="dossier-lists">
-            <div class="dossier-box">
-                <h4>Déjà en place (${done.length})</h4>
-                ${done.length ? `<ul>${done.map(x => `<li><strong>${escapeHtml(x.title)}</strong> <small style="color:#6B7280;">(${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)})</small></li>`).join('')}</ul>` : '<p style="font-size:0.8rem;color:#6B7280;">Cochez vos mesures existantes à l\'étape 3 pour les voir ici.</p>'}
-            </div>
-            <div class="dossier-box">
-                <h4>Reste à faire prioritaire (${todo.length})</h4>
-                ${todo.length ? `<ul>${todo.slice(0, 12).map(x => `<li><strong>${escapeHtml(x.title)}</strong> <small style="color:#6B7280;">(${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)})</small></li>`).join('')}</ul>` : '<p style="font-size:0.8rem;color:#34D399;">Toutes les mesures listées sont cochées.</p>'}
-            </div>
-        </div>
-    `;
-
-    box.querySelector('#btn-print-dossier')?.addEventListener('click', openPrintableDossier);
-    box.querySelector('#btn-dossier-md')?.addEventListener('click', exportMarkdown);
-    box.querySelector('#btn-dossier-json')?.addEventListener('click', exportJson);
-}
-
-function openPrintableDossier() {
-    if (!currentAnalysis) return;
-    const a = currentAnalysis;
-    const exec = a.executive_summary || {};
-    const allActions = (a.technical_playbook || []).flatMap(l => l.actions || []);
-    const done = allActions.filter(x => implementedMeasures.has(x.id));
-    const todo = allActions.filter(x => !implementedMeasures.has(x.id));
-    const pct = allActions.length ? Math.round((done.length / allActions.length) * 100) : 0;
-    const now = new Date().toLocaleString('fr-FR');
-
-    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Dossier d'analyse Cartographe</title>
-    <style>
-      body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;max-width:960px;margin:2rem auto;padding:0 1.5rem;line-height:1.55;}
-      header{border-bottom:2px solid #0284c7;padding-bottom:1rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;}
-      h1{margin:0;font-size:1.6rem;} .disc{background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:0.4rem 0.75rem;border-radius:6px;font-size:0.82rem;font-weight:600;}
-      .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1.5rem;}
-      .kpi{border:1px solid #cbd5e1;border-radius:8px;padding:0.75rem;background:#f8fafc;} .kpi strong{display:block;font-size:1.25rem;} .kpi span{font-size:0.78rem;color:#475569;}
-      h2{font-size:1.1rem;border-bottom:1px solid #e2e8f0;padding-bottom:0.3rem;margin-top:1.5rem;}
-      ul{padding-left:1.25rem;} li{margin-bottom:0.35rem;font-size:0.9rem;}
-      .badge{display:inline-block;font-size:0.72rem;background:#e2e8f0;padding:0.1rem 0.45rem;border-radius:999px;margin-left:0.35rem;}
-      .print-btn{background:#0284c7;color:#fff;border:none;padding:0.5rem 1rem;border-radius:6px;cursor:pointer;font-weight:600;}
-      @media print{.print-btn{display:none;}}
-    </style></head><body>
-    <header>
-      <div><h1>Dossier d'analyse IA × Cyber — Cartographe</h1><div style="color:#475569;font-size:0.85rem;">Généré le ${escapeHtml(now)}</div></div>
-      <div style="display:flex;gap:0.6rem;align-items:center;"><span class="disc">Aide à l'analyse, pas un avis juridique</span><button class="print-btn" onclick="window.print()">🖨️ Imprimer / Enregistrer PDF</button></div>
-    </header>
-    <div class="kpis">
-      <div class="kpi"><strong>${escapeHtml(exec.role || 'Non précisé')}</strong><span>Rôle détecté</span></div>
-      <div class="kpi"><strong>${a.par_referentiel?.length || 0}</strong><span>Référentiels projetés</span></div>
-      <div class="kpi"><strong>${done.length} / ${allActions.length} (${pct}%)</strong><span>Mesures déjà en place</span></div>
-      <div class="kpi"><strong>${todo.length}</strong><span>Actions restantes</span></div>
-    </div>
-    <p><strong>Indice de qualification (non juridique) :</strong> ${escapeHtml(exec.qualification_hint || '—')}</p>
-    <p>${escapeHtml(a.summary || '')}</p>
-    <h2>⚖️ Principales obligations & sanctions</h2>
-    <ul>${[...(exec.top_obligations || []), ...(exec.top_sanctions || [])].map(x => `<li><strong>${escapeHtml(x.title)}</strong> <span class="badge">${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</span></li>`).join('') || '<li>Aucune obligation directe remontée</li>'}</ul>
-    <h2>⚔️ Principaux risques & techniques d'attaque</h2>
-    <ul>${(exec.top_risks || []).map(x => `<li><strong>${escapeHtml(x.title)}</strong> <span class="badge">${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</span></li>`).join('') || '<li>Aucun risque direct remonté</li>'}</ul>
-    <h2>✅ Mesures déjà en place (${done.length})</h2>
-    <ul>${done.map(x => `<li><strong>${escapeHtml(x.title)}</strong> <span class="badge">${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</span></li>`).join('') || '<li>Aucune mesure cochée comme déjà en place</li>'}</ul>
-    <h2>🚧 Plan d'action restant (${todo.length})</h2>
-    <ul>${todo.map(x => `<li><strong>${escapeHtml(x.title)}</strong> <span class="badge">${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</span> — ${escapeHtml(x.short_summary)}</li>`).join('') || '<li>Toutes les mesures listées sont couvertes</li>'}</ul>
-    </body></html>`;
-
-    const w = window.open('', '_blank');
-    if (w) {
-        w.document.open();
-        w.document.write(html);
-        w.document.close();
-    }
-}
-
-async function runDiffAnalysis(textBefore) {
-    const afterEl = document.getElementById('input-text-after');
-    const textAfter = (afterEl?.value || '').trim();
-    if (!textAfter) {
-        inputError.textContent = 'Veuillez saisir une Architecture B pour comparer.';
-        inputError.hidden = false;
-        return;
-    }
-
-    btnAnalyze.disabled = true;
-    btnAnalyze.querySelector('.btn-text').textContent = 'Comparaison…';
-    btnAnalyze.querySelector('.btn-loader').hidden = false;
-    inputError.hidden = true;
-    resultsSection.hidden = true;
-
-    try {
-        const resp = await fetch(`${API_BASE}/diff`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                text_before: textBefore,
-                text_after: textAfter,
-                options: {
-                    depth: parseInt(document.getElementById('opt-depth').value),
-                    as_of: document.getElementById('opt-asof').value || undefined,
-                    include_unreviewed: document.getElementById('opt-unreviewed').checked,
-                    language: 'fr',
-                },
-            }),
-        });
-        if (!resp.ok) throw new Error('Erreur lors de la comparaison');
-        const diff = await resp.json();
-        renderDiffResults(diff);
-    } catch (err) {
-        inputError.textContent = err.message;
-        inputError.hidden = false;
-    } finally {
-        btnAnalyze.disabled = false;
-        btnAnalyze.querySelector('.btn-text').textContent = 'Comparer (Diff)';
-        btnAnalyze.querySelector('.btn-loader').hidden = true;
-    }
-}
-
-function renderDiffResults(diff) {
-    const box = document.getElementById('diff-results');
-    if (!box) return;
-    const renderCol = (title, items) => `
-        <div class="diff-col">
-            <h4>${title} (+${items.length})</h4>
-            ${items.length ? items.slice(0, 8).map(it => {
-                const col = REFERENTIEL_COLORS[it.referentiel] || '#818cf8';
-                const lbl = REFERENTIEL_LABELS[it.referentiel] || it.referentiel;
-                return `<div class="diff-item" style="border-left-color:${col};">
-                    <strong>${escapeHtml(it.title)}</strong>
-                    <small>${escapeHtml(lbl)} · ${escapeHtml(it.source_ref || '')}</small>
-                </div>`;
-            }).join('') : '<p style="font-size:0.78rem;color:#64748b;">Aucun nouvel élément</p>'}
-        </div>
-    `;
-    box.innerHTML = `
-        <div class="diff-headline">⚖️ ${escapeHtml(diff.delta_headline)}</div>
-        <div class="diff-grid">
-            ${renderCol('⚔️ Nouveaux risques & attaques', diff.added_risks || [])}
-            ${renderCol('⚖️ Nouvelles obligations', diff.added_obligations || [])}
-            ${renderCol('🛡️ Nouvelles mesures requises', diff.added_measures || [])}
-            ${renderCol('🚨 Nouvelles sanctions / jalons', diff.added_sanctions || [])}
-        </div>
-    `;
-    box.hidden = false;
-}
-
+// ===== ÉTAPE 04 : PLAYBOOK EXÉCUTABLE (RACI + P0/P1/P2 + GAP) =====
 function renderTechnicalPlaybook(playbook) {
     const container = document.getElementById('playbook-content');
     const gapBar = document.getElementById('gap-summary-bar');
@@ -1201,25 +1101,37 @@ function renderTechnicalPlaybook(playbook) {
     const allActions = playbook.flatMap(l => l.actions || []);
     const total = allActions.length;
     const done = allActions.filter(a => implementedMeasures.has(a.id)).length;
+    const p0Remaining = allActions.filter(a => a.priority === 'P0' && !implementedMeasures.has(a.id)).length;
     const pct = total ? Math.round((done / total) * 100) : 0;
 
     gapBar.innerHTML = `
         <div>
-            <strong>Gap Analysis :</strong> cochez les mesures déjà en place —
-            <strong>${done} / ${total}</strong> couvertes (${total - done} restante${total - done > 1 ? 's' : ''})
+            <strong>Avancement Gap Analysis :</strong>
+            <strong>${done} / ${total}</strong> mesures en place
+            · <strong>${p0Remaining}</strong> action${p0Remaining > 1 ? 's' : ''} P0 restante${p0Remaining > 1 ? 's' : ''}
         </div>
-        <div style="display:flex;align-items:center;gap:0.6rem;">
+        <div style="display:flex;align-items:center;gap:0.65rem;">
             <div class="gap-progress"><div class="gap-progress-fill" style="width:${pct}%;"></div></div>
-            <span style="font-family:var(--font-mono);font-size:0.76rem;">${pct}%</span>
+            <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--ink-1);">${pct}%</span>
         </div>
     `;
 
-    if (!playbook.length) {
-        container.innerHTML = '<div class="reasoning-section"><p>Aucune mesure technique remontée pour cette saisie.</p></div>';
+    const filteredLayers = playbook
+        .map(layer => ({
+            ...layer,
+            actions: (layer.actions || []).filter(a =>
+                (activePrioFilter === 'all' || a.priority === activePrioFilter) &&
+                (activeOwnerFilter === 'all' || a.owner === activeOwnerFilter)
+            ),
+        }))
+        .filter(layer => layer.actions.length > 0);
+
+    if (!filteredLayers.length) {
+        container.innerHTML = '<div class="trace-card"><p style="color:var(--ink-2);">Aucune mesure ne correspond aux filtres sélectionnés.</p></div>';
         return;
     }
 
-    container.innerHTML = playbook.map(layer => `
+    container.innerHTML = filteredLayers.map(layer => `
         <div class="playbook-card">
             <div class="playbook-card-header">
                 <h4>${escapeHtml(layer.layer)} (${layer.actions.length})</h4>
@@ -1227,17 +1139,26 @@ function renderTechnicalPlaybook(playbook) {
             </div>
             <div class="playbook-actions">
                 ${layer.actions.map(act => {
-                    const col = REFERENTIEL_COLORS[act.referentiel] || '#38bdf8';
+                    const col = REFERENTIEL_COLORS[act.referentiel] || '#475569';
                     const lbl = REFERENTIEL_LABELS[act.referentiel] || act.referentiel;
                     const checked = implementedMeasures.has(act.id);
                     return `
-                        <div class="playbook-action ${checked ? 'implemented' : ''}" style="border-left-color:${checked ? '#34d399' : col};">
+                        <div class="playbook-action ${checked ? 'implemented' : ''}">
                             <input type="checkbox" class="gap-check" data-gap-id="${escapeHtml(act.id)}" ${checked ? 'checked' : ''} title="Marquer comme déjà en place">
                             <div class="pb-body" data-pb-id="${escapeHtml(act.id)}">
-                                <div class="pb-title">${escapeHtml(act.title)}</div>
-                                <div class="pb-sub"><span style="color:${col};font-weight:600;">${escapeHtml(lbl)}</span> · ${escapeHtml(act.short_summary)}</div>
-                                ${act.mitigates?.length ? `<div class="pb-mitigates">Atténue : ${escapeHtml(act.mitigates.join(' · '))}</div>` : ''}
-                                ${(act.covered_referentiels?.length || 0) >= 2 ? `<span class="pb-leverage">Couvre ${act.covered_referentiels.length} référentiels · ${escapeHtml(act.covered_referentiels.map(r => REFERENTIEL_LABELS[r] || r).join(', '))}</span>` : ''}
+                                <div class="pb-header-row">
+                                    <span class="pb-title">${escapeHtml(act.title)}</span>
+                                    <div class="pb-tags">
+                                        ${renderPrioTag(act.priority, act.priority_label)}
+                                        <span class="tag tag-owner">${escapeHtml(act.owner || '')}</span>
+                                    </div>
+                                </div>
+                                <div class="pb-sub">${escapeHtml(act.short_summary)}</div>
+                                ${act.acceptance_criterion ? `<div class="pb-criterion"><strong>Critère</strong>${escapeHtml(act.acceptance_criterion)}</div>` : ''}
+                                <div class="pb-meta-line">
+                                    <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span class="ref-dot" style="background:${col};"></span>${escapeHtml(lbl)} · ${escapeHtml(act.source_ref || '')}</span>
+                                    ${(act.covered_referentiels?.length || 0) >= 2 ? `<span>· Effet levier : ${act.covered_referentiels.length} référentiels</span>` : ''}
+                                </div>
                             </div>
                         </div>
                     `;
@@ -1264,14 +1185,204 @@ function renderTechnicalPlaybook(playbook) {
     });
 }
 
+// ===== ÉTAPE 05 : DOSSIER =====
+function renderDossierPanel() {
+    const box = document.getElementById('dossier-preview');
+    if (!box || !currentAnalysis) return;
+    const a = currentAnalysis;
+    const exec = a.executive_summary || {};
+    const allActions = (a.technical_playbook || []).flatMap(l => l.actions || []);
+    const done = allActions.filter(x => implementedMeasures.has(x.id));
+    const todo = allActions.filter(x => !implementedMeasures.has(x.id));
+    const p0Todo = todo.filter(x => x.priority === 'P0').length;
+    const pct = allActions.length ? Math.round((done.length / allActions.length) * 100) : 0;
+
+    box.innerHTML = `
+        <div class="dossier-hero">
+            <div>
+                <h3>Dossier d'analyse prêt pour revue d'architecture ou CODIR</h3>
+                <p style="font-size:0.82rem;color:var(--ink-2);">Regroupe synthèse exécutive, chaînes d'attaque, obligations, plan d'action RACI (P0–P2) et avancement Gap Analysis.</p>
+            </div>
+            <div class="dossier-actions">
+                <button type="button" id="btn-print-dossier" class="btn-primary">Ouvrir le dossier imprimable (PDF)</button>
+                <button type="button" id="btn-dossier-csv" class="btn-secondary">CSV (Jira)</button>
+                <button type="button" id="btn-dossier-md" class="btn-secondary">Markdown</button>
+                <button type="button" id="btn-dossier-json" class="btn-secondary">JSON</button>
+            </div>
+        </div>
+        <div class="dossier-kpis">
+            <div class="dossier-kpi"><strong>${a.par_referentiel?.length || 0}</strong><span>Référentiels concernés</span></div>
+            <div class="dossier-kpi"><strong>${done.length} / ${allActions.length}</strong><span>Mesures en place (${pct}%)</span></div>
+            <div class="dossier-kpi"><strong>${p0Todo}</strong><span>Actions P0 bloquantes</span></div>
+            <div class="dossier-kpi"><strong>${escapeHtml(exec.role || 'Non précisé')}</strong><span>Rôle détecté</span></div>
+        </div>
+        <div class="dossier-lists">
+            <div class="dossier-box">
+                <h4>Déjà en place (${done.length})</h4>
+                ${done.length ? `<ul>${done.map(x => `<li><strong>${escapeHtml(x.title)}</strong> <span style="color:var(--ink-3);">(${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)})</span></li>`).join('')}</ul>` : '<p style="font-size:0.8rem;color:var(--ink-3);">Cochez vos mesures existantes à l\'étape 04 pour les voir apparaître ici.</p>'}
+            </div>
+            <div class="dossier-box">
+                <h4>Reste à faire prioritaire (${todo.length})</h4>
+                ${todo.length ? `<ul>${todo.slice(0, 12).map(x => `<li><strong>[${escapeHtml(x.priority)}]</strong> ${escapeHtml(x.title)} <span style="color:var(--ink-3);">· ${escapeHtml(x.owner || '')}</span></li>`).join('')}</ul>` : '<p style="font-size:0.8rem;color:var(--ok-ink);">Toutes les mesures listées sont cochées.</p>'}
+            </div>
+        </div>
+    `;
+
+    box.querySelector('#btn-print-dossier')?.addEventListener('click', openPrintableDossier);
+    box.querySelector('#btn-dossier-csv')?.addEventListener('click', exportCsv);
+    box.querySelector('#btn-dossier-md')?.addEventListener('click', exportMarkdown);
+    box.querySelector('#btn-dossier-json')?.addEventListener('click', exportJson);
+}
+
+function openPrintableDossier() {
+    if (!currentAnalysis) return;
+    const a = currentAnalysis;
+    const exec = a.executive_summary || {};
+    const brief = exec.llm_brief || {};
+    const allActions = (a.technical_playbook || []).flatMap(l => l.actions || []);
+    const done = allActions.filter(x => implementedMeasures.has(x.id));
+    const todo = allActions.filter(x => !implementedMeasures.has(x.id));
+    const pct = allActions.length ? Math.round((done.length / allActions.length) * 100) : 0;
+    const now = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+
+    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Dossier d'analyse Cartographe</title>
+    <style>
+      body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#111214;max-width:920px;margin:2.5rem auto;padding:0 1.5rem;line-height:1.55;font-size:13.5px;}
+      header{border-bottom:2px solid #111214;padding-bottom:1rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;}
+      h1{margin:0;font-family:"Iowan Old Style",Georgia,serif;font-size:1.7rem;font-weight:500;}
+      .disc{border:1px solid #D6D5CE;background:#F9F9F7;color:#4B4E56;padding:0.25rem 0.6rem;border-radius:3px;font-size:0.75rem;font-weight:500;}
+      .print-btn{background:#111214;color:#fff;border:none;padding:0.45rem 0.9rem;border-radius:4px;cursor:pointer;font-size:0.8rem;font-weight:500;}
+      .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1.5rem;}
+      .kpi{border:1px solid #E5E4DF;border-radius:4px;padding:0.75rem;background:#FAFAF9;}
+      .kpi strong{display:block;font-size:1.15rem;font-family:ui-monospace,Menlo,monospace;}
+      .kpi span{font-size:0.74rem;color:#4B4E56;}
+      .lead{font-family:"Iowan Old Style",Georgia,serif;font-size:1.08rem;margin:0 0 1rem;padding:0.85rem 1rem;border-left:2px solid #111214;background:#FAFAF9;}
+      h2{font-family:ui-monospace,Menlo,monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:#4B4E56;border-bottom:1px solid #E5E4DF;padding-bottom:0.35rem;margin-top:1.75rem;}
+      table{width:100%;border-collapse:collapse;margin-top:0.65rem;font-size:0.84rem;}
+      th,td{text-align:left;padding:0.5rem 0.6rem;border-bottom:1px solid #E5E4DF;vertical-align:top;}
+      th{font-family:ui-monospace,Menlo,monospace;font-size:0.69rem;text-transform:uppercase;color:#7A7D85;}
+      .tag{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:0.7rem;padding:0.08rem 0.35rem;border:1px solid #D6D5CE;border-radius:3px;background:#F2F1EE;}
+      @media print{.print-btn{display:none;} body{margin:0.5cm auto;}}
+    </style></head><body>
+    <header>
+      <div><h1>Dossier d'analyse IA × Cyber</h1><div style="color:#4B4E56;font-size:0.8rem;margin-top:0.2rem;">Cartographe · Généré le ${escapeHtml(now)}</div></div>
+      <div style="display:flex;gap:0.6rem;align-items:center;"><span class="disc">Aide à l'analyse, pas un avis juridique</span><button class="print-btn" onclick="window.print()">Imprimer / PDF</button></div>
+    </header>
+    <div class="kpis">
+      <div class="kpi"><strong>${escapeHtml(exec.role || 'Non précisé')}</strong><span>Rôle détecté</span></div>
+      <div class="kpi"><strong>${a.par_referentiel?.length || 0}</strong><span>Référentiels projetés</span></div>
+      <div class="kpi"><strong>${done.length}/${allActions.length} (${pct}%)</strong><span>Mesures en place</span></div>
+      <div class="kpi"><strong>${todo.filter(x => x.priority === 'P0').length}</strong><span>Actions P0 bloquantes</span></div>
+    </div>
+    ${brief.en_bref ? `<p class="lead">${escapeHtml(brief.en_bref)}</p>` : ''}
+    <p><strong>Qualification indicative (non juridique) :</strong> ${escapeHtml(exec.qualification_hint || '—')}</p>
+    ${a.attack_chains?.length ? `<h2>Chaînes d'attaque et barrières</h2>
+    <table><thead><tr><th>Surface</th><th>Menace / Risque</th><th>Barrières prioritaires</th></tr></thead><tbody>
+      ${a.attack_chains.map(c => `<tr><td><strong>${escapeHtml(c.surface)}</strong></td><td>${escapeHtml(c.threat?.title || '')}</td><td>${(c.barriers || []).map(b => `${escapeHtml(b.title)} <span class="tag">${escapeHtml(b.priority)}</span>`).join('<br>')}</td></tr>`).join('')}
+    </tbody></table>` : ''}
+    <h2>Plan d'action restant (${todo.length})</h2>
+    <table><thead><tr><th>Priorité</th><th>Propriétaire</th><th>Mesure</th><th>Critère d'acceptation</th></tr></thead><tbody>
+      ${todo.map(x => `<tr><td><span class="tag">${escapeHtml(x.priority)}</span></td><td>${escapeHtml(x.owner || '')}</td><td><strong>${escapeHtml(x.title)}</strong><br><small style="color:#4B4E56;">${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)} · ${escapeHtml(x.source_ref || '')}</small></td><td>${escapeHtml(x.acceptance_criterion || '')}</td></tr>`).join('') || '<tr><td colspan="4">Toutes les mesures listées sont cochées comme en place.</td></tr>'}
+    </tbody></table>
+    <h2>Obligations &amp; sanctions principales</h2>
+    <table><thead><tr><th>Référentiel</th><th>Référence</th><th>Intitulé</th></tr></thead><tbody>
+      ${[...(exec.top_obligations || []), ...(exec.top_sanctions || [])].map(x => `<tr><td>${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</td><td><span class="tag">${escapeHtml(x.source_ref || '')}</span></td><td>${escapeHtml(x.title)}</td></tr>`).join('') || '<tr><td colspan="3">Aucune obligation directe remontée.</td></tr>'}
+    </tbody></table>
+    </body></html>`;
+
+    const w = window.open('', '_blank');
+    if (w) {
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+    }
+}
+
+// ===== MODE DIFF A -> B =====
+async function runDiffAnalysis(textBefore) {
+    const afterEl = document.getElementById('input-text-after');
+    const textAfter = (afterEl?.value || '').trim();
+    if (!textAfter) {
+        inputError.textContent = 'Veuillez saisir une architecture cible (B) pour calculer le delta.';
+        inputError.hidden = false;
+        return;
+    }
+
+    btnAnalyze.disabled = true;
+    btnAnalyze.querySelector('.btn-text').textContent = 'Comparaison…';
+    btnAnalyze.querySelector('.btn-loader').hidden = false;
+    inputError.hidden = true;
+    resultsSection.hidden = true;
+
+    try {
+        const resp = await fetch(`${API_BASE}/diff`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                text_before: textBefore,
+                text_after: textAfter,
+                options: {
+                    depth: parseInt(document.getElementById('opt-depth').value, 10),
+                    as_of: document.getElementById('opt-asof').value || undefined,
+                    include_unreviewed: document.getElementById('opt-unreviewed').checked,
+                    language: 'fr',
+                },
+            }),
+        });
+        if (!resp.ok) throw new Error('Erreur lors de la comparaison');
+        const diff = await resp.json();
+        renderDiffResults(diff);
+    } catch (err) {
+        inputError.textContent = err.message;
+        inputError.hidden = false;
+    } finally {
+        btnAnalyze.disabled = false;
+        btnAnalyze.querySelector('.btn-text').textContent = 'Comparer A → B';
+        btnAnalyze.querySelector('.btn-loader').hidden = true;
+    }
+}
+
+function renderDiffResults(diff) {
+    const box = document.getElementById('diff-results');
+    if (!box) return;
+    const renderCol = (title, items) => `
+        <div class="diff-col">
+            <h4>${escapeHtml(title)} (+${items.length})</h4>
+            ${items.length ? items.slice(0, 8).map(it => {
+                const col = REFERENTIEL_COLORS[it.referentiel] || '#475569';
+                const lbl = REFERENTIEL_LABELS[it.referentiel] || it.referentiel;
+                return `<div class="diff-item">
+                    <strong>${escapeHtml(it.title)}</strong>
+                    <small style="display:inline-flex;align-items:center;gap:0.35rem;margin-top:0.2rem;"><span class="ref-dot" style="background:${col};"></span>${escapeHtml(lbl)} · ${escapeHtml(it.source_ref || '')}</small>
+                </div>`;
+            }).join('') : '<p style="font-size:0.78rem;color:var(--ink-3);">Aucun nouvel élément</p>'}
+        </div>
+    `;
+    box.innerHTML = `
+        <div class="diff-headline">${escapeHtml(diff.delta_headline)}</div>
+        <div class="diff-grid">
+            ${renderCol('Nouveaux risques & attaques', diff.added_risks || [])}
+            ${renderCol('Nouvelles obligations', diff.added_obligations || [])}
+            ${renderCol('Nouvelles mesures requises', diff.added_measures || [])}
+            ${renderCol('Nouvelles sanctions / jalons', diff.added_sanctions || [])}
+        </div>
+    `;
+    box.hidden = false;
+}
+
 // ===== ANCHORS =====
 function renderAnchors(entities) {
     const container = document.getElementById('reasoning-anchors');
-    container.innerHTML = entities.map(e => `
-        <div class="anchor-item">
-            <span class="anchor-text">${escapeHtml(e.text)}</span>
-            <span class="anchor-status ${e.anchor_status}">${e.anchor_status === 'exact' ? '✅ Exact' : e.anchor_status === 'approx' ? '🔍 Approx' : '❌ Non couvert'}</span>
-            ${e.concept_label ? `<span style="color:var(--color-text-muted);font-size:0.75rem;">→ ${escapeHtml(e.concept_label)}</span>` : ''}
-        </div>
-    `).join('');
+    if (!container) return;
+    container.innerHTML = entities.map(e => {
+        const cls = e.anchor_status === 'exact' ? 'tag-validated' : e.anchor_status === 'approx' ? 'tag-inferred' : 'tag-p0';
+        const lbl = e.anchor_status === 'exact' ? 'Exact' : e.anchor_status === 'approx' ? 'Approx.' : 'Non couvert';
+        return `
+            <div class="anchor-item">
+                <span>${escapeHtml(e.text)}</span>
+                <span class="tag ${cls}">${lbl}</span>
+                ${e.concept_label ? `<span style="color:var(--ink-3);font-size:0.74rem;">→ ${escapeHtml(e.concept_label)}</span>` : ''}
+            </div>
+        `;
+    }).join('');
 }

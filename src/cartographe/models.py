@@ -467,6 +467,7 @@ class AnalyzeResponse(BaseModel):
     coverage: CoverageStats
     executive_summary: dict = Field(default_factory=dict)
     technical_playbook: list[dict] = Field(default_factory=list)
+    attack_chains: list[dict] = Field(default_factory=list)
     par_referentiel: list[ParReferentiel]
     graph: GraphResult
     summary: str

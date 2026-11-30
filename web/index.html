@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cartographe — IA × Cyber</title>
+    <title>Cartographe — Observatoire IA × Cyber</title>
     <link rel="stylesheet" href="/static/style.css">
     <script src="/static/vendor/cytoscape.min.js"></script>
 </head>
@@ -11,7 +11,12 @@
     <header class="topbar">
         <div class="topbar-inner">
             <div class="brand" id="brand-reset" role="button" tabindex="0" title="Nouvelle analyse">
-                <span class="brand-mark" aria-hidden="true"></span>
+                <svg class="brand-glyph" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="1.5" y="1.5" width="5" height="5" stroke="currentColor" stroke-width="1.4"/>
+                    <rect x="9.5" y="1.5" width="5" height="5" stroke="currentColor" stroke-width="1.4"/>
+                    <rect x="5.5" y="9.5" width="5" height="5" fill="currentColor"/>
+                    <path d="M4 6.5V8H12V6.5M8 8V9.5" stroke="currentColor" stroke-width="1.2"/>
+                </svg>
                 <span class="brand-name">Cartographe</span>
                 <span class="brand-sep">/</span>
                 <span class="brand-sub">IA × Cyber</span>
@@ -28,38 +33,38 @@
         <!-- BARRE COMPACTE QUAND UN RÉSULTAT EST AFFICHÉ -->
         <div id="active-query-bar" class="active-query-bar" hidden>
             <div class="active-query-text">
-                <span class="muted-label">Analyse</span>
+                <span class="muted-label">Sujet analysé</span>
                 <span id="active-query-preview" class="query-preview"></span>
             </div>
             <div class="active-query-actions">
-                <button type="button" id="btn-edit-query" class="btn-subtle">Modifier</button>
-                <button type="button" id="btn-new-query" class="btn-subtle">Nouvelle analyse</button>
+                <button type="button" id="btn-edit-query" class="btn-secondary">Modifier</button>
+                <button type="button" id="btn-new-query" class="btn-secondary">Nouvelle analyse</button>
             </div>
         </div>
 
-        <!-- HERO & SAISIE (ÉPURÉ, CENTRÉ, ZÉRO BRUIT) -->
+        <!-- HERO & COMPOSER -->
         <section id="input-section" class="input-section" aria-labelledby="input-title">
             <div class="hero-copy">
-                <h1 id="input-title">Cartographiez vos obligations et risques IA × Cyber</h1>
+                <div class="hero-eyebrow">13 référentiels officiels · 4 802 nœuds · Exécution strictement locale</div>
+                <h1 id="input-title">Cartographiez obligations, risques et mesures IA × Cyber</h1>
                 <p class="hero-sub">
-                    Décrivez un cas d'usage, une architecture ou une question. Cartographe croise <strong>13 référentiels officiels</strong>
-                    (AI Act, ISO/IEC 42001, NIST, MITRE ATLAS, OWASP, D3FEND) et restitue l'essentiel, traçable jusqu'au texte source.
+                    Décrivez votre système, votre rôle ou une évolution d'architecture. Cartographe croise AI Act, ISO/IEC 42001, NIST, MITRE ATLAS, OWASP et D3FEND en une synthèse claire et traçable jusqu'au texte source.
                 </p>
             </div>
 
             <div class="composer">
                 <textarea
                     id="input-text"
-                    placeholder="Décrivez votre système, votre rôle ou votre question…"
+                    placeholder="Décrivez votre système IA, son architecture, vos données et votre rôle (fournisseur / déployeur)…"
                     aria-label="Texte à analyser"
                     rows="4"
                 ></textarea>
 
                 <div id="diff-after-wrap" class="diff-after-wrap" hidden>
-                    <div class="diff-label">Architecture cible (B) — pour calculer uniquement le delta</div>
+                    <div class="diff-label">Architecture cible (B) — calcul du delta uniquement</div>
                     <textarea
                         id="input-text-after"
-                        placeholder="Décrivez l'évolution envisagée (ex : ajout d'un agent autonome connecté à l'ERP via MCP)…"
+                        placeholder="Décrivez l'évolution envisagée (ex : ajout d'un agent connecté à l'ERP via MCP)…"
                         aria-label="Architecture cible"
                         rows="3"
                     ></textarea>
@@ -68,13 +73,14 @@
                 <div class="composer-bar">
                     <div class="composer-meta">
                         <span class="char-count"><span id="char-count">0</span> / 8000</span>
-                        <button type="button" id="btn-toggle-diff" class="text-toggle">Comparer deux architectures</button>
+                        <span class="meta-sep">·</span>
+                        <button type="button" id="btn-toggle-diff" class="text-toggle">Comparer A → B</button>
                         <details class="advanced-options">
                             <summary>Paramètres</summary>
                             <div class="options-popover">
                                 <label>
                                     <input type="checkbox" id="opt-unreviewed" checked>
-                                    Inclure les liens inférés (non encore validés par un humain)
+                                    Inclure les ponts inter-référentiels inférés
                                 </label>
                                 <label>
                                     Profondeur
@@ -85,7 +91,7 @@
                                     </select>
                                 </label>
                                 <label>
-                                    Date (as_of)
+                                    Date de référence
                                     <input type="date" id="opt-asof">
                                 </label>
                             </div>
@@ -93,18 +99,18 @@
                     </div>
                     <button id="btn-analyze" class="btn-primary" disabled>
                         <span class="btn-text">Analyser</span>
-                        <span class="kbd-hint">⌘↵</span>
+                        <kbd class="kbd-hint">⌘↵</kbd>
                         <span class="btn-loader" hidden>…</span>
                     </button>
                 </div>
             </div>
 
-            <div class="examples-row" role="list" aria-label="Exemples rapides">
-                <span class="examples-label">Exemples :</span>
-                <button type="button" class="example-btn" data-example="question" role="listitem">AI Act Haut Risque</button>
+            <div class="examples-row" role="list" aria-label="Cas d'usage types">
+                <span class="examples-label">Cas types</span>
+                <button type="button" class="example-btn" data-example="precise" role="listitem">Agent autonome MCP + ERP</button>
+                <button type="button" class="example-btn" data-example="question" role="listitem">Scoring CV RH (Haut risque)</button>
+                <button type="button" class="example-btn" data-example="defense" role="listitem">Assistant SOC / SIEM / EDR</button>
                 <button type="button" class="example-btn" data-example="architecture" role="listitem">Chatbot RAG interne</button>
-                <button type="button" class="example-btn" data-example="precise" role="listitem">Agent autonome MCP</button>
-                <button type="button" class="example-btn" data-example="defense" role="listitem">SOC / Défense cyber IA</button>
             </div>
 
             <div id="input-error" class="error-banner" hidden></div>
@@ -113,14 +119,14 @@
         <!-- RÉSULTAT DIFF D'ARCHITECTURE -->
         <section id="diff-results" class="diff-results" hidden aria-label="Delta d'architecture"></section>
 
-        <!-- RÉSULTATS (HIÉRARCHIE CLAIRE : VALEUR D'ABORD, PUIS EXPLORATION) -->
+        <!-- RÉSULTATS -->
         <section id="results" class="results-section" hidden aria-labelledby="results-title">
             <span id="results-title" class="sr-only">Résultats de l'analyse</span>
 
-            <!-- 1. BRIEFING EXÉCUTIF (LA PLUS-VALUE EN 5 SECONDES) -->
+            <!-- 1. SYNTHÈSE EXÉCUTIVE -->
             <div id="executive-summary" class="brief-card" hidden aria-label="Synthèse exécutive"></div>
 
-            <!-- BANDEAU DISCRET COUVERTURE + AFFINAGE RAPIDE -->
+            <!-- BANDEAU MÉTADONNÉES + EXPORTS -->
             <div id="coverage-banner" class="meta-strip" role="status" aria-live="polite">
                 <div class="meta-strip-left">
                     <span class="meta-stat"><strong id="cov-exact">0</strong> reconnus</span>
@@ -132,40 +138,54 @@
                     <span id="role" class="meta-extra"></span>
                 </div>
                 <div class="meta-strip-right">
+                    <button type="button" id="btn-export-csv" class="ghost-link">CSV (Jira)</button>
                     <button type="button" id="btn-export-md" class="ghost-link">Markdown</button>
                     <button type="button" id="btn-export-json" class="ghost-link">JSON</button>
                 </div>
             </div>
             <div id="warnings" class="notice-strip" hidden></div>
 
-            <!-- AFFINAGE EN 1 CLIC (DISCRET, UNIQUEMENT SI INCONNUES) -->
+            <!-- AFFINAGE CONTEXTUEL (UNIQUEMENT SI INCONNUES) -->
             <div id="questions-section" class="refine-inline" hidden>
-                <span class="refine-label">Préciser :</span>
+                <span class="refine-label">Préciser le contexte</span>
                 <div id="quick-refine-bar" class="quick-refine-bar"></div>
                 <ul id="questions-list" hidden></ul>
             </div>
 
-            <!-- 2. BARRE D'ÉTAPES ÉPURÉE (4 ÉTAPES + TRACE) -->
+            <!-- BARRE D'ONGLETS ARCHITECTURALE -->
             <div class="nav-row">
-                <div class="segmented" role="tablist" aria-label="Vues d'exploration">
-                    <button role="tab" id="tab-graph" data-tab="graph" class="tab-btn active" aria-selected="true" aria-controls="panel-graph"><span class="step-num">1</span>Graphe</button>
-                    <button role="tab" id="tab-referentiel" data-tab="referentiel" class="tab-btn" aria-selected="false" aria-controls="panel-referentiel"><span class="step-num">2</span>Référentiels</button>
-                    <button role="tab" id="tab-playbook" data-tab="playbook" class="tab-btn" aria-selected="false" aria-controls="panel-playbook"><span class="step-num">3</span>Plan d'action</button>
-                    <button role="tab" id="tab-dossier" data-tab="dossier" class="tab-btn" aria-selected="false" aria-controls="panel-dossier"><span class="step-num">4</span>Dossier</button>
+                <div class="tab-bar" role="tablist" aria-label="Vues d'exploration">
+                    <button role="tab" id="tab-chains" data-tab="chains" class="tab-btn active" aria-selected="true" aria-controls="panel-chains"><span class="step-num">01</span>Chaînes d'attaque</button>
+                    <button role="tab" id="tab-graph" data-tab="graph" class="tab-btn" aria-selected="false" aria-controls="panel-graph"><span class="step-num">02</span>Graphe</button>
+                    <button role="tab" id="tab-referentiel" data-tab="referentiel" class="tab-btn" aria-selected="false" aria-controls="panel-referentiel"><span class="step-num">03</span>Référentiels</button>
+                    <button role="tab" id="tab-playbook" data-tab="playbook" class="tab-btn" aria-selected="false" aria-controls="panel-playbook"><span class="step-num">04</span>Plan d'action</button>
+                    <button role="tab" id="tab-dossier" data-tab="dossier" class="tab-btn" aria-selected="false" aria-controls="panel-dossier"><span class="step-num">05</span>Dossier</button>
                 </div>
-                <button role="tab" id="tab-reasoning" data-tab="reasoning" class="tab-btn tab-trace" aria-selected="false" aria-controls="panel-reasoning">Trace</button>
+                <button role="tab" id="tab-reasoning" data-tab="reasoning" class="tab-btn tab-trace" aria-selected="false" aria-controls="panel-reasoning">Trace &amp; Audit</button>
             </div>
 
-            <!-- ÉTAPE 1 : GRAPHE 6 FAMILLES AGRÉGÉ -->
-            <div role="tabpanel" id="panel-graph" class="tab-panel active" aria-labelledby="tab-graph">
+            <!-- ÉTAPE 01 : CHAÎNES D'ATTAQUE -> CONTRE-MESURES -->
+            <div role="tabpanel" id="panel-chains" class="tab-panel active" aria-labelledby="tab-chains">
                 <div class="panel-topbar">
-                    <span class="panel-hint">Sélectionnez un <strong>compteur sur une liaison</strong> ou une <strong>famille</strong> pour inspecter les liens par référentiel.</span>
+                    <span class="panel-hint">Lecture causale en 3 colonnes : <strong>Surface exposée</strong> → <strong>Scénario d'attaque</strong> → <strong>Barrières techniques &amp; obligation associée</strong>. Cliquez sur un élément pour consulter sa source.</span>
+                </div>
+                <div id="attack-chains-content" class="chains-list"></div>
+                <div class="step-footer">
+                    <span></span>
+                    <button type="button" class="btn-next" data-goto-tab="graph">Explorer le graphe ontologique →</button>
+                </div>
+            </div>
+
+            <!-- ÉTAPE 02 : GRAPHE 6 FAMILLES -->
+            <div role="tabpanel" id="panel-graph" class="tab-panel" aria-labelledby="tab-graph" hidden>
+                <div class="panel-topbar">
+                    <span class="panel-hint">Cliquez sur un <strong>compteur de liaison</strong> ou sur une <strong>famille</strong> pour inspecter les relations exactes par référentiel.</span>
                     <details class="drawer-menu">
-                        <summary>Affichage</summary>
+                        <summary>Options d'affichage</summary>
                         <div class="drawer-popover">
                             <div class="mode-pair">
-                                <button id="btn-ontology-view" class="btn-subtle active">6 familles</button>
-                                <button id="btn-detail-view" class="btn-subtle">Graphe détaillé</button>
+                                <button id="btn-ontology-view" class="btn-secondary active">6 familles</button>
+                                <button id="btn-detail-view" class="btn-secondary">Graphe détaillé</button>
                             </div>
                             <div class="family-checks">
                                 <label><input type="checkbox" class="family-filter" value="Element" checked> Élément</label>
@@ -188,50 +208,69 @@
                     <aside id="graph-detail-panel" class="inspector-panel" aria-live="polite">
                         <div class="inspector-empty">
                             <strong>Inspecteur de liaisons</strong>
-                            <p>Cliquez sur un compteur entre deux familles (ex. Défense → Attaque) ou sur une famille pour afficher les liens exacts et leur référentiel source.</p>
+                            <p>Sélectionnez un compteur entre deux familles (ex. Défense → Attaque) ou une famille pour consulter les liens exacts et leurs sources.</p>
                         </div>
                     </aside>
                 </div>
 
                 <div class="step-footer">
-                    <span></span>
-                    <button type="button" class="btn-next" data-goto-tab="referentiel">Explorer par référentiel →</button>
+                    <button type="button" class="btn-secondary" data-goto-tab="chains">← Chaînes d'attaque</button>
+                    <button type="button" class="btn-next" data-goto-tab="referentiel">Parcourir les référentiels →</button>
                 </div>
             </div>
 
-            <!-- ÉTAPE 2 : PAR RÉFÉRENTIEL -->
+            <!-- ÉTAPE 03 : PAR RÉFÉRENTIEL -->
             <div role="tabpanel" id="panel-referentiel" class="tab-panel" aria-labelledby="tab-referentiel" hidden>
                 <div class="filter-bar">
                     <div class="filter-group" role="group" aria-label="Filtrer par catégorie">
                         <button type="button" class="profile-btn active" data-profile="all">Tous</button>
-                        <button type="button" class="profile-btn" data-profile="legal">Obligations & Sanctions</button>
-                        <button type="button" class="profile-btn" data-profile="attack">Risques & Attaques</button>
-                        <button type="button" class="profile-btn" data-profile="defense">Mesures & Objectifs</button>
+                        <button type="button" class="profile-btn" data-profile="legal">Obligations &amp; Sanctions</button>
+                        <button type="button" class="profile-btn" data-profile="attack">Risques &amp; Attaques</button>
+                        <button type="button" class="profile-btn" data-profile="defense">Mesures &amp; Objectifs</button>
                     </div>
-                    <input type="search" id="ref-search" class="search-input" placeholder="Filtrer par mot-clé ou référentiel…" aria-label="Filtrer les résultats">
+                    <input type="search" id="ref-search" class="search-input" placeholder="Filtrer par mot-clé, code ou référentiel…" aria-label="Filtrer les résultats">
                 </div>
                 <div id="referentiel-content" class="referentiel-grid"></div>
                 <div class="step-footer">
-                    <button type="button" class="btn-subtle" data-goto-tab="graph">← Graphe</button>
+                    <button type="button" class="btn-secondary" data-goto-tab="graph">← Graphe</button>
                     <button type="button" class="btn-next" data-goto-tab="playbook">Passer au plan d'action →</button>
                 </div>
             </div>
 
-            <!-- ÉTAPE 3 : PLAN D'ACTION & GAP -->
+            <!-- ÉTAPE 04 : PLAN D'ACTION EXÉCUTABLE (RACI + P0/P1/P2 + GAP) -->
             <div role="tabpanel" id="panel-playbook" class="tab-panel" aria-labelledby="tab-playbook" hidden>
                 <div id="gap-summary-bar" class="gap-bar"></div>
+                <div class="filter-bar playbook-filters">
+                    <div class="filter-group" role="group" aria-label="Filtrer par priorité">
+                        <button type="button" class="prio-filter-btn active" data-prio="all">Toutes priorités</button>
+                        <button type="button" class="prio-filter-btn" data-prio="P0">P0 · Bloquant</button>
+                        <button type="button" class="prio-filter-btn" data-prio="P1">P1 · Court terme</button>
+                        <button type="button" class="prio-filter-btn" data-prio="P2">P2 · Maturité</button>
+                    </div>
+                    <div class="playbook-tools">
+                        <select id="owner-filter" class="select-input" aria-label="Filtrer par propriétaire">
+                            <option value="all">Tous les rôles</option>
+                            <option value="Dev IA / Architecte">Dev IA / Architecte</option>
+                            <option value="RSSI / SecOps">RSSI / SecOps</option>
+                            <option value="Data / Dev IA">Data / Dev IA</option>
+                            <option value="Infra / Cloud & RSSI">Infra / Cloud &amp; RSSI</option>
+                            <option value="DPO / Gouvernance IA">DPO / Gouvernance IA</option>
+                        </select>
+                        <button type="button" id="btn-playbook-csv" class="btn-secondary">Exporter CSV (Jira)</button>
+                    </div>
+                </div>
                 <div id="playbook-content" class="playbook-grid"></div>
                 <div class="step-footer">
-                    <button type="button" class="btn-subtle" data-goto-tab="referentiel">← Référentiels</button>
+                    <button type="button" class="btn-secondary" data-goto-tab="referentiel">← Référentiels</button>
                     <button type="button" class="btn-next" data-goto-tab="dossier">Générer le dossier →</button>
                 </div>
             </div>
 
-            <!-- ÉTAPE 4 : DOSSIER PARTAGEABLE -->
+            <!-- ÉTAPE 05 : DOSSIER PARTAGEABLE -->
             <div role="tabpanel" id="panel-dossier" class="tab-panel" aria-labelledby="tab-dossier" hidden>
                 <div id="dossier-preview" class="dossier-card"></div>
                 <div class="step-footer">
-                    <button type="button" class="btn-subtle" data-goto-tab="playbook">← Plan d'action</button>
+                    <button type="button" class="btn-secondary" data-goto-tab="playbook">← Plan d'action</button>
                     <span></span>
                 </div>
             </div>
@@ -239,7 +278,7 @@
             <!-- TRACE TECHNIQUE -->
             <div role="tabpanel" id="panel-reasoning" class="tab-panel" aria-labelledby="tab-reasoning" hidden>
                 <div class="trace-card">
-                    <h3>Ancrages détectés</h3>
+                    <h3>Ancrages détectés dans l'ontologie</h3>
                     <div id="reasoning-anchors"></div>
                 </div>
                 <details class="trace-card">
@@ -247,59 +286,62 @@
                     <pre id="reasoning-situation" class="json-display"></pre>
                 </details>
                 <details class="trace-card">
-                    <summary>Trace de traversée & scores (JSON)</summary>
+                    <summary>Trace de traversée et scores (JSON)</summary>
                     <pre id="reasoning-trace" class="json-display"></pre>
                 </details>
             </div>
         </section>
     </main>
 
-    <!-- MODAL DÉTAIL SOURCE -->
-    <dialog id="item-modal" class="modal" aria-modal="true" aria-labelledby="modal-title">
+    <!-- MODALE ITEM / PROVENANCE -->
+    <dialog id="item-modal" class="modal" aria-labelledby="modal-title">
         <div class="modal-content">
-            <header class="modal-header">
-                <h3 id="modal-title">Détail</h3>
-                <button class="modal-close" aria-label="Fermer">✕</button>
-            </header>
-            <div class="modal-body">
-                <div class="modal-badges" id="modal-badges"></div>
-                <p class="modal-relevance" id="modal-relevance"></p>
-                <div class="modal-source">
-                    <h4>Extrait source officiel</h4>
-                    <blockquote id="modal-excerpt"></blockquote>
-                    <div class="modal-meta">
-                        <span id="modal-ref"></span>
-                        <span id="modal-version"></span>
-                        <span id="modal-date"></span>
-                        <a id="modal-url" href="#" target="_blank" rel="noopener">Source officielle ↗</a>
-                    </div>
-                    <div class="modal-review-bar">
-                        <span class="modal-status" id="modal-status"></span>
-                        <button type="button" id="btn-validate-item" class="btn-subtle">Valider (revue humaine)</button>
-                        <span id="review-feedback" class="review-feedback"></span>
-                    </div>
+            <div class="modal-header">
+                <div>
+                    <h2 id="modal-title"></h2>
+                    <div id="modal-official-sub" class="modal-official-sub" hidden></div>
                 </div>
-                <div class="modal-pourquoi">
-                    <h4>Chemin explicatif dans le graphe</h4>
-                    <ol id="modal-pourquoi"></ol>
+                <button class="modal-close" aria-label="Fermer">&times;</button>
+            </div>
+            <div id="modal-badges" class="modal-badges"></div>
+            <p id="modal-relevance" class="modal-relevance"></p>
+            <div class="modal-section">
+                <h3>Extrait officiel</h3>
+                <blockquote id="modal-excerpt"></blockquote>
+            </div>
+            <div class="modal-section">
+                <h3>Chemin de provenance dans le graphe</h3>
+                <ol id="modal-pourquoi" class="pourquoi-list"></ol>
+            </div>
+            <div class="modal-footer">
+                <div class="modal-provenance">
+                    <span id="modal-ref"></span>
+                    <span id="modal-version"></span>
+                    <span id="modal-date"></span>
+                    <a id="modal-url" target="_blank" rel="noopener">Texte officiel ↗</a>
+                </div>
+                <div class="modal-status-row">
+                    <span id="modal-status"></span>
+                    <button type="button" id="btn-validate-item" class="btn-secondary">Marquer validé (humain)</button>
+                    <span id="review-feedback" class="review-feedback"></span>
                 </div>
             </div>
         </div>
     </dialog>
 
-    <!-- MODAL SOURCES & GLOSSAIRE -->
-    <dialog id="resource-modal" class="modal modal-wide" aria-modal="true" aria-labelledby="resource-modal-title">
-        <div class="modal-content">
-            <header class="modal-header">
-                <h3 id="resource-modal-title">Sources</h3>
-                <button class="modal-close" id="resource-modal-close" aria-label="Fermer">✕</button>
-            </header>
-            <div class="modal-body" id="resource-modal-body">Chargement…</div>
+    <!-- MODALE RESSOURCES (SOURCES / GLOSSAIRE) -->
+    <dialog id="resource-modal" class="modal" aria-labelledby="resource-modal-title">
+        <div class="modal-content modal-wide">
+            <div class="modal-header">
+                <h2 id="resource-modal-title"></h2>
+                <button class="modal-close" id="resource-modal-close" aria-label="Fermer">&times;</button>
+            </div>
+            <div id="resource-modal-body" class="resource-body"></div>
         </div>
     </dialog>
 
     <footer class="footer">
-        <span>Cartographe — <strong>Aide à l'analyse, pas un avis juridique</strong></span>
+        <p>Cartographe — Aide à l'analyse, pas un avis juridique. Traitement local, aucune saisie conservée sur disque.</p>
     </footer>
 
     <script type="module" src="/static/app.js"></script>

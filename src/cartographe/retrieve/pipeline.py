@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from cartographe.llm.client import LLMClient
 from cartographe.models import AnalyzeRequest, AnalyzeResponse
@@ -95,7 +96,69 @@ async def _generate_concise_brief(
         for k in ("en_bref", "gouvernance", "risques", "mesures")
         if out.get(k)
     }
-    return brief if brief else None
+    return _verify_brief_grounding(brief, exec_sum, grounded_facts)
+
+
+def _verify_brief_grounding(
+    brief: dict[str, str],
+    exec_sum: dict,
+    grounded_facts: dict,
+) -> dict[str, str] | None:
+    """Garde-fou anti-hallucination post-LLM (R1/R4) :
+    - Supprime toute référence (Art. X-Y, AML.T..., LLMxx, ASIxx) absente des faits du graphe.
+    - Interdit d'inventer des risques quand `top_risks` est vide.
+    - Nettoie les citations AI Act glissées par erreur dans la rubrique `mesures`.
+    """
+    if not brief:
+        return None
+
+    facts_blob = json.dumps(grounded_facts, ensure_ascii=False)
+    allowed_articles = set(re.findall(r"Art\.\s*(\d+)", facts_blob))
+    allowed_codes = set(
+        re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+|[A-Z]{2}-\d+)\b", facts_blob)
+    )
+
+    def _clean_field(field_name: str, text: str) -> str:
+        if not text:
+            return text
+        # 1. Retirer toute parenthèse citant AI Act dans `mesures` (hors rubrique)
+        if field_name == "mesures":
+            text = re.sub(r"\s*\([^)]*AI[\s-]?Act[^)]*\)", "", text, flags=re.I)
+
+        # 2. Vérifier les citations d'articles entre parenthèses (ex: "(AI Act, Art. 13-20)")
+        def _check_paren(m: re.Match) -> str:
+            inner = m.group(0)
+            # Plage inventée (ex: Art. 13-20) -> vérifier que les deux bornes existent dans allowed_articles
+            for a1, a2 in re.findall(r"Art\.\s*(\d+)\s*[-–]\s*(\d+)", inner):
+                if a1 not in allowed_articles or a2 not in allowed_articles:
+                    return ""
+            cited_arts = re.findall(r"Art\.\s*(\d+)", inner)
+            if cited_arts and any(a not in allowed_articles for a in cited_arts):
+                return ""
+            cited_codes = re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+)\b", inner)
+            if cited_codes and any(c not in allowed_codes for c in cited_codes):
+                return ""
+            return inner
+
+        text = re.sub(r"\s*\([^)]*\)", _check_paren, text)
+        # 3. Retirer aussi toute citation hors parenthèse d'un code inventé
+        for code in set(re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+)\b", text)):
+            if code not in allowed_codes:
+                text = text.replace(code, "").replace("  ", " ")
+        # Nettoyage ponctuation résiduelle
+        text = re.sub(r"\s+([.,;:])", r"\1", text)
+        text = re.sub(r"\s{2,}", " ", text).strip()
+        return text
+
+    cleaned = {k: _clean_field(k, v) for k, v in brief.items()}
+
+    # 4. Si le graphe n'a retourné aucun risque concret, interdire au LLM d'en inventer
+    if not exec_sum.get("top_risks"):
+        cleaned["risques"] = (
+            "Aucun scénario d'attaque technique spécifique n'a été remonté pour cette saisie ; "
+            "précisez les composants techniques (modèle, données, API ou agent) pour affiner la surface de risque."
+        )
+    return cleaned
 
 
 async def analyze_text(

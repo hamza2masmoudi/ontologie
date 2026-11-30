@@ -30,6 +30,7 @@ from cartographe.models import (
     Situation,
 )
 from cartographe.nlu.anchor import load_thresholds
+from cartographe.retrieve.fr_labels import format_display_title
 from cartographe.retrieve.traverse import TraversalResult
 
 ALL_FAMILIES = [f.value for f in Family]
@@ -72,13 +73,55 @@ def _truncate_words(s: str, max_len: int) -> str:
     return (cut or s[:max_len]) + "…"
 
 
-def _clean_title(node: NodeBase, language: str = "fr") -> str:
-    import re as _re
+def _clean_title(node: NodeBase, language: str = "fr", parent_label: str | None = None) -> tuple[str, str | None]:
     raw = node.label_fr if language == "fr" else (node.label_en or node.label_fr)
+    if language == "fr":
+        fr_title, official = format_display_title(
+            node.provenance.source_id,
+            node.provenance.source_ref,
+            raw,
+            parent_label=parent_label,
+        )
+        return _truncate_words(fr_title, 92), (_truncate_words(official, 96) if official else None)
     clean = _clean_text(raw)
-    # Retirer les numéros de paragraphe redondants du type "Art. 13(2): 1. La conception..."
-    clean = _re.sub(r"^(Art\.\s*\d+\(\d+\)):\s*\d+\.\s*", r"\1 — ", clean)
-    return _truncate_words(clean, 82)
+    return _truncate_words(clean, 92), None
+
+
+def _trust_metadata(node: NodeBase) -> tuple[str, str]:
+    """Distingue clairement : Validé humain / Source officielle / Lien inféré (à vérifier)."""
+    if node.provenance.review_status == ReviewStatus.VALIDATED:
+        return "validated", "Validé humain"
+    if node.provenance.asserted_by.value in ("source", "spec"):
+        return "official", "Source officielle"
+    return "inferred", "Lien inféré (à vérifier)"
+
+
+def _playbook_enrichment(layer_name: str, title: str, ref_id: str, source_ref: str) -> tuple[str, str, str, str]:
+    """Attribue (priority, priority_label, owner, acceptance_criterion) à une action du playbook."""
+    blob = f"{layer_name} {title} {ref_id} {source_ref}".lower()
+    if any(k in blob for k in ("agent", "mcp", "tool", "prompt", "guardrail", "injection", "access control", "ac-6", "ac-2", "asi0", "llm01", "llm06", "droit")):
+        prio, prio_lbl = "P0", "P0 · Bloquant"
+    elif any(k in blob for k in ("monitor", "telemetry", "logging", "siem", "edr", "d3-", "si-4", "au-6", "ir-4", "data", "rag", "vector", "poison", "alignment", "output", "privacy")):
+        prio, prio_lbl = "P1", "P1 · Court terme"
+    else:
+        prio, prio_lbl = "P2", "P2 · Maturité"
+
+    if layer_name == "Agents, Outils & Serveurs MCP" or layer_name == "Entrées, Prompts & Sorties":
+        owner = "Dev IA / Architecte"
+        crit = "Tests d'injection directe et indirecte exécutés en CI ; liste blanche stricte et validation humaine sur les actions critiques."
+    elif layer_name == "Détection, Journalisation & SOC":
+        owner = "RSSI / SecOps"
+        crit = "Journaux d'inférence, d'appels d'outils et d'anomalies corrélés dans le SIEM avec alerte et procédure d'escalade."
+    elif layer_name == "Données, RAG & Embeddings":
+        owner = "Data / Dev IA"
+        crit = "Cloisonnement des droits par utilisateur sur l'index vectoriel, contrôle d'intégrité des sources et filtrage PII en sortie."
+    elif layer_name == "Accès, Identités & Supply Chain":
+        owner = "Infra / Cloud & RSSI"
+        crit = "Moindre privilège sur les comptes de service IA, authentification forte et inventaire AI-BOM à jour avant mise en service."
+    else:
+        owner = "DPO / Gouvernance IA"
+        crit = "Documentation de gouvernance, matrice de risques et preuves de sensibilisation archivées et revues en comité."
+    return prio, prio_lbl, owner, crit
 
 
 def _short_summary(node: NodeBase) -> str:
@@ -180,28 +223,34 @@ def assemble_response(
         }
     )
 
-    has_unreviewed = False
+    has_inferred = False
+    parent_labels = traversal.parent_labels or {}
     for node in ref_nodes:
-        if node.provenance.review_status != ReviewStatus.VALIDATED:
-            has_unreviewed = True
+        trust_tier, trust_label = _trust_metadata(node)
+        if trust_tier == "inferred":
+            has_inferred = True
         key = (node.provenance.source_id, node.provenance.source_version)
         bucket = _bucket_for_node(node)
         if len(grouped[key][bucket]) >= max_per_cat:
             continue
         path = traversal.paths.get(node.id, [])
         excerpt = (node.text or node.definition or "")[:max_excerpt] or None
+        disp_title, official_sub = _clean_title(node, options.language, parent_label=parent_labels.get(node.id))
         badges = {
             "kind": node.kind,
             "family": node.family.value,
             "force": node.force.value if node.force else None,
             "review_status": node.provenance.review_status.value,
             "asserted_by": node.provenance.asserted_by.value,
+            "trust_tier": trust_tier,
+            "trust_label": trust_label,
+            "official_title": official_sub,
             "version": node.provenance.source_version,
             "score": traversal.scores.get(node.id, 0.0),
         }
         item = RelevanceItem(
             id=node.id,
-            title=_clean_title(node, options.language),
+            title=disp_title,
             short_summary=_short_summary(node),
             badges=badges,
             relevance_phrase=_template_relevance_phrase(node, path, options.language),
@@ -321,9 +370,14 @@ def assemble_response(
         assumptions.append(f"Rôle détecté : {clean_ctx['role_detecte']}.")
 
     all_warnings = list(warnings)
-    if has_unreviewed:
+    has_inferred_edges = any(
+        e.provenance.asserted_by.value not in ("source", "spec")
+        and e.provenance.review_status != ReviewStatus.VALIDATED
+        for e in traversal.edges
+    )
+    if has_inferred or has_inferred_edges:
         all_warnings.append(
-            "Des éléments présentés ont un statut de revue « non revu » ou « revue humaine requise » (aucune validation humaine enregistrée)."
+            "Certains ponts inter-référentiels (MAPS_TO) sont inférés automatiquement et signalés « à vérifier » ; les extraits de textes officiels portent le badge « Source officielle »."
         )
 
     total_items = sum(
@@ -372,8 +426,8 @@ def assemble_response(
                     k = it.badges.get("kind", "")
                     if k in exclude_kinds:
                         continue
-                    # Les études de cas (Incident) passent après les Techniques/Vulnérabilités/Dommages
-                    tier = 1 if k == "Incident" else 0
+                    # Les études de cas (Incident) et tactiques génériques (Tactic) passent après les Techniques/Vulnérabilités/Dommages
+                    tier = 1 if k in ("Incident", "Tactic") else 0
                     collected.append((tier, -float(it.badges.get("score", 0.0)), it, pr.referentiel))
         collected.sort(key=lambda x: (x[0], x[1], x[2].id))
         out_items: list[dict] = []
@@ -406,15 +460,15 @@ def assemble_response(
         "top_sanctions": _top_items(("sanctions_echeances",), 2),
     }
 
-    # 5. Playbook technique concret regroupé par couche d'architecture (regex à frontières de mots \b)
+    # 5. Playbook technique exécutable par couche d'architecture (P0/P1/P2 + Owner RACI + Critère d'acceptation)
     import re as _re
     layer_rules: list[tuple[str, str, str]] = [
-        ("Détection, Journalisation & SOC", "Monitoring continu, télémétrie, détection réseau/OS et réponse", r"\b(monitor\w*|telemetry|logging|siem|edr|incident|alert\w*|network traffic|operating system|d3-nta|d3-osm|d3-da|de\.\w+|rs\.\w+|au-\d+)\b"),
-        ("Agents, Outils & Serveurs MCP", "Moindre privilège, sandboxing et contrôle d'exécution d'outils", r"\b(agent\w*|mcp|tool\w*|sandbox\w*|code execution|rce|least privilege|excessive agency|segmentation of ai agent)\b"),
-        ("Entrées, Prompts & Sorties", "Filtrage, validation d'entrée/sortie et défense contre l'injection", r"\b(prompt\w*|guardrail\w*|input|output|sanitiz\w*|filter\w*|inject\w*|jailbreak\w*|alignment)\b"),
-        ("Données, RAG & Embeddings", "Isolation multi-tenant, intégrité des données et prévention des fuites", r"\b(rag|vector\w*|embedding\w*|poison\w*|privacy|pii|leak\w*|exfiltrat\w*|memory|training data|data access|models and data|artifact)\b"),
-        ("Accès, Identités & Supply Chain", "Authentification, autorisation, dépendances et provenance modèles", r"\b(access control|authenticat\w*|authoriz\w*|identity|supply chain|third-party|vendor|sbom|bill of materials|ac-\d+|ia-\d+|gv\.sc)\b"),
-        ("Gouvernance, Tests & Résilience", "Politiques, formation, évaluation adversariale et cycle de vie", r"\b(govern\w*|policy|risk|user training|red team|robust\w*|evaluat\w*|iso|clause|threat intelligence)\b"),
+        ("Détection, Journalisation & SOC", "Monitoring continu, télémétrie, détection réseau/OS et réponse", r"\b(monitor\w*|telemetry|logging|siem|edr|incident|alert\w*|network traffic|operating system|d3-nta|d3-osm|d3-da|d3-pa|d3-sca|de\.\w+|rs\.\w+|au-\d+|si-4|ir-4)\b"),
+        ("Agents, Outils & Serveurs MCP", "Moindre privilège, sandboxing et contrôle d'exécution d'outils", r"\b(agent\w*|mcp|tool\w*|sandbox\w*|code execution|rce|least privilege|excessive agency|segmentation of ai agent|asi0\d)\b"),
+        ("Entrées, Prompts & Sorties", "Filtrage, validation d'entrée/sortie et défense contre l'injection", r"\b(prompt\w*|guardrail\w*|input|output|sanitiz\w*|filter\w*|inject\w*|jailbreak\w*|alignment|llm01|llm05)\b"),
+        ("Accès, Identités & Supply Chain", "Authentification, autorisation, dépendances et provenance modèles", r"\b(access control|authenticat\w*|authoriz\w*|identity|supply chain|third-party|vendor|sbom|bill of materials|system use notification|ac-\d+|ia-\d+|gv\.sc|sc-7|ra-5|si-7)\b"),
+        ("Données, RAG & Embeddings", "Isolation multi-tenant, intégrité des données et prévention des fuites", r"\b(rag|vector\w*|embedding\w*|poison\w*|privacy|pii|leak\w*|exfiltrat\w*|memory|training data|data access|models and data|artifact|llm02|llm08)\b"),
+        ("Gouvernance, Tests & Résilience", "Politiques, formation, évaluation adversariale et cycle de vie", r"\b(govern\w*|policy|risk|user training|red team|robust\w*|evaluat\w*|iso|clause|threat intelligence|formation)\b"),
     ]
 
     layers_map: dict[str, dict] = {
@@ -423,10 +477,12 @@ def assemble_response(
     }
     # Indexer quels risques sont atténués par chaque mesure + quels référentiels sont couverts (effet levier)
     mitigates_targets: dict[str, list[str]] = defaultdict(list)
+    mitigated_by_risk: dict[str, list[str]] = defaultdict(list)
     linked_refs: dict[str, set[str]] = defaultdict(set)
     for e in traversal.edges:
-        if e.type.value == "MITIGATES" and e.target_id in traversal.nodes:
+        if e.type.value == "MITIGATES" and e.target_id in traversal.nodes and e.source_id in traversal.nodes:
             mitigates_targets[e.source_id].append(traversal.nodes[e.target_id].label_fr[:60])
+            mitigated_by_risk[e.target_id].append(e.source_id)
         if e.source_id in traversal.nodes and e.target_id in traversal.nodes:
             src_ref = traversal.nodes[e.source_id].provenance.source_id
             tgt_ref = traversal.nodes[e.target_id].provenance.source_id
@@ -435,10 +491,11 @@ def assemble_response(
             if tgt_ref and not tgt_ref.startswith("terminologie"):
                 linked_refs[e.source_id].add(tgt_ref)
 
+    action_by_id: dict[str, dict] = {}
     for pr in par_referentiel:
         for bn in ("mesures", "objectifs_controle"):
             for it in getattr(pr, bn, []):
-                blob = f"{it.title} {it.short_summary or ''} {it.source_ref or ''}".lower()
+                blob = f"{it.title} {it.badges.get('official_title') or ''} {it.short_summary or ''} {it.source_ref or ''}".lower()
                 assigned = None
                 for lname, _, pat in layer_rules:
                     if _re.search(pat, blob, _re.I):
@@ -447,25 +504,107 @@ def assemble_response(
                 if not assigned:
                     assigned = "Gouvernance, Tests & Résilience"
                 bucket = layers_map[assigned]
-                if len(bucket["actions"]) < 6:
-                    cov_refs = sorted(linked_refs.get(it.id, set()) | {pr.referentiel})
-                    bucket["actions"].append({
-                        "id": it.id,
-                        "title": it.title,
-                        "short_summary": it.short_summary or it.title,
-                        "referentiel": pr.referentiel,
-                        "source_ref": it.source_ref,
-                        "mitigates": mitigates_targets.get(it.id, [])[:3],
-                        "covered_referentiels": cov_refs,
-                    })
+                prio, prio_lbl, owner, crit = _playbook_enrichment(assigned, it.title, pr.referentiel, it.source_ref)
+                cov_refs = sorted(linked_refs.get(it.id, set()) | {pr.referentiel})
+                act_obj = {
+                    "id": it.id,
+                    "title": it.title,
+                    "official_title": it.badges.get("official_title"),
+                    "short_summary": it.short_summary or it.title,
+                    "referentiel": pr.referentiel,
+                    "source_ref": it.source_ref,
+                    "priority": prio,
+                    "priority_label": prio_lbl,
+                    "owner": owner,
+                    "acceptance_criterion": crit,
+                    "trust_tier": it.badges.get("trust_tier", "official"),
+                    "trust_label": it.badges.get("trust_label", "Source officielle"),
+                    "mitigates": mitigates_targets.get(it.id, [])[:3],
+                    "covered_referentiels": cov_refs,
+                    "_score": float(it.badges.get("score", 0.0)),
+                    "_layer": assigned,
+                }
+                action_by_id[it.id] = act_obj
+                bucket["actions"].append(act_obj)
 
-    technical_playbook = [v for v in layers_map.values() if v["actions"]]
+    prio_rank = {"P0": 0, "P1": 1, "P2": 2}
+    technical_playbook: list[dict] = []
+    for v in layers_map.values():
+        if not v["actions"]:
+            continue
+        v["actions"].sort(key=lambda a: (prio_rank.get(a["priority"], 2), -a["_score"], a["id"]))
+        v["actions"] = [{k: val for k, val in a.items() if not k.startswith("_")} for a in v["actions"][:6]]
+        technical_playbook.append(v)
+
+    # 6. Chaînes d'attaque -> Contre-mesures (vue linéaire 3 colonnes lisible en CODIR)
+    def _infer_surface(risk_blob: str) -> str:
+        rb = risk_blob.lower()
+        if any(k in rb for k in ("tool", "agent", "mcp", "asi0", "agency", "rce", "privilege")):
+            return "Agents, Outils & APIs (MCP)"
+        if any(k in rb for k in ("prompt", "indirect", "jailbreak", "llm01", "llm05", "llm07", "injection")):
+            return "Entrées utilisateur & Prompts"
+        if any(k in rb for k in ("rag", "vector", "embedding", "poison", "privacy", "data", "leak", "exfiltrat", "llm02", "llm08")):
+            return "Données, RAG & Confidentialité"
+        if any(k in rb for k in ("bias", "discriminat", "confabulat", "hallucinat", "llm09", "human-ai", "scoring")):
+            return "Modèle, Décision & Supervision humaine"
+        return "Infrastructure IA & Détection SOC"
+
+    surface_to_layer = {
+        "Agents, Outils & APIs (MCP)": "Agents, Outils & Serveurs MCP",
+        "Entrées utilisateur & Prompts": "Entrées, Prompts & Sorties",
+        "Données, RAG & Confidentialité": "Données, RAG & Embeddings",
+        "Modèle, Décision & Supervision humaine": "Gouvernance, Tests & Résilience",
+        "Infrastructure IA & Détection SOC": "Détection, Journalisation & SOC",
+    }
+
+    top_risks_full = _top_items(("risques_techniques_attaque", "vulnerabilites", "dommages"), 5, exclude_kinds=excl_risk)
+    top_obl_list = executive_summary.get("top_obligations", [])
+    attack_chains: list[dict] = []
+    for idx_c, rk in enumerate(top_risks_full):
+        surface = _infer_surface(f"{rk['title']} {rk.get('source_ref', '')} {rk.get('short_summary', '')}")
+        # 1) Barrières reliées directement par MITIGATES
+        barriers: list[dict] = []
+        seen_b: set[str] = set()
+        for mid in mitigated_by_risk.get(rk["id"], []):
+            if mid in action_by_id and mid not in seen_b:
+                a = action_by_id[mid]
+                barriers.append({
+                    "id": a["id"], "title": a["title"], "referentiel": a["referentiel"],
+                    "source_ref": a["source_ref"], "priority": a["priority"], "owner": a["owner"],
+                    "link_type": "direct",
+                })
+                seen_b.add(mid)
+            if len(barriers) >= 2:
+                break
+        # 2) Compléter avec les meilleures actions de la couche correspondante si < 2
+        if len(barriers) < 2:
+            target_layer = surface_to_layer.get(surface, "Gouvernance, Tests & Résilience")
+            for pb in technical_playbook:
+                if pb["layer"] == target_layer:
+                    for a in pb["actions"]:
+                        if a["id"] not in seen_b:
+                            barriers.append({
+                                "id": a["id"], "title": a["title"], "referentiel": a["referentiel"],
+                                "source_ref": a["source_ref"], "priority": a["priority"], "owner": a["owner"],
+                                "link_type": "layer",
+                            })
+                            seen_b.add(a["id"])
+                        if len(barriers) >= 2:
+                            break
+        obl_link = top_obl_list[idx_c % len(top_obl_list)] if top_obl_list else None
+        attack_chains.append({
+            "surface": surface,
+            "threat": rk,
+            "barriers": barriers,
+            "obligation": obl_link,
+        })
 
     return AnalyzeResponse(
         situation=clean_situation,
         coverage=coverage,
         executive_summary=executive_summary,
         technical_playbook=technical_playbook,
+        attack_chains=attack_chains,
         par_referentiel=par_referentiel,
         graph=GraphResult(nodes=graph_nodes, edges=graph_edges, family_view=family_view),
         summary=summary,
