@@ -165,16 +165,28 @@ function displayResults(analysis) {
     covApprox.textContent = analysis.coverage.approx;
     covUncovered.textContent = analysis.coverage.non_couvert;
 
-    if (analysis.coverage.concepts_non_couverts?.length) {
-        const top = analysis.coverage.concepts_non_couverts.slice(0, 3).map(c => c.concept_le_plus_proche).join(', ');
-        directionsEl.textContent = `Non couverts: ${top}`;
-    }
+    directionsEl.textContent = '';
+    roleEl.textContent = '';
+    warningsEl.textContent = '';
+    warningsEl.hidden = true;
 
+    const dirParts = [];
     if (analysis.situation?.directions?.length) {
-        directionsEl.textContent += ` | Directions: ${analysis.situation.directions.join(', ')}`;
+        dirParts.push(`Directions: ${analysis.situation.directions.join(', ')}`);
     }
-    if (analysis.situation?.contexte?.rôle_indice) {
-        roleEl.textContent = `Rôle supposé: ${analysis.situation.contexte.rôle_indice}`;
+    if (analysis.coverage.concepts_non_couverts?.length) {
+        const top = analysis.coverage.concepts_non_couverts
+            .slice(0, 3)
+            .map(c => c.term || c.concept_le_plus_proche)
+            .filter(Boolean)
+            .join(', ');
+        if (top) dirParts.push(`Non couverts: ${top}`);
+    }
+    directionsEl.textContent = dirParts.join(' | ');
+
+    const detectedRole = analysis.situation?.contexte?.role_detecte || analysis.situation?.contexte?.rôle_indice;
+    if (detectedRole) {
+        roleEl.textContent = `Rôle supposé: ${detectedRole}`;
     }
     if (analysis.warnings?.length) {
         warningsEl.textContent = `⚠️ ${analysis.warnings.join('; ')}`;
@@ -443,13 +455,4 @@ function renderAnchors(entities) {
             ${e.concept_label ? `<span style="color:var(--color-text-muted);font-size:0.75rem;">→ ${escapeHtml(e.concept_label)}</span>` : ''}
         </div>
     `).join('');
-}
-
-async function checkAPIHealth() {
-    try {
-        const resp = await fetch(`${API_BASE}/health`);
-        console.log('API Health:', await resp.json());
-    } catch (err) {
-        console.warn('API not reachable:', err);
-    }
 }
