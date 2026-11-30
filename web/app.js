@@ -25,7 +25,9 @@ let activeSearchQuery = '';
 let activePrioFilter = 'all';
 let activeOwnerFilter = 'all';
 let diffMode = false;
+let activeIntent = 'assess'; // 'assess' | 'diff' | 'audit'
 let activeAnalysisToken = 0;
+const builderState = { role: '', sys: '', data: '', human: '' };
 const GAP_STORAGE_KEY = 'cartographe_gap_v1';
 const implementedMeasures = new Set(JSON.parse(localStorage.getItem(GAP_STORAGE_KEY) || '[]'));
 
@@ -139,26 +141,70 @@ function setupEventListeners() {
     viewBtns.ontology.addEventListener('click', () => switchGraphView('ontology'));
     viewBtns.detail.addEventListener('click', () => switchGraphView('detail'));
 
-    // Exemples & Mode Diff
+    // Exemples, 3 portes d'entrée métier & constructeur guidé 4 clics
     document.querySelectorAll('.example-btn[data-example]').forEach(btn => {
         btn.addEventListener('click', () => loadExample(btn.dataset.example));
     });
-    const btnDiff = document.getElementById('btn-toggle-diff');
-    if (btnDiff) {
-        btnDiff.addEventListener('click', () => {
-            diffMode = !diffMode;
-            btnDiff.classList.toggle('active', diffMode);
-            const wrap = document.getElementById('diff-after-wrap');
-            if (wrap) wrap.hidden = !diffMode;
-            btnAnalyze.querySelector('.btn-text').textContent = diffMode ? 'Comparer A → B' : 'Analyser';
-            if (diffMode && !inputText.value.trim()) {
-                inputText.value = 'Chatbot RAG interne en lecture seule basé sur un LLM et une base documentaire interne.';
-                const afterEl = document.getElementById('input-text-after');
-                if (afterEl) afterEl.value = 'Agent IA autonome connecté en écriture à notre ERP via un serveur MCP, avec mémoire persistante et lecture d\'emails entrants.';
-                updateCharCount();
-            }
+    const setDiffMode = (enabled) => {
+        diffMode = enabled;
+        const btnDiff = document.getElementById('btn-toggle-diff');
+        if (btnDiff) btnDiff.classList.toggle('active', diffMode);
+        const wrap = document.getElementById('diff-after-wrap');
+        if (wrap) wrap.hidden = !diffMode;
+        btnAnalyze.querySelector('.btn-text').textContent = diffMode ? 'Comparer A → B' : 'Analyser';
+        if (diffMode && !inputText.value.trim()) {
+            inputText.value = 'Chatbot RAG interne en lecture seule basé sur un LLM et une base documentaire interne.';
+            const afterEl = document.getElementById('input-text-after');
+            if (afterEl) afterEl.value = 'Agent IA autonome connecté en écriture à notre ERP via un serveur MCP, avec mémoire persistante et lecture d\'emails entrants.';
+            updateCharCount();
+        }
+    };
+    document.getElementById('btn-toggle-diff')?.addEventListener('click', () => setDiffMode(!diffMode));
+
+    document.querySelectorAll('.intent-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeIntent = btn.dataset.intent || 'assess';
+            document.querySelectorAll('.intent-btn').forEach(b => {
+                const on = b === btn;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-selected', on);
+            });
+            setDiffMode(activeIntent === 'diff');
         });
-    }
+    });
+
+    // Constructeur 4 clics : assemble automatiquement une phrase naturelle claire dans #input-text
+    document.querySelectorAll('#guided-builder .builder-chips').forEach(groupEl => {
+        const group = groupEl.dataset.group;
+        groupEl.querySelectorAll('.b-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const isAlready = chip.classList.contains('selected');
+                groupEl.querySelectorAll('.b-chip').forEach(c => c.classList.remove('selected'));
+                if (isAlready) {
+                    builderState[group] = '';
+                } else {
+                    chip.classList.add('selected');
+                    builderState[group] = chip.dataset.val || '';
+                }
+                const parts = [];
+                if (builderState.role && builderState.sys) {
+                    parts.push(`${builderState.role} ${builderState.sys}${builderState.data ? ' ' + builderState.data : ''}.`);
+                } else if (builderState.sys) {
+                    parts.push(`Nous déployons ${builderState.sys}${builderState.data ? ' ' + builderState.data : ''}.`);
+                } else if (builderState.role) {
+                    parts.push(`${builderState.role} d'un système d'IA${builderState.data ? ' ' + builderState.data : ''}.`);
+                } else if (builderState.data) {
+                    parts.push(`Système d'IA ${builderState.data}.`);
+                }
+                if (builderState.human) parts.push(builderState.human);
+                if (parts.length) {
+                    parts.push('Quelles obligations AI Act, quels risques cyber et quelles mesures prioritaires appliquer ?');
+                    inputText.value = parts.join(' ');
+                    updateCharCount();
+                }
+            });
+        });
+    });
 
     // Filtres Référentiels
     document.querySelectorAll('.profile-btn').forEach(btn => {
@@ -392,12 +438,13 @@ function displayResults(analysis, { briefLoading = false } = {}) {
 
     // Rendu de toutes les vues
     renderExecutiveSummary(analysis.executive_summary, briefLoading);
+    renderDecisionCockpit(analysis);
     renderAttackChains(analysis.attack_chains || []);
     renderTechnicalPlaybook(analysis.technical_playbook || []);
     renderDossierPanel();
     renderReferentiel(analysis.par_referentiel);
 
-    // Graphe préparé (onglet 01 Chaînes d'attaque ouvert en premier si présent, sinon Graphe)
+    // Graphe préparé ; onglet par défaut = 01 Décision (ou 06 Dossier si intention "Préparer un comité / audit")
     currentGraphData = analysis.graph;
     viewBtns.ontology.classList.add('active');
     viewBtns.detail.classList.remove('active');
@@ -405,7 +452,7 @@ function displayResults(analysis, { briefLoading = false } = {}) {
     renderLegend(analysis.graph);
     resetGraphDetailPanel();
 
-    const defaultTab = (analysis.attack_chains && analysis.attack_chains.length) ? 'chains' : 'graph';
+    const defaultTab = activeIntent === 'audit' ? 'dossier' : 'decision';
     switchTab(defaultTab);
 
     // Trace technique
@@ -521,7 +568,246 @@ function renderExecutiveSummary(exec, briefLoading = false) {
     });
 }
 
-// ===== ÉTAPE 01 : CHAÎNES D'ATTAQUE -> CONTRE-MESURES =====
+// ===== ÉTAPE 01 : COCKPIT DÉCISION & PILOTAGE (READINESS + QUI FAIT QUOI + SIMULATEUR ET SI) =====
+function renderDecisionCockpit(analysis, { keepWhatIf = false } = {}) {
+    const strip = document.getElementById('readiness-strip');
+    const teamGrid = document.getElementById('team-dispatch-grid');
+    if (!strip || !teamGrid || !analysis) return;
+
+    const allActions = (analysis.technical_playbook || []).flatMap(l => (l.actions || []).map(a => ({ ...a, _layer: l.layer })));
+    const total = allActions.length;
+    const done = allActions.filter(a => implementedMeasures.has(a.id)).length;
+    const p0Todo = allActions.filter(a => a.priority === 'P0' && !implementedMeasures.has(a.id)).length;
+    const todo = total - done;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    let dotCls = 'status-ready';
+    let statusTitle = 'Prérequis techniques couverts — prêt pour revue interne';
+    let statusSub = 'Toutes les mesures prioritaires listées sont marquées en place. Pensez à archiver le dossier CODIR.';
+    if (total === 0) {
+        dotCls = 'status-warn';
+        statusTitle = 'Cadrage à affiner';
+        statusSub = 'Précisez les composants techniques (modèle, données, outils) pour calculer la liste de prérequis.';
+    } else if (p0Todo > 0) {
+        dotCls = 'status-block';
+        statusTitle = `Mise en production sous conditions · ${p0Todo} prérequis P0 bloquant${p0Todo > 1 ? 's' : ''}`;
+        statusSub = `${done} sur ${total} mesures déjà en place. Sécurisez en priorité les actions P0 ci-dessous (préparation opérationnelle, pas un avis juridique).`;
+    } else if (todo > 0) {
+        dotCls = 'status-warn';
+        statusTitle = `En cours de durcissement · ${todo} action${todo > 1 ? 's' : ''} P1/P2 restante${todo > 1 ? 's' : ''}`;
+        statusSub = `Tous les prérequis bloquants P0 sont couverts (${done}/${total} mesures en place).`;
+    }
+
+    strip.innerHTML = `
+        <div class="readiness-left">
+            <span class="readiness-dot ${dotCls}" aria-hidden="true"></span>
+            <div>
+                <div class="readiness-title">${escapeHtml(statusTitle)}</div>
+                <div class="readiness-sub">${escapeHtml(statusSub)}</div>
+            </div>
+        </div>
+        <div class="readiness-meter">
+            <div class="gap-progress" style="width:150px;"><div class="gap-progress-fill" style="width:${pct}%;"></div></div>
+            <span class="readiness-pct">${pct}%</span>
+        </div>
+    `;
+
+    // Répartition "Qui fait quoi cette semaine" en 3 équipes claires
+    const techItems = allActions.filter(a => a.owner === 'Dev IA / Architecte' || a.owner === 'Data / Dev IA');
+    const secItems = allActions.filter(a => a.owner === 'RSSI / SecOps' || a.owner === 'Infra / Cloud & RSSI');
+    const govActions = allActions.filter(a => a.owner === 'DPO / Gouvernance IA');
+    const topObls = (analysis.executive_summary?.top_obligations || []).map(o => ({
+        id: o.id,
+        title: o.title,
+        priority: 'P1',
+        priority_label: 'Obligation',
+        referentiel: o.referentiel,
+        source_ref: o.source_ref,
+        isObligation: true,
+    }));
+    const govItems = [...govActions, ...topObls.filter(o => !govActions.some(g => g.id === o.id))];
+
+    const teams = [
+        { name: 'Tech & Dev IA', items: techItems.slice(0, 4) },
+        { name: 'Sécurité & Infra', items: secItems.slice(0, 4) },
+        { name: 'Gouvernance & DPO', items: govItems.slice(0, 4) },
+    ];
+
+    teamGrid.innerHTML = teams.map(team => `
+        <div class="team-card">
+            <div class="team-card-head">
+                <strong>${escapeHtml(team.name)}</strong>
+                <span class="team-count">${team.items.length} priorité${team.items.length > 1 ? 's' : ''}</span>
+            </div>
+            <div class="team-list">
+                ${team.items.length ? team.items.map(it => {
+                    const checked = implementedMeasures.has(it.id);
+                    const col = REFERENTIEL_COLORS[it.referentiel] || '#475569';
+                    const lbl = REFERENTIEL_LABELS[it.referentiel] || it.referentiel;
+                    return `
+                        <div class="team-item ${checked ? 'done' : ''}">
+                            <input type="checkbox" class="gap-check team-gap-check" data-gap-id="${escapeHtml(it.id)}" ${checked ? 'checked' : ''} title="Marquer comme déjà en place">
+                            <div class="team-item-body" data-open-id="${escapeHtml(it.id)}">
+                                <div class="team-item-title">${escapeHtml(it.title)}</div>
+                                <div class="team-item-meta">
+                                    ${renderPrioTag(it.priority, it.priority_label || it.priority)}
+                                    <span class="ref-dot" style="background:${col};"></span>
+                                    <span>${escapeHtml(lbl)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('') : '<div style="padding:0.9rem;font-size:0.79rem;color:var(--ink-3);">Aucune action spécifique détectée pour cette équipe.</div>'}
+            </div>
+        </div>
+    `).join('');
+
+    teamGrid.querySelectorAll('.team-gap-check').forEach(cb => {
+        cb.addEventListener('change', () => {
+            const id = cb.dataset.gapId;
+            if (cb.checked) implementedMeasures.add(id);
+            else implementedMeasures.delete(id);
+            saveGapState();
+            renderDecisionCockpit(analysis, { keepWhatIf: true });
+            renderTechnicalPlaybook(analysis.technical_playbook || []);
+            renderDossierPanel();
+        });
+    });
+    teamGrid.querySelectorAll('[data-open-id]').forEach(el => {
+        el.addEventListener('click', () => {
+            const found = itemsById.get(el.dataset.openId);
+            if (found) openModal(found.item, found.referentiel);
+        });
+    });
+
+    if (!keepWhatIf) {
+        renderWhatIfSimulator(inputText.value.trim());
+    }
+}
+
+function buildWhatIfScenarios(currentText) {
+    const low = (currentText || '').toLowerCase();
+    const scenarios = [];
+
+    if (/\b(agent|mcp|erp|écriture|ecriture|autonome|virement|paiement)\b/.test(low)) {
+        scenarios.push({
+            label: 'Passer en lecture seule (retirer les outils MCP / écriture ERP)',
+            targetText: 'Nous sommes déployeur en interne. Un assistant RAG basé sur un LLM interroge en lecture seule notre base documentaire interne. Aucun appel d\'API en écriture ni serveur MCP. Un humain valide chaque réponse avant usage.',
+        });
+    } else {
+        scenarios.push({
+            label: 'Ajouter un agent connecté en écriture à l\'ERP via MCP',
+            targetText: `${currentText} Évolution : l'assistant devient un agent IA autonome capable d'appeler nos APIs ERP en écriture via un serveur MCP et de lire des emails entrants.`,
+        });
+    }
+
+    if (/\b(recrutement|cv|rh|scoring|crédit|credit|embauche)\b/.test(low)) {
+        scenarios.push({
+            label: 'Limiter à une aide rédactionnelle (hors scoring décisionnel RH)',
+            targetText: 'Nous sommes déployeur en interne d\'un assistant LLM d\'aide à la rédaction d\'offres d\'emploi et de synthèses documentaires, sans scoring ni filtrage automatisé de candidats.',
+        });
+    } else {
+        scenarios.push({
+            label: 'Ajouter un usage RH / scoring de CV (impact Annexe III)',
+            targetText: `${currentText} Le système est également utilisé comme outil de pré-sélection et scoring de CV pour les équipes RH en Europe.`,
+        });
+    }
+
+    if (!/\bd3fend\b|\b800-53\b|\bsoc\b/.test(low)) {
+        scenarios.push({
+            label: 'Connecter au SOC / SIEM (D3FEND & NIST 800-53)',
+            targetText: `${currentText} Le système est supervisé par notre SOC avec journalisation SIEM, contrôles NIST 800-53 et contre-mesures MITRE D3FEND.`,
+        });
+    } else {
+        scenarios.push({
+            label: 'Imposer une validation humaine systématique (sans confinement auto)',
+            targetText: 'Notre SOC utilise un assistant LLM en lecture seule pour résumer les alertes SIEM et la CTI. Un analyste humain valide et exécute manuellement chaque action de confinement EDR.',
+        });
+    }
+
+    return scenarios;
+}
+
+function renderWhatIfSimulator(currentText) {
+    const btnWrap = document.getElementById('whatif-buttons');
+    const resBox = document.getElementById('whatif-result');
+    if (!btnWrap || !resBox) return;
+
+    resBox.hidden = true;
+    resBox.innerHTML = '';
+    const scenarios = buildWhatIfScenarios(currentText);
+
+    btnWrap.innerHTML = scenarios.map((sc, idx) =>
+        `<button type="button" class="whatif-btn" data-wi-idx="${idx}">Et si : ${escapeHtml(sc.label)}</button>`
+    ).join('');
+
+    btnWrap.querySelectorAll('.whatif-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const sc = scenarios[parseInt(btn.dataset.wiIdx, 10)];
+            if (!sc) return;
+            btnWrap.querySelectorAll('.whatif-btn').forEach(b => b.classList.toggle('active', b === btn));
+            resBox.hidden = false;
+            resBox.innerHTML = '<div style="font-size:0.81rem;color:var(--ink-2);">Simulation de l\'arbitrage en cours…</div>';
+
+            try {
+                const t0 = performance.now();
+                const resp = await fetch(`${API_BASE}/diff`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text_before: currentText,
+                        text_after: sc.targetText,
+                        options: {
+                            depth: parseInt(document.getElementById('opt-depth').value, 10),
+                            include_unreviewed: document.getElementById('opt-unreviewed').checked,
+                            include_brief: false,
+                            language: 'fr',
+                        },
+                    }),
+                });
+                if (!resp.ok) throw new Error('Erreur simulation');
+                const diff = await resp.json();
+                const ms = Math.round(performance.now() - t0);
+
+                const remRisks = diff.removed_risks || [];
+                const addRisks = diff.added_risks || [];
+                const remObls = diff.removed_obligations || [];
+                const addObls = diff.added_obligations || [];
+                const avoided = [...remRisks, ...remObls].slice(0, 6);
+                const introduced = [...addRisks, ...addObls].slice(0, 6);
+
+                resBox.innerHTML = `
+                    <div class="whatif-banner">
+                        <div>
+                            <strong>${escapeHtml(diff.delta_headline)}</strong>
+                            <div style="font-size:0.74rem;color:var(--ink-3);margin-top:0.15rem;">Simulé en ${ms} ms · Qualification cible : ${escapeHtml(diff.after_summary?.qualification_hint || '—')}</div>
+                        </div>
+                        <button type="button" class="btn-secondary" id="btn-apply-whatif">Adopter ce scénario</button>
+                    </div>
+                    <div class="whatif-cols">
+                        <div class="whatif-col good">
+                            <h4>Évités / supprimés (-${remRisks.length} risques · -${remObls.length} obligations)</h4>
+                            ${avoided.length ? `<ul>${avoided.map(it => `<li>${escapeHtml(it.title)}<small>${escapeHtml(REFERENTIEL_LABELS[it.referentiel] || it.referentiel)} · ${escapeHtml(it.source_ref || '')}</small></li>`).join('')}</ul>` : '<p style="font-size:0.78rem;color:var(--ink-3);">Aucun risque ou obligation supprimé.</p>'}
+                        </div>
+                        <div class="whatif-col risk">
+                            <h4>Nouveaux / ajoutés (+${addRisks.length} risques · +${addObls.length} obligations)</h4>
+                            ${introduced.length ? `<ul>${introduced.map(it => `<li>${escapeHtml(it.title)}<small>${escapeHtml(REFERENTIEL_LABELS[it.referentiel] || it.referentiel)} · ${escapeHtml(it.source_ref || '')}</small></li>`).join('')}</ul>` : '<p style="font-size:0.78rem;color:var(--ink-3);">Aucun nouveau risque ni obligation ajouté.</p>'}
+                        </div>
+                    </div>
+                `;
+                resBox.querySelector('#btn-apply-whatif')?.addEventListener('click', () => {
+                    inputText.value = sc.targetText;
+                    updateCharCount();
+                    runAnalysis();
+                });
+            } catch {
+                resBox.innerHTML = '<div style="font-size:0.81rem;color:var(--p0-ink);">Impossible de simuler ce scénario.</div>';
+            }
+        });
+    });
+}
+
+// ===== ÉTAPE 02 : CHAÎNES D'ATTAQUE -> CONTRE-MESURES =====
 function renderAttackChains(chains) {
     const box = document.getElementById('attack-chains-content');
     if (!box) return;
@@ -1237,6 +1523,7 @@ function renderTechnicalPlaybook(playbook) {
             else implementedMeasures.delete(id);
             saveGapState();
             renderTechnicalPlaybook(playbook);
+            if (currentAnalysis) renderDecisionCockpit(currentAnalysis, { keepWhatIf: true });
             renderDossierPanel();
         });
     });

@@ -797,3 +797,154 @@ body {
     border-top: 1px solid var(--border); padding: 1.1rem 1.75rem;
     text-align: center; font-size: 0.76rem; color: var(--ink-3);
 }
+
+/* ===== 3 PORTES D'ENTRÉE MÉTIER ===== */
+.intent-bar {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem;
+    margin-bottom: 0.9rem;
+}
+@media (max-width: 760px) { .intent-bar { grid-template-columns: 1fr; } }
+.intent-btn {
+    text-align: left; font-family: inherit;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+    padding: 0.7rem 0.85rem; cursor: pointer;
+    transition: border-color 140ms var(--ease), background 140ms var(--ease);
+}
+.intent-btn strong { display: block; font-size: 0.82rem; font-weight: 600; color: var(--ink-1); margin-bottom: 0.12rem; }
+.intent-btn span { display: block; font-size: 0.74rem; color: var(--ink-3); }
+.intent-btn:hover { border-color: var(--obsidian); }
+.intent-btn.active {
+    background: var(--obsidian); border-color: var(--obsidian);
+}
+.intent-btn.active strong { color: #FFFFFF; }
+.intent-btn.active span { color: rgba(255, 255, 255, 0.7); }
+
+/* ===== CONSTRUCTEUR EXPRESS EN 4 CLICS ===== */
+.guided-builder {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+    padding: 0.8rem 1rem; margin-bottom: 0.85rem;
+    display: flex; flex-direction: column; gap: 0.55rem;
+}
+.builder-row {
+    display: grid; grid-template-columns: 118px 1fr; gap: 0.65rem; align-items: center;
+}
+@media (max-width: 640px) { .builder-row { grid-template-columns: 1fr; gap: 0.3rem; } }
+.builder-label {
+    font-family: var(--font-mono); font-size: 0.69rem; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--ink-3); font-weight: 600;
+}
+.builder-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.b-chip {
+    background: var(--surface-subtle); color: var(--ink-2); font-family: inherit;
+    border: 1px solid var(--border); border-radius: var(--r-sm);
+    padding: 0.24rem 0.58rem; font-size: 0.76rem; font-weight: 500; cursor: pointer;
+    transition: all 140ms var(--ease);
+}
+.b-chip:hover { color: var(--ink-1); border-color: var(--obsidian); }
+.b-chip.selected {
+    background: var(--obsidian); color: #FFFFFF; border-color: var(--obsidian);
+}
+
+/* ===== COCKPIT DÉCISION : READINESS STRIP ===== */
+.readiness-strip {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+    padding: 1rem 1.25rem; margin-bottom: 1.35rem;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+}
+.readiness-left { display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; flex: 1; }
+.readiness-dot {
+    width: 10px; height: 10px; border-radius: 50%; margin-top: 0.38rem; flex-shrink: 0;
+}
+.readiness-dot.status-block { background: var(--p0-ink); }
+.readiness-dot.status-warn { background: var(--p1-ink); }
+.readiness-dot.status-ready { background: var(--ok-ink); }
+.readiness-title { font-size: 0.96rem; font-weight: 600; color: var(--ink-1); }
+.readiness-sub { font-size: 0.8rem; color: var(--ink-2); margin-top: 0.15rem; }
+.readiness-meter { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+.readiness-pct { font-family: var(--font-mono); font-size: 1rem; font-weight: 600; color: var(--ink-1); }
+
+/* ===== QUI FAIT QUOI CETTE SEMAINE (3 COLONNES ÉQUIPES) ===== */
+.decision-section-head {
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+.decision-section-head h3 { font-size: 0.96rem; font-weight: 600; color: var(--ink-1); }
+.decision-section-head p { font-size: 0.8rem; color: var(--ink-2); margin-top: 0.12rem; }
+
+.team-dispatch-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem;
+    margin-bottom: 1.5rem;
+}
+@media (max-width: 920px) { .team-dispatch-grid { grid-template-columns: 1fr; } }
+
+.team-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+    display: flex; flex-direction: column; overflow: hidden;
+}
+.team-card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.75rem 0.95rem; background: var(--surface-subtle); border-bottom: 1px solid var(--border);
+}
+.team-card-head strong { font-size: 0.84rem; color: var(--ink-1); }
+.team-count { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-3); }
+.team-list { display: flex; flex-direction: column; }
+.team-item {
+    display: grid; grid-template-columns: 20px 1fr; gap: 0.6rem; align-items: flex-start;
+    padding: 0.7rem 0.95rem; border-bottom: 1px solid var(--border);
+}
+.team-item:last-child { border-bottom: none; }
+.team-item.done { opacity: 0.52; }
+.team-item.done .team-item-title { text-decoration: line-through; }
+.team-item-body { cursor: pointer; min-width: 0; }
+.team-item-title { font-size: 0.82rem; font-weight: 500; color: var(--ink-1); line-height: 1.38; }
+.team-item-body:hover .team-item-title { text-decoration: underline; text-underline-offset: 2px; }
+.team-item-meta { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.3rem; font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-3); }
+
+/* ===== SIMULATEUR D'ARBITRAGE "ET SI... ?" ===== */
+.whatif-card {
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+    padding: 1.25rem 1.35rem;
+}
+.whatif-head h3 { font-family: var(--font-display); font-size: 1.12rem; font-weight: 500; color: var(--ink-1); margin: 0.2rem 0 0.25rem; }
+.whatif-head p { font-size: 0.81rem; color: var(--ink-2); }
+.whatif-buttons {
+    display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.95rem;
+}
+.whatif-btn {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    background: var(--surface-subtle); color: var(--ink-1); font-family: inherit;
+    border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+    padding: 0.45rem 0.8rem; font-size: 0.8rem; font-weight: 500; cursor: pointer;
+    transition: all 140ms var(--ease);
+}
+.whatif-btn:hover { background: var(--obsidian); color: #FFFFFF; border-color: var(--obsidian); }
+.whatif-btn.active { background: var(--obsidian); color: #FFFFFF; border-color: var(--obsidian); }
+
+.whatif-result {
+    margin-top: 1.1rem; padding-top: 1.05rem; border-top: 1px solid var(--border);
+}
+.whatif-banner {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;
+    padding: 0.75rem 0.95rem; background: var(--surface-subtle); border: 1px solid var(--border);
+    border-radius: var(--r-sm); margin-bottom: 0.85rem;
+}
+.whatif-banner strong { font-size: 0.86rem; color: var(--ink-1); }
+.whatif-cols {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem;
+}
+@media (max-width: 760px) { .whatif-cols { grid-template-columns: 1fr; } }
+.whatif-col {
+    border: 1px solid var(--border); border-radius: var(--r-sm); padding: 0.8rem 0.9rem;
+    background: var(--ground);
+}
+.whatif-col h4 {
+    font-family: var(--font-mono); font-size: 0.69rem; text-transform: uppercase;
+    letter-spacing: 0.05em; margin-bottom: 0.5rem;
+}
+.whatif-col.good h4 { color: var(--ok-ink); }
+.whatif-col.risk h4 { color: var(--p0-ink); }
+.whatif-col ul { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.8rem; }
+.whatif-col li {
+    padding: 0.38rem 0.55rem; background: var(--surface); border: 1px solid var(--border); border-radius: 3px;
+}
+.whatif-col li small { display: block; font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-3); }

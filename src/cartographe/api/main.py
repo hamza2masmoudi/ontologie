@@ -266,12 +266,16 @@ async def diff_architectures(
     added_measures = [map_a[i] for i in added_ids if map_a[i]["cat"] == "measure"]
     added_sanctions = [map_a[i] for i in added_ids if map_a[i]["cat"] == "sanction"]
 
+    removed_obligations = [map_b[i] for i in removed_ids if map_b[i]["cat"] == "obligation"]
+    removed_risks = [map_b[i] for i in removed_ids if map_b[i]["cat"] == "risk"]
+    removed_measures = [map_b[i] for i in removed_ids if map_b[i]["cat"] == "measure"]
+    removed_sanctions = [map_b[i] for i in removed_ids if map_b[i]["cat"] == "sanction"]
+
     headline = (
-        f"Évolution détectée : +{len(added_risks)} nouveau(x) risque(s), "
-        f"+{len(added_obligations)} nouvelle(s) obligation(s), "
-        f"+{len(added_measures)} nouvelle(s) mesure(s), "
-        f"+{len(added_sanctions)} sanction(s)/échéance(s) "
-        f"({len(unchanged_ids)} inchangés, {len(removed_ids)} retirés)."
+        f"Arbitrage : +{len(added_risks)} / -{len(removed_risks)} risques, "
+        f"+{len(added_obligations)} / -{len(removed_obligations)} obligations, "
+        f"+{len(added_measures)} / -{len(removed_measures)} mesures "
+        f"({len(unchanged_ids)} inchangés)."
     )
     return DiffResponse(
         before_summary=before.executive_summary,
@@ -280,6 +284,10 @@ async def diff_architectures(
         added_risks=added_risks[:20],
         added_measures=added_measures[:20],
         added_sanctions=added_sanctions[:10],
+        removed_obligations=removed_obligations[:20],
+        removed_risks=removed_risks[:20],
+        removed_measures=removed_measures[:20],
+        removed_sanctions=removed_sanctions[:10],
         removed_count=len(removed_ids),
         unchanged_count=len(unchanged_ids),
         delta_headline=headline,

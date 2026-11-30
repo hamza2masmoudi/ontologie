@@ -497,6 +497,10 @@ class DiffResponse(BaseModel):
     added_risks: list[dict] = Field(default_factory=list)
     added_measures: list[dict] = Field(default_factory=list)
     added_sanctions: list[dict] = Field(default_factory=list)
+    removed_obligations: list[dict] = Field(default_factory=list)
+    removed_risks: list[dict] = Field(default_factory=list)
+    removed_measures: list[dict] = Field(default_factory=list)
+    removed_sanctions: list[dict] = Field(default_factory=list)
     removed_count: int = 0
     unchanged_count: int = 0
     delta_headline: str = ""

@@ -42,22 +42,76 @@
             </div>
         </div>
 
-        <!-- HERO & COMPOSER -->
+        <!-- HERO & CADRAGE GUIDÉ (FINI LA PAGE BLANCHE) -->
         <section id="input-section" class="input-section" aria-labelledby="input-title">
             <div class="hero-copy">
-                <div class="hero-eyebrow">13 référentiels officiels · 4 802 nœuds · Exécution strictement locale</div>
-                <h1 id="input-title">Cartographiez obligations, risques et mesures IA × Cyber</h1>
+                <div class="hero-eyebrow">Décision &amp; Arbitrage IA × Cyber · 13 référentiels officiels · Exécution locale</div>
+                <h1 id="input-title">Décidez si votre projet IA est prêt et qui fait quoi</h1>
                 <p class="hero-sub">
-                    Décrivez votre système, votre rôle ou une évolution d'architecture. Cartographe croise AI Act, ISO/IEC 42001, NIST, MITRE ATLAS, OWASP et D3FEND en une synthèse claire et traçable jusqu'au texte source.
+                    Décrivez votre projet en 4 clics ou en texte libre. Cartographe identifie les prérequis bloquants, répartit les actions par équipe (Dev, RSSI, DPO) et simule l'impact de vos arbitrages d'architecture.
                 </p>
+            </div>
+
+            <!-- 3 PORTES D'ENTRÉE MÉTIER -->
+            <div class="intent-bar" role="tablist" aria-label="Objectif métier">
+                <button type="button" class="intent-btn active" data-intent="assess" role="tab" aria-selected="true">
+                    <strong>Évaluer avant mise en prod</strong>
+                    <span>Prérequis bloquants &amp; qui fait quoi</span>
+                </button>
+                <button type="button" class="intent-btn" data-intent="diff" role="tab" aria-selected="false">
+                    <strong>Comparer une évolution A → B</strong>
+                    <span>Impact d'une nouvelle brique (MCP, RAG…)</span>
+                </button>
+                <button type="button" class="intent-btn" data-intent="audit" role="tab" aria-selected="false">
+                    <strong>Préparer un comité / audit</strong>
+                    <span>Gap Analysis &amp; dossier CODIR sourcé</span>
+                </button>
+            </div>
+
+            <!-- CONSTRUCTEUR EXPRESS EN 4 CLICS -->
+            <div class="guided-builder" id="guided-builder" aria-label="Cadrage rapide en 4 clics">
+                <div class="builder-row">
+                    <span class="builder-label">Votre rôle</span>
+                    <div class="builder-chips" data-group="role">
+                        <button type="button" class="b-chip" data-val="Nous sommes déployeur en interne">Déployeur (interne)</button>
+                        <button type="button" class="b-chip" data-val="Nous développons en tant que fournisseur">Fournisseur (éditeur)</button>
+                    </div>
+                </div>
+                <div class="builder-row">
+                    <span class="builder-label">Système IA</span>
+                    <div class="builder-chips" data-group="sys">
+                        <button type="button" class="b-chip" data-val="un chatbot interne basé sur un LLM">Chatbot LLM</button>
+                        <button type="button" class="b-chip" data-val="un assistant RAG (LLM + base vectorielle interne)">Assistant RAG</button>
+                        <button type="button" class="b-chip" data-val="un agent IA autonome qui lit des emails et appelle notre API ERP en écriture via un serveur MCP">Agent + API / MCP</button>
+                        <button type="button" class="b-chip" data-val="un système IA de pré-sélection et scoring de CV pour les équipes RH en Europe">Scoring RH (Annexe III)</button>
+                        <button type="button" class="b-chip" data-val="un assistant LLM connecté au SIEM et à l'EDR pour le SOC (D3FEND / NIST 800-53)">Assistant SOC / Cyber</button>
+                    </div>
+                </div>
+                <div class="builder-row">
+                    <span class="builder-label">Données</span>
+                    <div class="builder-chips" data-group="data">
+                        <button type="button" class="b-chip" data-val="sur des documents et contrats internes confidentiels">Contrats / Internes</button>
+                        <button type="button" class="b-chip" data-val="traitant des données personnelles clients ou candidats (RGPD)">Données personnelles / RH</button>
+                        <button type="button" class="b-chip" data-val="connecté aux journaux SIEM, alertes et CTI">Logs SIEM / Sécurité</button>
+                        <button type="button" class="b-chip" data-val="sur une base documentaire publique">Publiques</button>
+                    </div>
+                </div>
+                <div class="builder-row">
+                    <span class="builder-label">Contrôle humain</span>
+                    <div class="builder-chips" data-group="human">
+                        <button type="button" class="b-chip" data-val="Un humain valide systématiquement chaque action avant exécution.">Validation systématique</button>
+                        <button type="button" class="b-chip" data-val="Un humain valide uniquement au-delà d'un seuil critique.">Validation partielle</button>
+                        <button type="button" class="b-chip" data-val="Exécution autonome sans validation humaine préalable.">Autonome</button>
+                    </div>
+                </div>
             </div>
 
             <div class="composer">
                 <textarea
                     id="input-text"
-                    placeholder="Décrivez votre système IA, son architecture, vos données et votre rôle (fournisseur / déployeur)…"
+                    placeholder="Cliquez sur les options ci-dessus ou décrivez librement votre système IA, vos données et votre question…"
                     aria-label="Texte à analyser"
-                    rows="4"
+                    rows="3"
                 ></textarea>
 
                 <div id="diff-after-wrap" class="diff-after-wrap" hidden>
@@ -152,26 +206,61 @@
                 <ul id="questions-list" hidden></ul>
             </div>
 
-            <!-- BARRE D'ONGLETS ARCHITECTURALE -->
+            <!-- BARRE D'ONGLETS : DÉCISION EN PREMIER, PUIS VUES D'EXPERTISE -->
             <div class="nav-row">
                 <div class="tab-bar" role="tablist" aria-label="Vues d'exploration">
-                    <button role="tab" id="tab-chains" data-tab="chains" class="tab-btn active" aria-selected="true" aria-controls="panel-chains"><span class="step-num">01</span>Chaînes d'attaque</button>
-                    <button role="tab" id="tab-graph" data-tab="graph" class="tab-btn" aria-selected="false" aria-controls="panel-graph"><span class="step-num">02</span>Graphe</button>
-                    <button role="tab" id="tab-referentiel" data-tab="referentiel" class="tab-btn" aria-selected="false" aria-controls="panel-referentiel"><span class="step-num">03</span>Référentiels</button>
-                    <button role="tab" id="tab-playbook" data-tab="playbook" class="tab-btn" aria-selected="false" aria-controls="panel-playbook"><span class="step-num">04</span>Plan d'action</button>
-                    <button role="tab" id="tab-dossier" data-tab="dossier" class="tab-btn" aria-selected="false" aria-controls="panel-dossier"><span class="step-num">05</span>Dossier</button>
+                    <button role="tab" id="tab-decision" data-tab="decision" class="tab-btn active" aria-selected="true" aria-controls="panel-decision"><span class="step-num">01</span>Décision &amp; Équipe</button>
+                    <button role="tab" id="tab-chains" data-tab="chains" class="tab-btn" aria-selected="false" aria-controls="panel-chains"><span class="step-num">02</span>Chaînes d'attaque</button>
+                    <button role="tab" id="tab-graph" data-tab="graph" class="tab-btn" aria-selected="false" aria-controls="panel-graph"><span class="step-num">03</span>Graphe</button>
+                    <button role="tab" id="tab-referentiel" data-tab="referentiel" class="tab-btn" aria-selected="false" aria-controls="panel-referentiel"><span class="step-num">04</span>Référentiels</button>
+                    <button role="tab" id="tab-playbook" data-tab="playbook" class="tab-btn" aria-selected="false" aria-controls="panel-playbook"><span class="step-num">05</span>Backlog complet</button>
+                    <button role="tab" id="tab-dossier" data-tab="dossier" class="tab-btn" aria-selected="false" aria-controls="panel-dossier"><span class="step-num">06</span>Dossier CODIR</button>
                 </div>
-                <button role="tab" id="tab-reasoning" data-tab="reasoning" class="tab-btn tab-trace" aria-selected="false" aria-controls="panel-reasoning">Trace &amp; Audit</button>
+                <button role="tab" id="tab-reasoning" data-tab="reasoning" class="tab-btn tab-trace" aria-selected="false" aria-controls="panel-reasoning">Trace</button>
             </div>
 
-            <!-- ÉTAPE 01 : CHAÎNES D'ATTAQUE -> CONTRE-MESURES -->
-            <div role="tabpanel" id="panel-chains" class="tab-panel active" aria-labelledby="tab-chains">
+            <!-- ÉTAPE 01 : COCKPIT DÉCISION & PILOTAGE (READINESS + QUI FAIT QUOI + SIMULATEUR ET SI) -->
+            <div role="tabpanel" id="panel-decision" class="tab-panel active" aria-labelledby="tab-decision">
+                <div id="readiness-strip" class="readiness-strip"></div>
+
+                <div class="decision-section-head">
+                    <div>
+                        <h3>Qui fait quoi dès cette semaine</h3>
+                        <p>Actions prioritaires réparties par équipe. Cochez ce qui est déjà en place pour mettre à jour l'état de préparation en direct.</p>
+                    </div>
+                    <button type="button" class="btn-secondary" data-goto-tab="playbook">Voir tout le backlog →</button>
+                </div>
+                <div id="team-dispatch-grid" class="team-dispatch-grid"></div>
+
+                <div class="whatif-card" id="whatif-section">
+                    <div class="whatif-head">
+                        <div>
+                            <span class="brief-kicker">Simulateur d'arbitrage « Et si… ? »</span>
+                            <h3>Testez l'impact d'un choix d'architecture en 1 clic</h3>
+                            <p>Calcule en temps réel les risques et obligations évités (ou ajoutés) si vous modifiez un paramètre du projet.</p>
+                        </div>
+                    </div>
+                    <div id="whatif-buttons" class="whatif-buttons"></div>
+                    <div id="whatif-result" class="whatif-result" hidden></div>
+                </div>
+
+                <div class="step-footer">
+                    <span></span>
+                    <div style="display:flex;gap:0.5rem;">
+                        <button type="button" class="btn-secondary" data-goto-tab="chains">Voir les chaînes d'attaque</button>
+                        <button type="button" class="btn-next" data-goto-tab="dossier">Générer le dossier CODIR →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ÉTAPE 02 : CHAÎNES D'ATTAQUE -> CONTRE-MESURES -->
+            <div role="tabpanel" id="panel-chains" class="tab-panel" aria-labelledby="tab-chains" hidden>
                 <div class="panel-topbar">
                     <span class="panel-hint">Lecture causale en 3 colonnes : <strong>Surface exposée</strong> → <strong>Scénario d'attaque</strong> → <strong>Barrières techniques &amp; obligation associée</strong>. Cliquez sur un élément pour consulter sa source.</span>
                 </div>
                 <div id="attack-chains-content" class="chains-list"></div>
                 <div class="step-footer">
-                    <span></span>
+                    <button type="button" class="btn-secondary" data-goto-tab="decision">← Décision &amp; Équipe</button>
                     <button type="button" class="btn-next" data-goto-tab="graph">Explorer le graphe ontologique →</button>
                 </div>
             </div>
