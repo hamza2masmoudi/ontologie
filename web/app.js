@@ -23,7 +23,12 @@ const expandedReferentiels = new Set();
 let activeProfileFilter = 'all';
 let activeSearchQuery = '';
 let diffMode = false;
-const implementedMeasures = new Set();
+const GAP_STORAGE_KEY = 'cartographe_gap_v1';
+const implementedMeasures = new Set(JSON.parse(localStorage.getItem(GAP_STORAGE_KEY) || '[]'));
+
+function saveGapState() {
+    try { localStorage.setItem(GAP_STORAGE_KEY, JSON.stringify(Array.from(implementedMeasures))); } catch {}
+}
 
 // ===== DOM ELEMENTS =====
 const inputText = document.getElementById('input-text');
@@ -65,8 +70,14 @@ function setupEventListeners() {
     inputText.addEventListener('input', updateCharCount);
     btnAnalyze.addEventListener('click', runAnalysis);
 
-    // Tabs
+    // Tabs & boutons de navigation guidée (Étape suivante / Retour)
     tabBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.querySelectorAll('[data-goto-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            switchTab(btn.dataset.gotoTab);
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
 
     // Modal
     modalClose.addEventListener('click', () => itemModal.close());
@@ -298,9 +309,9 @@ function displayResults(analysis) {
     // Synthèse exécutive (lecture en 5 secondes)
     renderExecutiveSummary(analysis.executive_summary);
 
-    // Playbook technique + Gap Analysis
-    implementedMeasures.clear();
+    // Playbook technique + Gap Analysis (conserve les cases cochées persistées en localStorage)
     renderTechnicalPlaybook(analysis.technical_playbook || []);
+    renderDossierPanel();
 
     // Par référentiel (vue synthétique par défaut)
     renderReferentiel(analysis.par_referentiel);
@@ -656,6 +667,7 @@ function switchTab(tabName) {
         panel.hidden = !isActive;
     });
     if (tabName === 'graph') setTimeout(() => resizeGraph(), 50);
+    if (tabName === 'dossier') renderDossierPanel();
     if (tabName === 'sources' && !sourcesLoaded) loadSourcesTab();
     if (tabName === 'glossary' && !glossaryLoaded) loadGlossaryTab();
 }
@@ -944,7 +956,117 @@ function exportMarkdown() {
         lines.push('## Questions pour affiner', '');
         for (const q of a.questions) lines.push(`- ${q}`);
     }
+    const allActions = (a.technical_playbook || []).flatMap(l => l.actions || []);
+    if (allActions.length) {
+        const done = allActions.filter(x => implementedMeasures.has(x.id));
+        const todo = allActions.filter(x => !implementedMeasures.has(x.id));
+        lines.push('', `## Gap Analysis (${done.length}/${allActions.length} mesures déjà en place)`, '');
+        lines.push('### ✅ Mesures déjà en place', '');
+        if (done.length) done.forEach(x => lines.push(`- [x] **${x.title}** (${REFERENTIEL_LABELS[x.referentiel] || x.referentiel})`));
+        else lines.push('- *(aucune cochée)*');
+        lines.push('', '### 🚧 Plan d\'action restant', '');
+        if (todo.length) todo.forEach(x => lines.push(`- [ ] **${x.title}** (${REFERENTIEL_LABELS[x.referentiel] || x.referentiel}) — ${x.short_summary}`));
+        else lines.push('- *(toutes les mesures listées sont cochées)*');
+    }
     downloadFile('cartographe-analyse.md', lines.join('\n') + '\n', 'text/markdown;charset=utf-8');
+}
+
+function renderDossierPanel() {
+    const box = document.getElementById('dossier-preview');
+    if (!box || !currentAnalysis) return;
+    const a = currentAnalysis;
+    const exec = a.executive_summary || {};
+    const allActions = (a.technical_playbook || []).flatMap(l => l.actions || []);
+    const done = allActions.filter(x => implementedMeasures.has(x.id));
+    const todo = allActions.filter(x => !implementedMeasures.has(x.id));
+    const pct = allActions.length ? Math.round((done.length / allActions.length) * 100) : 0;
+
+    box.innerHTML = `
+        <div class="dossier-hero">
+            <div>
+                <h3 style="margin-bottom:0.2rem;">📋 Dossier d'analyse prêt à partager</h3>
+                <p style="font-size:0.82rem;color:var(--text-secondary);">Intègre votre synthèse exécutive, vos référentiels applicables et votre état d'avancement Gap Analysis.</p>
+            </div>
+            <div class="dossier-actions">
+                <button type="button" id="btn-print-dossier" class="btn-primary">🖨️ Ouvrir Dossier HTML / PDF</button>
+                <button type="button" id="btn-dossier-md" class="btn-secondary">📄 Markdown (avec Gap)</button>
+                <button type="button" id="btn-dossier-json" class="btn-secondary">📦 JSON</button>
+            </div>
+        </div>
+        <div class="dossier-kpis">
+            <div class="dossier-kpi"><strong>${a.par_referentiel?.length || 0}</strong><span>Référentiels projetés</span></div>
+            <div class="dossier-kpi"><strong>${done.length} / ${allActions.length}</strong><span>Mesures déjà en place (${pct}%)</span></div>
+            <div class="dossier-kpi"><strong>${todo.length}</strong><span>Actions restantes au plan</span></div>
+            <div class="dossier-kpi"><strong>${escapeHtml(exec.role || 'Non précisé')}</strong><span>Rôle détecté</span></div>
+        </div>
+        <div class="dossier-lists">
+            <div class="dossier-box">
+                <h4>✅ Déjà en place (${done.length})</h4>
+                ${done.length ? `<ul>${done.map(x => `<li><strong>${escapeHtml(x.title)}</strong> <small style="color:#64748b;">(${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)})</small></li>`).join('')}</ul>` : '<p style="font-size:0.8rem;color:#64748b;">Cochez vos mesures existantes à l\'étape 3 pour les voir apparaître ici.</p>'}
+            </div>
+            <div class="dossier-box">
+                <h4>🚧 Reste à faire prioritaire (${todo.length})</h4>
+                ${todo.length ? `<ul>${todo.slice(0, 12).map(x => `<li><strong>${escapeHtml(x.title)}</strong> <small style="color:#64748b;">(${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)})</small></li>`).join('')}</ul>` : '<p style="font-size:0.8rem;color:#34d399;">Toutes les mesures listées sont cochées.</p>'}
+            </div>
+        </div>
+    `;
+
+    box.querySelector('#btn-print-dossier')?.addEventListener('click', openPrintableDossier);
+    box.querySelector('#btn-dossier-md')?.addEventListener('click', exportMarkdown);
+    box.querySelector('#btn-dossier-json')?.addEventListener('click', exportJson);
+}
+
+function openPrintableDossier() {
+    if (!currentAnalysis) return;
+    const a = currentAnalysis;
+    const exec = a.executive_summary || {};
+    const allActions = (a.technical_playbook || []).flatMap(l => l.actions || []);
+    const done = allActions.filter(x => implementedMeasures.has(x.id));
+    const todo = allActions.filter(x => !implementedMeasures.has(x.id));
+    const pct = allActions.length ? Math.round((done.length / allActions.length) * 100) : 0;
+    const now = new Date().toLocaleString('fr-FR');
+
+    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Dossier d'analyse Cartographe</title>
+    <style>
+      body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;max-width:960px;margin:2rem auto;padding:0 1.5rem;line-height:1.55;}
+      header{border-bottom:2px solid #0284c7;padding-bottom:1rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;}
+      h1{margin:0;font-size:1.6rem;} .disc{background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:0.4rem 0.75rem;border-radius:6px;font-size:0.82rem;font-weight:600;}
+      .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1.5rem;}
+      .kpi{border:1px solid #cbd5e1;border-radius:8px;padding:0.75rem;background:#f8fafc;} .kpi strong{display:block;font-size:1.25rem;} .kpi span{font-size:0.78rem;color:#475569;}
+      h2{font-size:1.1rem;border-bottom:1px solid #e2e8f0;padding-bottom:0.3rem;margin-top:1.5rem;}
+      ul{padding-left:1.25rem;} li{margin-bottom:0.35rem;font-size:0.9rem;}
+      .badge{display:inline-block;font-size:0.72rem;background:#e2e8f0;padding:0.1rem 0.45rem;border-radius:999px;margin-left:0.35rem;}
+      .print-btn{background:#0284c7;color:#fff;border:none;padding:0.5rem 1rem;border-radius:6px;cursor:pointer;font-weight:600;}
+      @media print{.print-btn{display:none;}}
+    </style></head><body>
+    <header>
+      <div><h1>Dossier d'analyse IA × Cyber — Cartographe</h1><div style="color:#475569;font-size:0.85rem;">Généré le ${escapeHtml(now)}</div></div>
+      <div style="display:flex;gap:0.6rem;align-items:center;"><span class="disc">Aide à l'analyse, pas un avis juridique</span><button class="print-btn" onclick="window.print()">🖨️ Imprimer / Enregistrer PDF</button></div>
+    </header>
+    <div class="kpis">
+      <div class="kpi"><strong>${escapeHtml(exec.role || 'Non précisé')}</strong><span>Rôle détecté</span></div>
+      <div class="kpi"><strong>${a.par_referentiel?.length || 0}</strong><span>Référentiels projetés</span></div>
+      <div class="kpi"><strong>${done.length} / ${allActions.length} (${pct}%)</strong><span>Mesures déjà en place</span></div>
+      <div class="kpi"><strong>${todo.length}</strong><span>Actions restantes</span></div>
+    </div>
+    <p><strong>Indice de qualification (non juridique) :</strong> ${escapeHtml(exec.qualification_hint || '—')}</p>
+    <p>${escapeHtml(a.summary || '')}</p>
+    <h2>⚖️ Principales obligations & sanctions</h2>
+    <ul>${[...(exec.top_obligations || []), ...(exec.top_sanctions || [])].map(x => `<li><strong>${escapeHtml(x.title)}</strong> <span class="badge">${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</span></li>`).join('') || '<li>Aucune obligation directe remontée</li>'}</ul>
+    <h2>⚔️ Principaux risques & techniques d'attaque</h2>
+    <ul>${(exec.top_risks || []).map(x => `<li><strong>${escapeHtml(x.title)}</strong> <span class="badge">${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</span></li>`).join('') || '<li>Aucun risque direct remonté</li>'}</ul>
+    <h2>✅ Mesures déjà en place (${done.length})</h2>
+    <ul>${done.map(x => `<li><strong>${escapeHtml(x.title)}</strong> <span class="badge">${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</span></li>`).join('') || '<li>Aucune mesure cochée comme déjà en place</li>'}</ul>
+    <h2>🚧 Plan d'action restant (${todo.length})</h2>
+    <ul>${todo.map(x => `<li><strong>${escapeHtml(x.title)}</strong> <span class="badge">${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</span> — ${escapeHtml(x.short_summary)}</li>`).join('') || '<li>Toutes les mesures listées sont couvertes</li>'}</ul>
+    </body></html>`;
+
+    const w = window.open('', '_blank');
+    if (w) {
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+    }
 }
 
 async function runDiffAnalysis(textBefore) {
@@ -1062,6 +1184,7 @@ function renderTechnicalPlaybook(playbook) {
                                 <div class="pb-title">${escapeHtml(act.title)}</div>
                                 <div class="pb-sub"><span style="color:${col};font-weight:600;">${escapeHtml(lbl)}</span> · ${escapeHtml(act.short_summary)}</div>
                                 ${act.mitigates?.length ? `<div class="pb-mitigates">Atténue : ${escapeHtml(act.mitigates.join(' · '))}</div>` : ''}
+                                ${(act.covered_referentiels?.length || 0) >= 2 ? `<span class="pb-leverage">🔗 Effet levier : ${act.covered_referentiels.length} référentiels (${escapeHtml(act.covered_referentiels.map(r => REFERENTIEL_LABELS[r] || r).join(' · '))})</span>` : ''}
                             </div>
                         </div>
                     `;
@@ -1075,7 +1198,9 @@ function renderTechnicalPlaybook(playbook) {
             const id = cb.dataset.gapId;
             if (cb.checked) implementedMeasures.add(id);
             else implementedMeasures.delete(id);
+            saveGapState();
             renderTechnicalPlaybook(playbook);
+            renderDossierPanel();
         });
     });
     container.querySelectorAll('.pb-body').forEach(el => {

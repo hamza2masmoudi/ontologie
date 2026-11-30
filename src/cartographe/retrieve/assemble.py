@@ -376,11 +376,19 @@ def assemble_response(
         name: {"layer": name, "focus": focus, "actions": [], "mitigated_risks": []}
         for name, focus, _ in layer_rules
     }
-    # Indexer quels risques sont atténués par chaque mesure via les arêtes MITIGATES
+    # Indexer quels risques sont atténués par chaque mesure + quels référentiels sont couverts (effet levier)
     mitigates_targets: dict[str, list[str]] = defaultdict(list)
+    linked_refs: dict[str, set[str]] = defaultdict(set)
     for e in traversal.edges:
         if e.type.value == "MITIGATES" and e.target_id in traversal.nodes:
             mitigates_targets[e.source_id].append(traversal.nodes[e.target_id].label_fr[:60])
+        if e.source_id in traversal.nodes and e.target_id in traversal.nodes:
+            src_ref = traversal.nodes[e.source_id].provenance.source_id
+            tgt_ref = traversal.nodes[e.target_id].provenance.source_id
+            if src_ref and not src_ref.startswith("terminologie"):
+                linked_refs[e.target_id].add(src_ref)
+            if tgt_ref and not tgt_ref.startswith("terminologie"):
+                linked_refs[e.source_id].add(tgt_ref)
 
     for pr in par_referentiel:
         for bn in ("mesures", "objectifs_controle"):
@@ -395,6 +403,7 @@ def assemble_response(
                     assigned = "Gouvernance, Tests & Résilience"
                 bucket = layers_map[assigned]
                 if len(bucket["actions"]) < 6:
+                    cov_refs = sorted(linked_refs.get(it.id, set()) | {pr.referentiel})
                     bucket["actions"].append({
                         "id": it.id,
                         "title": it.title,
@@ -402,6 +411,7 @@ def assemble_response(
                         "referentiel": pr.referentiel,
                         "source_ref": it.source_ref,
                         "mitigates": mitigates_targets.get(it.id, [])[:3],
+                        "covered_referentiels": cov_refs,
                     })
 
     technical_playbook = [v for v in layers_map.values() if v["actions"]]
