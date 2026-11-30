@@ -27,7 +27,7 @@ class LLMClient:
         openai_model: str | None = None,
         embed_provider: str | None = None,
         embed_model: str | None = None,
-        timeout: float = 15.0,
+        timeout: float = 30.0,
     ):
         self.provider = (provider or settings.llm_provider or "none").lower()
         self.ollama_url = (ollama_url or settings.ollama_url).rstrip("/")

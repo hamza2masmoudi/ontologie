@@ -47,9 +47,10 @@ async def _generate_concise_brief(
     }
     out = await llm_client.generate_json(
         system_prompt=(
-            "Rédige en français une synthèse ULTRA-COURTE en JSON à partir UNIQUEMENT des résultats du graphe fournis. "
-            "Règles strictes : 1 seule phrase courte par champ (maximum 20 mots par phrase), style direct et clair, "
-            "zéro blabla, n'invente AUCUN article ou fait absent des données, ne rends aucun avis juridique."
+            "Tu es un RSSI / architecte IA senior parlant à un DSI. Rédige en français une synthèse exécutive ULTRA-COURTE en JSON "
+            "à partir UNIQUEMENT des données du graphe fournies. "
+            "Règles strictes : 1 vraie phrase complète et claire par champ (12 à 22 mots, jamais de style télégraphique), "
+            "cite les références exactes présentes dans les données, n'invente RIEN, ne rends aucun avis juridique."
         ),
         user_data=json.dumps(grounded_facts, ensure_ascii=False),
         json_schema=schema,

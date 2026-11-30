@@ -59,14 +59,30 @@ def compute_score(
 
     norm_priority = 0.0
     if node.provenance.source_id == "ai-act":
+        # Extraire le numéro d'article (ex: "Art. 16(1)" -> 16)
+        import re as _re
+        m_art = _re.search(r"Art\.\s*(\d+)", node.provenance.source_ref or "")
+        art_i = int(m_art.group(1)) if m_art else 0
+        # Articles institutionnels (AI Office, autorités de surveillance, CEPD Art. 100) dépriorisés
+        is_institutional = (56 <= art_i <= 71) or (74 <= art_i <= 98) or (art_i == 100)
+        is_operator_core = art_i in (5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 50, 53, 55, 72, 73, 99, 101, 113)
         if node.kind == "Norm":
-            norm_priority += 0.12
-        elif node.kind == "Provision" and (node.number in ("1", "2", "3") or node.provenance.source_ref.startswith(("Art. 1(", "Art. 2(", "Art. 3("))):
-            norm_priority -= 0.18
+            norm_priority += 0.14 if is_operator_core else (0.04 if not is_institutional else -0.26)
+        elif node.kind == "Provision":
+            if art_i in (1, 2, 3) or is_institutional:
+                norm_priority -= 0.24
+            elif is_operator_core:
+                norm_priority += 0.04
         if role_match > 0:
             norm_priority += 0.15
         elif role_match < 0:
             norm_priority -= 0.15
+
+    # Prioriser Techniques / Vulnérabilités / Dommages devant les études de cas historiques (Incident)
+    if node.kind == "Incident":
+        norm_priority -= 0.14
+    elif node.kind in ("Technique", "Vulnerability", "Harm") and node.provenance.source_id.startswith("owasp-"):
+        norm_priority += 0.08
 
     raw = base + lex_boost + prov_bonus + force_bonus + norm_priority
     return round(max(0.0, min(1.0, raw)), 4)

@@ -84,6 +84,24 @@ def _detect_directions(text_lower: str, cues: dict[str, Any]) -> list[str]:
     return dirs
 
 
+def _detect_qualification_deterministic(text_lower: str) -> str:
+    """Détection déterministe d'indice de qualification AI Act (Annexe III, Art. 5, GPAI, Art. 50)."""
+    if any(w in text_lower for w in ("notation sociale", "social scoring", "reconnaissance des émotions", "emotion recognition", "subliminal", "pratique interdite", "prohibited")):
+        return "prohibited"
+    if any(w in text_lower for w in (
+        "recrutement", "scoring de cv", "tri de cv", "pré-sélection", "candidat", "embauche", "ressources humaines",
+        "crédit", "credit scoring", "octroi de crédit", "biométrie", "biometric", "infrastructure critique",
+        "justice", "maintien de l'ordre", "asile", "migration", "diagnostic médical", "dispositif médical",
+        "haut risque", "high-risk", "annexe iii", "annex iii",
+    )):
+        return "high_risk_annex_iii"
+    if any(w in text_lower for w in ("usage général", "general-purpose", "gpai", "modèle de fondation", "foundation model", "risque systémique")):
+        return "gpai"
+    if any(w in text_lower for w in ("chatbot", "assistant", "deepfake", "génération de contenu", "art. 50")):
+        return "limited_transparency"
+    return "unknown"
+
+
 def _detect_role(text_lower: str, cues: dict[str, Any]) -> tuple[str | None, str | None]:
     for rname, rinfo in cues.get("roles", {}).items():
         if any(_word_boundary_match(text_lower, c) for c in rinfo.get("cues", [])):
@@ -134,10 +152,12 @@ async def extract_situation(
     if not any(w in lower for w in ("santé", "finance", "banque", "rh", "recrutement", "justice", "éducation", "industrie", "soc", "défense", "health", "hr")):
         inconnues.append("secteur_finalite")
 
+    det_qual = _detect_qualification_deterministic(lower)
     contexte: dict[str, Any] = {
         "out_of_scope": False,
         "role_detecte": role_name,
         "role_concept_id": role_concept,
+        "qualification_hint": det_qual,
         "injection_detected": inj_detected,
         "safe_text": safe_text,  # utilisé en mémoire uniquement pour ancrage, retiré avant sérialisation API
     }
@@ -184,7 +204,7 @@ async def extract_situation(
                 contexte["secteur"] = str(llm_out["secteur"])[:80]
                 if "secteur_finalite" in inconnues:
                     inconnues.remove("secteur_finalite")
-            if llm_out.get("qualification_hint"):
+            if llm_out.get("qualification_hint") and det_qual == "unknown":
                 contexte["qualification_hint"] = str(llm_out["qualification_hint"])
             raw_terms = llm_out.get("search_terms_en")
             if isinstance(raw_terms, list):

@@ -58,18 +58,40 @@ def _bucket_for_node(node: NodeBase) -> str:
     return "recommandations_methodes"
 
 
+def _clean_text(s: str) -> str:
+    """Nettoie les espaces insécables (\xa0) et retours multiples."""
+    import re as _re
+    return _re.sub(r"\s+", " ", (s or "").replace("\xa0", " ")).strip()
+
+
+def _truncate_words(s: str, max_len: int) -> str:
+    s = _clean_text(s)
+    if len(s) <= max_len:
+        return s
+    cut = s[:max_len].rsplit(" ", 1)[0].rstrip(" ,;:—-")
+    return (cut or s[:max_len]) + "…"
+
+
+def _clean_title(node: NodeBase, language: str = "fr") -> str:
+    import re as _re
+    raw = node.label_fr if language == "fr" else (node.label_en or node.label_fr)
+    clean = _clean_text(raw)
+    # Retirer les numéros de paragraphe redondants du type "Art. 13(2): 1. La conception..."
+    clean = _re.sub(r"^(Art\.\s*\d+\(\d+\)):\s*\d+\.\s*", r"\1 — ", clean)
+    return _truncate_words(clean, 82)
+
+
 def _short_summary(node: NodeBase) -> str:
-    """Résumé court et lisible (1 ligne ≤ 115 car.) pour la vue synthétique par référentiel."""
-    raw = (node.definition or node.text or node.label_fr or "").strip()
-    # Retirer le préfixe répétitif du titre si présent au début de la définition
+    """Résumé court et lisible (1 ligne ≤ 115 car.) coupé proprement aux limites de mots."""
+    raw = _clean_text(node.definition or node.text or node.label_fr or "")
     for prefix in (node.label_fr, node.label_en or "", node.provenance.source_ref):
-        if prefix and raw.lower().startswith(prefix.lower()):
-            raw = raw[len(prefix):].lstrip(" :-—\n\t")
-    # Prendre la première phrase ou tronquer proprement
+        p_clean = _clean_text(prefix)
+        if p_clean and raw.lower().startswith(p_clean.lower()):
+            raw = raw[len(p_clean):].lstrip(" :-—\n\t")
+    import re as _re
+    raw = _re.sub(r"^\d+\.\s*", "", raw)
     first_sent = raw.split(". ")[0].strip()
-    if len(first_sent) > 115:
-        first_sent = first_sent[:112].rstrip(" ,;:") + "…"
-    return first_sent or node.label_fr
+    return _truncate_words(first_sent or node.label_fr, 115)
 
 
 def _template_relevance_phrase(node: NodeBase, path: list[str], language: str = "fr") -> str:
@@ -179,7 +201,7 @@ def assemble_response(
         }
         item = RelevanceItem(
             id=node.id,
-            title=node.label_fr if options.language == "fr" else (node.label_en or node.label_fr),
+            title=_clean_title(node, options.language),
             short_summary=_short_summary(node),
             badges=badges,
             relevance_phrase=_template_relevance_phrase(node, path, options.language),
@@ -211,6 +233,15 @@ def assemble_response(
             if len(top_node_ids) >= max_graph_nodes:
                 break
             top_node_ids.add(n.id)
+    # Préserver les nœuds Pilotage (sanctions/jalons) et les extrémités d'arêtes clés (MITIGATES/SANCTIONED_BY)
+    for n in ref_nodes:
+        if n.family == Family.PILOTAGE:
+            top_node_ids.add(n.id)
+    for e in traversal.edges:
+        if e.type.value in ("MITIGATES", "SANCTIONED_BY") and (e.source_id in top_node_ids or e.target_id in top_node_ids):
+            if len(top_node_ids) < max_graph_nodes + 25:
+                top_node_ids.add(e.source_id)
+                top_node_ids.add(e.target_id)
     for a in anchors:
         if a.concept_id and a.concept_id in traversal.nodes:
             top_node_ids.add(a.concept_id)
@@ -333,13 +364,18 @@ def assemble_response(
         elif any(a.concept_id == "concept:VoletAttaque:ProhibitedUse" for a in anchors):
             q_hint = "prohibited"
 
-    def _top_items(bucket_names: tuple[str, ...], limit: int = 3) -> list[dict]:
-        collected: list[tuple[float, RelevanceItem, str]] = []
+    def _top_items(bucket_names: tuple[str, ...], limit: int = 3, exclude_kinds: tuple[str, ...] = ()) -> list[dict]:
+        collected: list[tuple[int, float, RelevanceItem, str]] = []
         for pr in par_referentiel:
             for bn in bucket_names:
                 for it in getattr(pr, bn, []):
-                    collected.append((float(it.badges.get("score", 0.0)), it, pr.referentiel))
-        collected.sort(key=lambda x: (-x[0], x[1].id))
+                    k = it.badges.get("kind", "")
+                    if k in exclude_kinds:
+                        continue
+                    # Les études de cas (Incident) passent après les Techniques/Vulnérabilités/Dommages
+                    tier = 1 if k == "Incident" else 0
+                    collected.append((tier, -float(it.badges.get("score", 0.0)), it, pr.referentiel))
+        collected.sort(key=lambda x: (x[0], x[1], x[2].id))
         return [
             {
                 "id": it.id,
@@ -348,28 +384,30 @@ def assemble_response(
                 "referentiel": ref_id,
                 "source_ref": it.source_ref,
             }
-            for _, it, ref_id in collected[:limit]
+            for _, _, it, ref_id in collected[:limit]
         ]
 
+    excl_risk = () if q_hint == "prohibited" else ("ProhibitedUse",)
     executive_summary = {
         "role": clean_ctx.get("role_detecte") or "Non précisé",
         "qualification_hint": qual_labels.get(q_hint, qual_labels["unknown"]),
         "directions": [dir_labels.get(d, d) for d in clean_situation.directions],
         "llm_used": bool(clean_ctx.get("llm_used")),
         "top_obligations": _top_items(("obligations_exigences",), 3),
-        "top_risks": _top_items(("risques_techniques_attaque", "vulnerabilites", "dommages"), 3),
+        "top_risks": _top_items(("risques_techniques_attaque", "vulnerabilites", "dommages"), 3, exclude_kinds=excl_risk),
         "top_measures": _top_items(("mesures", "objectifs_controle"), 3),
         "top_sanctions": _top_items(("sanctions_echeances",), 2),
     }
 
-    # 5. Playbook technique concret regroupé par couche d'architecture (uniquement depuis les mesures réelles du graphe)
-    layer_rules: list[tuple[str, str, tuple[str, ...]]] = [
-        ("Entrées, Prompts & Sorties", "Filtrage, validation d'entrée/sortie et défense contre l'injection", ("prompt", "input", "output", "sanitiz", "filter", "inject", "jailbreak", "guardrail", "encoding")),
-        ("Agents, Outils & Serveurs MCP", "Moindre privilège, sandboxing et contrôle d'exécution d'outils", ("agent", "tool", "mcp", "privilege", "sandbox", "exec", "autonom", "agency", "rce", "least")),
-        ("Données, RAG & Embeddings", "Isolation multi-tenant, intégrité des données et prévention des fuites", ("data", "rag", "vector", "embedding", "poison", "privacy", "pii", "leak", "exfiltrat", "memory", "training")),
-        ("Accès, Identités & Supply Chain", "Authentification, autorisation, dépendances et provenance modèles", ("access", "auth", "identity", "supply", "third-party", "vendor", "ac-", "ia-", "credential", "token")),
-        ("Détection, Journalisation & SOC", "Monitoring continu, télémétrie, détection d'anomalies et réponse", ("monitor", "log", "audit", "detect", "incident", "alert", "siem", "de.", "rs.", "au-", "d3-")),
-        ("Gouvernance, Tests & Résilience", "Évaluation adversariale (red-teaming), documentation et cycle de vie", ("govern", "risk", "test", "red team", "robust", "evaluat", "document", "policy", "review", "iso")),
+    # 5. Playbook technique concret regroupé par couche d'architecture (regex à frontières de mots \b)
+    import re as _re
+    layer_rules: list[tuple[str, str, str]] = [
+        ("Détection, Journalisation & SOC", "Monitoring continu, télémétrie, détection réseau/OS et réponse", r"\b(monitor\w*|telemetry|logging|siem|edr|incident|alert\w*|network traffic|operating system|d3-nta|d3-osm|d3-da|de\.\w+|rs\.\w+|au-\d+)\b"),
+        ("Agents, Outils & Serveurs MCP", "Moindre privilège, sandboxing et contrôle d'exécution d'outils", r"\b(agent\w*|mcp|tool\w*|sandbox\w*|code execution|rce|least privilege|excessive agency|segmentation of ai agent)\b"),
+        ("Entrées, Prompts & Sorties", "Filtrage, validation d'entrée/sortie et défense contre l'injection", r"\b(prompt\w*|guardrail\w*|input|output|sanitiz\w*|filter\w*|inject\w*|jailbreak\w*|alignment)\b"),
+        ("Données, RAG & Embeddings", "Isolation multi-tenant, intégrité des données et prévention des fuites", r"\b(rag|vector\w*|embedding\w*|poison\w*|privacy|pii|leak\w*|exfiltrat\w*|memory|training data|data access|models and data|artifact)\b"),
+        ("Accès, Identités & Supply Chain", "Authentification, autorisation, dépendances et provenance modèles", r"\b(access control|authenticat\w*|authoriz\w*|identity|supply chain|third-party|vendor|sbom|bill of materials|ac-\d+|ia-\d+|gv\.sc)\b"),
+        ("Gouvernance, Tests & Résilience", "Politiques, formation, évaluation adversariale et cycle de vie", r"\b(govern\w*|policy|risk|user training|red team|robust\w*|evaluat\w*|iso|clause|threat intelligence)\b"),
     ]
 
     layers_map: dict[str, dict] = {
@@ -395,8 +433,8 @@ def assemble_response(
             for it in getattr(pr, bn, []):
                 blob = f"{it.title} {it.short_summary or ''} {it.source_ref or ''}".lower()
                 assigned = None
-                for lname, _, kws in layer_rules:
-                    if any(kw in blob for kw in kws):
+                for lname, _, pat in layer_rules:
+                    if _re.search(pat, blob, _re.I):
                         assigned = lname
                         break
                 if not assigned:

@@ -28,6 +28,10 @@ STOPWORDS_ANCHOR = {
     "the", "and", "for", "with", "that", "this", "from", "are", "into", "what", "which",
     "how", "does", "should", "our", "your", "have", "has", "using", "use", "system",
     "système", "données", "data", "interne", "internal", "entreprise", "company",
+    # Référentiels chargés & acronymes cyber courants (ne doivent jamais apparaître en 'non couvert')
+    "nist", "d3fend", "owasp", "atlas", "mitre", "iso", "siem", "edr", "xdr", "cti",
+    "soc", "mcp", "erp", "llm", "rag", "api", "pii", "rgpd", "gdpr", "rce", "gpai",
+    "pré-sélection", "pre-selection", "faux-positifs", "faux-négatifs",
 }
 
 
