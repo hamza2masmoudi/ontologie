@@ -84,7 +84,8 @@ rebuild: docker-clean docker-up fetch ingest load verify stats
 
 # ===== TESTS =====
 
-test: test-unit test-property test-contract test-parity
+test:
+	$(VENV)/bin/pytest tests/ -v --tb=short
 	@echo "=== ALL TESTS PASSED ==="
 
 test-unit:

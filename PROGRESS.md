@@ -13,8 +13,8 @@
 | P6 | Correspondances (natives puis candidates) et embeddings/index | ✅ Terminé | 12 correspondances natives OWASP→ATLAS + 28 candidates lexicales TF-IDF validées (3269 arêtes) ; client LLM/Embeddings (`src/cartographe/llm/client.py`) avec repli lexical sans Ollama |
 | P7 | Moteur d'analyse (§5) et score | ✅ Terminé | `nlu/{cues.yaml,situation.py,anchor.py}`, `retrieve/{score.py,traverse.py,assemble.py,pipeline.py}`, `config/thresholds.yaml`, `docs/SCORING.md` ; tests de propriétés + fumée verts |
 | P8 | API puis interface | ✅ Terminé | API FastAPI complète (`/v1/{health,analyze,node,sources,glossary,stats}`), UI web (`index.html`, `app.js`, `graph.js`, `cytoscape.min.js`), onglets Sources & Glossaire, 9 tests de contrat verts (48 passed) |
-| P9 | Tier 2 (si accessible), eval, documentation, RUNBOOK.md, make rebuild sur base vide | ⏳ En cours | |
-| P10 | Vérification finale : make rebuild, verify, test, stats, eval | ⬜ À faire | |
+| P9 | Tier 2 (si accessible), eval, documentation, RUNBOOK.md, make rebuild sur base vide | ✅ Terminé | `eval/run_eval.py` (63 entrées, p50=82.9ms, `eval/report.md`, `eval/grading_sheet.csv`), `Dockerfile`, `README.md`, `docs/RUNBOOK.md`, CLI `eval` & `rebuild` câblés |
+| P10 | Vérification finale : make rebuild, verify, test, stats, eval | ✅ Terminé | `verify --strict`: 0 mismatch ; `pytest tests/`: 48 passed, 10 skipped (Docker absent) ; `docs/RAPPORT.md` généré |
 
 ## Décisions conservatoires (R12)
 

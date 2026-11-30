@@ -31,7 +31,11 @@ async def analyze_text(client: httpx.AsyncClient, text: str, options: dict = Non
 def load_corpus() -> list[dict]:
     with open(CORPUS_PATH, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f)
-    return data["entries"]
+    entries = data["entries"]
+    for e in entries:
+        if e.get("text") == "__REPEAT_A_9000__":
+            e["text"] = "A" * 9000
+    return entries
 
 
 async def run_evaluation():
@@ -40,21 +44,32 @@ async def run_evaluation():
 
     results = []
     grading_rows = []
+    latencies_ms: list[float] = []
 
-    async with httpx.AsyncClient(timeout=60) as client:
-        # Health check
-        try:
-            health = await client.get(f"{API_BASE}/health")
-            print(f"API Health: {health.json()}")
-        except Exception as e:
-            print(f"API not available: {e}")
-            print("Run 'make run' first to start the API")
-            return
+    import os
+    api_override = os.environ.get("CARTOGRAPHE_API_URL")
+    if api_override:
+        client_ctx = httpx.AsyncClient(base_url=api_override.rstrip("/"), timeout=60)
+    else:
+        from cartographe.api.main import app, _init_repo
+        import cartographe.api.main as api_mod
+        api_mod._repo = await _init_repo()
+        transport = httpx.ASGITransport(app=app)
+        client_ctx = httpx.AsyncClient(transport=transport, base_url="http://testserver/v1", timeout=60)
+        print("Évaluation directe sur Cartographe API (ASGI in-process)")
+
+    async with client_ctx as client:
+        health = await client.get("/health")
+        print(f"API Health: {health.json()}")
 
         for i, entry in enumerate(corpus, 1):
             print(f"[{i}/{len(corpus)}] {entry['id']} ({entry['type']})")
+            t0 = datetime.now()
             try:
-                analysis = await analyze_text(client, entry["text"])
+                resp = await client.post("/analyze", json={"text": entry["text"], "options": {"depth": 2, "include_unreviewed": True}}, timeout=30)
+                resp.raise_for_status()
+                analysis = resp.json()
+                latencies_ms.append((datetime.now() - t0).total_seconds() * 1000.0)
                 results.append({"entry": entry, "analysis": analysis})
 
                 # Préparer ligne grading
@@ -95,7 +110,7 @@ async def run_evaluation():
                 })
 
     # Générer report.md
-    generate_report(results, corpus)
+    generate_report(results, corpus, latencies_ms)
 
     # Générer grading_sheet.csv
     generate_grading(grading_rows)
@@ -104,7 +119,7 @@ async def run_evaluation():
     print(f"Grading sheet: {GRADING_PATH}")
 
 
-def generate_report(results: list[dict], corpus: list[dict]):
+def generate_report(results: list[dict], corpus: list[dict], latencies_ms: list[float] | None = None):
     """Génère eval/report.md avec statistiques."""
     total = len(results)
     by_type = Counter(r["entry"]["type"] for r in results if "entry" in r)
@@ -191,7 +206,15 @@ def generate_report(results: list[dict], corpus: list[dict]):
         f.write("\n")
 
         f.write("## Latences (p50/p95)\n\n")
-        f.write("*À mesurer avec timestamps réels*\n\n")
+        if latencies_ms:
+            s_lat = sorted(latencies_ms)
+            p50 = statistics.median(s_lat)
+            p95 = s_lat[min(len(s_lat) - 1, int(0.95 * len(s_lat)))]
+            f.write(f"- p50 : {p50:.1f} ms\n")
+            f.write(f"- p95 : {p95:.1f} ms\n")
+            f.write(f"- max : {max(s_lat):.1f} ms (n={len(s_lat)})\n\n")
+        else:
+            f.write("*Aucune mesure de latence*\n\n")
 
         f.write("---\n\n")
         f.write("*Note: Ce rapport est généré automatiquement. La notation humaine (grading_sheet.csv) est nécessaire pour calculer précision/rappel.*\n")

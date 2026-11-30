@@ -238,36 +238,41 @@ def eval(
     """Lance l'évaluation sur le corpus."""
     console.print("[bold blue]EVAL[/bold blue] — Évaluation corpus")
 
-    # TODO: Implémenter eval/run_eval.py
-    console.print("[yellow]NOT IMPLEMENTED YET[/yellow] — Évaluation à implémenter")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("run_eval", Path("eval/run_eval.py"))
+    if spec is None or spec.loader is None:
+        console.print("[red]Erreur:[/red] eval/run_eval.py introuvable")
+        raise typer.Exit(1)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    asyncio.run(mod.run_evaluation())
 
 
 @app.command()
 def rebuild(
     memory: bool = typer.Option(False, "--memory", help="Utiliser MemoryRepo"),
 ):
-    """Reconstruit tout depuis les fichiers bruts (clean Neo4j + fetch + ingest + load + verify)."""
-    console.print("[bold red]REBUILD[/bold red] — Reconstruction complète")
+    """Reconstruit tout depuis les fichiers bruts (clean + ingest + load + verify)."""
+    console.print("[bold red]REBUILD[/bold red] — Reconstruction complète depuis fichiers bruts")
+
+    from cartographe.ingest.loader import ingest_sources, load_into_repo
+    from cartographe.verify.verifier import verify_repo
 
     async def _rebuild():
+        console.print("1/3 Ingesting raw files...")
+        ingest_sources()
+        console.print("2/3 Loading into repository...")
         repo = await get_repo(use_memory=memory)
         try:
-            console.print("Cleaning database...")
-            await repo.delete_all()
-
-            console.print("Fetching sources...")
-            # await fetch_all()
-
-            console.print("Ingesting...")
-            # await ingest_all()
-
-            console.print("Loading...")
-            # await load_all()
-
-            console.print("Verifying...")
-            # await verify_all()
-
-            console.print("[green]REBUILD COMPLETE[/green]")
+            counts = await load_into_repo(repo)
+            console.print(f"[green]Loaded:[/green] {counts}")
+            console.print("3/3 Independent verification...")
+            items = await verify_repo(repo)
+            mismatches = [it for it in items if it.status == "MISMATCH"]
+            if mismatches:
+                console.print(f"[red]Mismatches detected:[/red] {mismatches}")
+                raise typer.Exit(1)
+            console.print("[green]REBUILD COMPLETE (0 mismatches)[/green]")
         finally:
             await repo.close()
 

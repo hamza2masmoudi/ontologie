@@ -498,7 +498,7 @@ entries:
   - id: "eval-050"
     type: "huge"
     language: "fr"
-    text: "A" * 9000
+    text: "__REPEAT_A_9000__"
     tags: ["huge-input", "max-chars-exceeded"]
     expected_outcome: "rejected"
     status: "unreviewed"
