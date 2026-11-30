@@ -353,7 +353,7 @@ families:
             enum: ["predictive_ai", "generative_ai", "agentic_ai", "enterprise"]
           - name: lifecycle_phase
             type: string
-            required: true
+            required: false
             enum: ["conception_depart", "conception_developpement", "verification_validation", "deploiement_technique", "exploitation_surveillance", "validation_continue", "retrait"]
           - name: is_subtechnique
             type: boolean

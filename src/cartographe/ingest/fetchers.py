@@ -52,7 +52,7 @@ FETCH_SPECS: dict[str, list[tuple[str, str]]] = {
         ("https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.2400-102e2026.ipd.pdf", "NIST.SP.2400-102e2026.ipd.pdf"),
     ],
     "mitre-atlas": [
-        ("https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/ATLAS-latest.yaml", "ATLAS-latest.yaml"),
+        ("https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/v6/ATLAS-2026.10.yaml", "ATLAS-latest.yaml"),
         ("https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/manifest.yaml", "manifest.yaml"),
     ],
     "owasp-llm-2025": [
@@ -63,10 +63,10 @@ FETCH_SPECS: dict[str, list[tuple[str, str]]] = {
         for fn in OWASP_2025_FILES
     ],
     "owasp-llm-2026": [
-        ("https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/", "owasp_llm_2026.html"),
+        ("https://genai.owasp.org/download/56857/?tmstv=1785822482", "owasp_llm_2026.pdf"),
     ],
     "owasp-agentic-2026": [
-        ("https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/", "owasp_agentic_2026.html"),
+        ("https://genai.owasp.org/download/52117/?tmstv=1765059207", "owasp_agentic_2026.pdf"),
     ],
     "nist-800-53-r5": [
         (

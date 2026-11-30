@@ -79,8 +79,17 @@ def ingest(
         console.print("[red]Erreur:[/red] Spécifier --all ou un source_id")
         raise typer.Exit(1)
 
-    # TODO: Implémenter parseurs par source
-    console.print("[yellow]NOT IMPLEMENTED YET[/yellow] — Parseurs à implémenter dans src/cartographe/ingest/parsers/")
+    from cartographe.ingest.loader import ingest_sources
+
+    res = ingest_sources(raw_dir=input_dir, curated_dir=output_dir, source_id=None if all_sources else source)
+    table = Table(title="Résultat Ingest")
+    table.add_column("Source")
+    table.add_column("Nœuds")
+    table.add_column("Arêtes")
+    table.add_column("Détail")
+    for sid, info in res.items():
+        table.add_row(sid, str(info["nodes"]), str(info["edges"]), str(info["counts"]))
+    console.print(table)
 
 
 @app.command()
@@ -97,8 +106,17 @@ def load(
         console.print("[red]Erreur:[/red] Spécifier --all ou un source_id")
         raise typer.Exit(1)
 
-    # TODO: Implémenter loaders + validateur
-    console.print("[yellow]NOT IMPLEMENTED YET[/yellow] — Loaders + validateur à implémenter")
+    from cartographe.ingest.loader import load_into_repo
+
+    async def _load():
+        repo = await get_repo(use_memory=memory)
+        try:
+            counts = await load_into_repo(repo, curated_dir=curated_dir, source_id=None if all_sources else source)
+            console.print(f"[green]Chargement OK:[/green] {counts}")
+        finally:
+            await repo.close()
+
+    asyncio.run(_load())
 
 
 @app.command()
@@ -110,8 +128,37 @@ def verify(
     """Vérification indépendante: recompte fichiers bruts vs Neo4j (code séparé des loaders)."""
     console.print("[bold blue]VERIFY[/bold blue] — Vérification indépendante raw vs Neo4j")
 
-    # TODO: Implémenter verify
-    console.print("[yellow]NOT IMPLEMENTED YET[/yellow] — Vérificateur à implémenter dans src/cartographe/verify/")
+    from cartographe.ingest.loader import load_into_repo
+    from cartographe.verify.verifier import verify_repo
+
+    async def _verify():
+        use_mem = False
+        try:
+            repo = await get_repo(use_memory=False)
+        except Exception:
+            repo = await get_repo(use_memory=True)
+            await load_into_repo(repo, validate=False)
+            use_mem = True
+        try:
+            items = await verify_repo(repo)
+            table = Table(title=f"Verify ({'MemoryRepo' if use_mem else 'Neo4j'})")
+            table.add_column("Source")
+            table.add_column("Brut")
+            table.add_column("Repo")
+            table.add_column("Statut")
+            table.add_column("Détail")
+            mismatches = 0
+            for it in items:
+                if it.status == "MISMATCH":
+                    mismatches += 1
+                table.add_row(it.source_id, str(it.raw_count), str(it.repo_count), it.status, it.detail[:60])
+            console.print(table)
+            if strict and mismatches > 0:
+                raise typer.Exit(1)
+        finally:
+            await repo.close()
+
+    asyncio.run(_verify())
 
 
 @app.command()
@@ -123,28 +170,43 @@ def stats(
     """Affiche les statistiques par source: version, date, comptage attendu vs chargé, % revu, statut."""
     console.print("[bold blue]STATS[/bold blue] — Statistiques des sources")
 
-    # Tableau démo
-    table = Table(title="Sources — Comptages")
+    from cartographe.ingest.fetchers import load_manifest
+
+    manifest = load_manifest()
+    table = Table(title="Sources — Comptages (manifest)")
     table.add_column("Source ID")
     table.add_column("Version")
+    table.add_column("Date")
     table.add_column("Statut")
     table.add_column("Attendu")
     table.add_column("Chargé")
-    table.add_column("% Revu")
 
-    # TODO: Vraies stats depuis Neo4j
-    table.add_row("ai-act", "2024-1689+2026-1744", "not_loaded", "~500", "0", "0%")
-    table.add_row("nist-ai-rmf", "1.0", "not_loaded", "~72 subcat", "0", "0%")
-    table.add_row("nist-ai-600-1", "2024", "not_loaded", "~12 risks", "0", "0%")
-    table.add_row("nist-ai-100-2", "E2025", "not_loaded", "~50 attacks", "0", "0%")
-    table.add_row("mitre-atlas", "latest", "not_loaded", "~100 tech", "0", "0%")
-    table.add_row("owasp-llm-2025", "2025", "not_loaded", "10", "0", "0%")
-    table.add_row("owasp-llm-2026", "2026", "not_loaded", "10", "0", "0%")
-    table.add_row("owasp-agentic-2026", "2026", "not_loaded", "10", "0", "0%")
-
+    md_lines = [
+        "# SOURCES.md — État des sources (généré par `cartographe stats`)",
+        "",
+        "| Source ID | Version | Date | Statut | Attendu | Chargé | Raison |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for e in manifest.get("sources", []):
+        if not all_sources and source and e["source_id"] != source:
+            continue
+        table.add_row(
+            e["source_id"],
+            str(e.get("version", "")),
+            str(e.get("publication_date", "")),
+            str(e.get("status", "")),
+            str(e.get("expected_count", "")),
+            str(e.get("loaded_count", 0)),
+        )
+        md_lines.append(
+            f"| {e['source_id']} | {e.get('version', '')} | {e.get('publication_date', '')} | "
+            f"{e.get('status', '')} | {e.get('expected_count', '')} | {e.get('loaded_count', 0)} | {e.get('reason', '')} |"
+        )
     console.print(table)
 
     if output:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
         console.print(f"[green]Output written to {output}[/green]")
 
 

@@ -182,6 +182,8 @@ def validate_graph(
                     }
                     candidates = attr_map.get(pname, (pname,))
                     val = next((getattr(node, c, None) for c in candidates if getattr(node, c, None) not in (None, "")), None)
+                    if val is None and pname == "source" and prov.source_id:
+                        val = prov.source_id
                     if val is None:
                         if pname in ("name", "title") and node.label_fr:
                             continue

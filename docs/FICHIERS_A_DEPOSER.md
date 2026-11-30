@@ -69,7 +69,7 @@ Ce fichier liste les sources inaccessibles automatiquement (anti-bot, fichier in
   - https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/
   - https://github.com/OWASP/www-project-top-10-for-large-language-model-applications
 - **Chemins attendus** :
-  - `data/raw/owasp-llm-2026/2026/owasp_llm_2026.html`
+  - `data/raw/owasp-llm-2026/2026/owasp_llm_2026.pdf`
 
 ## owasp-agentic-2026 — OWASP Top 10 for Agentic Applications 2026 (Tier 1)
 - **Raison** : Téléchargé depuis source officielle
@@ -77,7 +77,7 @@ Ce fichier liste les sources inaccessibles automatiquement (anti-bot, fichier in
   - https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/
   - https://github.com/OWASP/www-project-top-10-for-agentic-applications
 - **Chemins attendus** :
-  - `data/raw/owasp-agentic-2026/2026/owasp_agentic_2026.html`
+  - `data/raw/owasp-agentic-2026/2026/owasp_agentic_2026.pdf`
 
 ## nist-csf-2-0 — NIST CSF 2.0 (Tier 2)
 - **Raison** : Tier 2 — optionnel ; fichier OSCAL non téléchargé

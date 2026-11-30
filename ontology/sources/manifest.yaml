@@ -40,10 +40,10 @@ sources:
   - path: data/raw/nist-ai-rmf/1.0/playbook.json
     sha256: aecbee3d3c8820816d295b11d10fb61324b17c25c2ff39ee95e2aa5654555bba
   licence: Public domain (US government work)
-  status: not_loaded
-  reason: Téléchargé depuis source officielle
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: 4 functions, 19 categories, 72 subcategories, ~200+ playbook actions
-  loaded_count: 0
+  loaded_count: 701
   retrieved_at: '2026-11-27T15:22:36Z'
 - source_id: nist-ai-600-1
   name: NIST AI 600-1 (Generative AI Profile)
@@ -58,10 +58,10 @@ sources:
   - path: data/raw/nist-ai-600-1/2024/NIST.AI.600-1.pdf
     sha256: 6e73620ab6b64e90ef2c04bf0e0d6246185a2f4b1b13cab0df494496cff89b6a
   licence: Public domain (US government work)
-  status: not_loaded
-  reason: Téléchargé depuis source officielle
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: ~12 GAI risks, ~100+ actions with GV/MP/MS/MG prefixes
-  loaded_count: 0
+  loaded_count: 224
   retrieved_at: '2026-11-27T15:22:36Z'
 - source_id: nist-ai-100-2
   name: NIST AI 100-2 E2025 (Adversarial ML Taxonomy)
@@ -79,10 +79,10 @@ sources:
   - path: data/raw/nist-ai-100-2/E2025/NIST.SP.2400-102e2026.ipd.pdf
     sha256: 34550f23963a1cc689404fc467322c1e0631bf91755ecacf99f850979f255dfa
   licence: Public domain (US government work)
-  status: not_loaded
-  reason: Téléchargé depuis source officielle
+  status: partial
+  reason: Chargé depuis fichier brut officiel
   expected_count: 4 attacker objectives, ~50+ attack classes/types, mitigations
-  loaded_count: 0
+  loaded_count: 43
   retrieved_at: '2026-11-27T15:22:36Z'
 - source_id: mitre-atlas
   name: MITRE ATLAS
@@ -96,15 +96,15 @@ sources:
   - https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/manifest.yaml
   files:
   - path: data/raw/mitre-atlas/latest/ATLAS-latest.yaml
-    sha256: e16517a97292b21493a42634adfc7bb7869046685990ba9e82f843453d62fff1
+    sha256: ac41ee9f99a47084ba5fdfc77ae83a28687e12390240fffeb37df7914ffe142d
   - path: data/raw/mitre-atlas/latest/manifest.yaml
     sha256: f8a72a0beecfa9e6f3e1aa2ee4c22899046037ed71328c5d01528709e8d6d820
   licence: Apache 2.0 / MITRE terms
-  status: not_loaded
-  reason: Téléchargé depuis source officielle
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: ~14 tactics, ~100+ techniques, ~20 mitigations, ~30 case studies
-  loaded_count: 0
-  retrieved_at: '2026-11-27T15:22:36Z'
+  loaded_count: 358
+  retrieved_at: '2026-11-27T15:24:29Z'
 - source_id: owasp-llm-2025
   name: OWASP Top 10 for LLM Applications 2025
   editor: OWASP
@@ -137,10 +137,10 @@ sources:
   - path: data/raw/owasp-llm-2025/2025/LLM10_UnboundedConsumption.md
     sha256: 25f5e3b9c5308c57294c7a1dbea0167065845b32487a811eb87012422a103361
   licence: Creative Commons Attribution-ShareAlike 4.0
-  status: not_loaded
-  reason: Téléchargé depuis source officielle
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: 10 entries (LLM01-LLM10) with mitigations
-  loaded_count: 0
+  loaded_count: 36
   retrieved_at: '2026-11-27T15:22:36Z'
 - source_id: owasp-llm-2026
   name: OWASP Top 10 for LLM Applications 2026
@@ -153,14 +153,14 @@ sources:
   - https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/
   - https://github.com/OWASP/www-project-top-10-for-large-language-model-applications
   files:
-  - path: data/raw/owasp-llm-2026/2026/owasp_llm_2026.html
-    sha256: c36804cdfa3160453273e236539b730e74d0fcbed646569869681e7d81255864
+  - path: data/raw/owasp-llm-2026/2026/owasp_llm_2026.pdf
+    sha256: ef87993a4e50ae9d83b41ff7a3d3e6320a82dfa8d4ec6bf98d0ce264b2e6108e
   licence: Creative Commons Attribution-ShareAlike 4.0
-  status: not_loaded
-  reason: Téléchargé depuis source officielle
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: 10 entries (LLM01-LLM10) with mitigations
-  loaded_count: 0
-  retrieved_at: '2026-11-27T15:22:36Z'
+  loaded_count: 10
+  retrieved_at: '2026-11-27T15:24:30Z'
 - source_id: owasp-agentic-2026
   name: OWASP Top 10 for Agentic Applications 2026
   editor: OWASP
@@ -172,14 +172,14 @@ sources:
   - https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/
   - https://github.com/OWASP/www-project-top-10-for-agentic-applications
   files:
-  - path: data/raw/owasp-agentic-2026/2026/owasp_agentic_2026.html
-    sha256: d24eb7c61be8f72512d30a7bb7a0a88525f7075b89ce360a9f792587a378ae61
+  - path: data/raw/owasp-agentic-2026/2026/owasp_agentic_2026.pdf
+    sha256: a2db94cd00b08e0b3a5e5b619afe024bdbcd74503111085705e4f3dd886fcb5c
   licence: Creative Commons Attribution-ShareAlike 4.0
-  status: not_loaded
-  reason: Téléchargé depuis source officielle
+  status: loaded
+  reason: Chargé depuis fichier brut officiel
   expected_count: 10 entries (ASI01-ASI10) with mitigations
-  loaded_count: 0
-  retrieved_at: '2026-11-27T15:22:36Z'
+  loaded_count: 10
+  retrieved_at: '2026-11-27T15:24:34Z'
 - source_id: nist-csf-2-0
   name: NIST CSF 2.0
   editor: NIST
