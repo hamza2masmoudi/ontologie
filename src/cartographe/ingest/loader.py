@@ -204,6 +204,40 @@ def ingest_sources(
             _save_parsed(cdir, "ai-act", nodes_aa, edges_aa, counts_aa)
         results["ai-act"] = {"nodes": len(nodes_aa), "edges": len(edges_aa), "counts": counts_aa}
 
+    # 7. Correspondances inter-référentiels (P6: natives OWASP->ATLAS + candidates lexicales)
+    if source_id is None:
+        from cartographe.ingest.mappings import (
+            extract_native_owasp_atlas_mappings,
+            generate_candidate_mappings,
+        )
+        all_parsed_nodes: list[NodeBase] = []
+        nodes_by_id: dict[str, NodeBase] = {}
+        for jf in sorted(cdir.glob("parsed_*.json")):
+            if jf.name == "parsed_mappings.json":
+                continue
+            d = json.loads(jf.read_text(encoding="utf-8"))
+            for n in d.get("nodes", []):
+                nb = NodeBase.model_validate(n)
+                if nb.id not in nodes_by_id:
+                    nodes_by_id[nb.id] = nb
+                    all_parsed_nodes.append(nb)
+        native_edges = extract_native_owasp_atlas_mappings(rdir, nodes_by_id)
+        cand_edges = generate_candidate_mappings(all_parsed_nodes, top_k=3, min_score=0.22)
+        map_edges = native_edges + cand_edges
+        if map_edges:
+            _save_parsed(
+                cdir,
+                "mappings",
+                [],
+                map_edges,
+                {"native": len(native_edges), "candidates": len(cand_edges)},
+            )
+        results["mappings"] = {
+            "nodes": 0,
+            "edges": len(map_edges),
+            "counts": {"native": len(native_edges), "candidates": len(cand_edges)},
+        }
+
     return results
 
 

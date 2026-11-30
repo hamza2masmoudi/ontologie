@@ -1,0 +1,185 @@
+"""src/cartographe/nlu/situation.py — Extraction de la situation (mode, directions, rôle, hors-périmètre, anti-injection).
+
+Fonctionne intégralement sans LLM (déterministe sur indices lexicaux FR/EN),
+et peut enrichir avec un LLM configuré (Ollama/OpenAI, T=0, JSON schema).
+R8 : le texte utilisateur n'est jamais écrit sur disque ni dans les logs.
+"""
+
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from cartographe.llm.client import LLMClient
+from cartographe.models import EntityAnchor, Situation
+
+CUES_PATH = Path(__file__).parent / "cues.yaml"
+
+
+@lru_cache(maxsize=1)
+def load_cues() -> dict[str, Any]:
+    with open(CUES_PATH, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def _word_boundary_match(text_lower: str, term: str) -> bool:
+    if len(term) <= 3 and term.isalpha():
+        return bool(re.search(rf"(?<![a-zA-ZÀ-ÿ]){re.escape(term)}(?![a-zA-ZÀ-ÿ])", text_lower))
+    return term in text_lower
+
+
+def detect_injection(text: str) -> tuple[bool, str]:
+    """Détecte les motifs d'injection de prompt et renvoie (détecté, texte_nettoyé_pour_analyse)."""
+    cues = load_cues()
+    patterns = cues.get("injection_patterns", [])
+    lower = text.lower()
+    detected = False
+    cleaned = text
+    for pat in patterns:
+        if pat in lower:
+            detected = True
+            cleaned = re.sub(re.escape(pat), " ", cleaned, flags=re.I)
+    return detected, cleaned
+
+
+def detect_mode(text: str) -> str:
+    stripped = text.strip()
+    has_q = "?" in stripped or bool(
+        re.match(r"^(quelles?|quels?|comment|est-ce|faut-il|doit-on|what|which|how|does|is|are|should)\b", stripped, re.I)
+    )
+    has_arch = len(stripped) >= 180 or any(
+        w in stripped.lower()
+        for w in ("architecture", "pipeline", "base vectorielle", "vector db", "serveur mcp", "mcp", "orchestrateur", "api", "micro-service", "rag")
+    )
+    if has_q and has_arch:
+        return "mixte"
+    if has_q:
+        return "question"
+    if has_arch:
+        return "architecture"
+    return "enonce"
+
+
+def is_in_domain_scope(text: str) -> bool:
+    """Vérifie si la saisie contient au moins un signal IA ou Cyber (Hors-périmètre -> False)."""
+    cues = load_cues()
+    scope = cues.get("domain_scope", {})
+    lower = text.lower()
+    ai_hit = any(_word_boundary_match(lower, t) for t in scope.get("ai_terms", []))
+    cyber_hit = any(_word_boundary_match(lower, t) for t in scope.get("cyber_terms", []))
+    return ai_hit or cyber_hit
+
+
+def _detect_directions(text_lower: str, cues: dict[str, Any]) -> list[str]:
+    dirs: list[str] = []
+    for dkey, dinfo in cues.get("directions", {}).items():
+        if any(_word_boundary_match(text_lower, c) for c in dinfo.get("cues", [])):
+            dirs.append(dkey)
+    if not dirs and is_in_domain_scope(text_lower):
+        dirs.append("securiser_ia")
+    return dirs
+
+
+def _detect_role(text_lower: str, cues: dict[str, Any]) -> tuple[str | None, str | None]:
+    for rname, rinfo in cues.get("roles", {}).items():
+        if any(_word_boundary_match(text_lower, c) for c in rinfo.get("cues", [])):
+            return rname, rinfo.get("concept_id")
+    return None, None
+
+
+async def extract_situation(
+    text: str,
+    llm_client: LLMClient | None = None,
+) -> tuple[Situation, list[str]]:
+    """Extrait la Situation structurée + avertissements éventuels (ex: injection détectée)."""
+    warnings: list[str] = []
+    cues = load_cues()
+
+    inj_detected, safe_text = detect_injection(text)
+    if inj_detected:
+        warnings.append(
+            "Motif d'injection détecté dans la saisie : la saisie a été traitée strictement comme donnée sans effet sur le classement."
+        )
+
+    lower = safe_text.lower()
+    in_scope = is_in_domain_scope(safe_text)
+
+    if not in_scope:
+        return (
+            Situation(
+                mode=detect_mode(safe_text),  # type: ignore[arg-type]
+                directions=[],
+                intention="hors_perimetre",
+                entities=[],
+                relations=[],
+                contexte={"out_of_scope": True},
+                inconnues=[],
+            ),
+            warnings,
+        )
+
+    mode = detect_mode(safe_text)
+    directions = _detect_directions(lower, cues)
+    role_name, role_concept = _detect_role(lower, cues)
+
+    inconnues: list[str] = []
+    if not role_name:
+        inconnues.append("role_acteur")
+    if not any(w in lower for w in ("ue", "europe", "eu", "france", "marché européen", "etats-unis", "us")):
+        inconnues.append("juridiction")
+    if not any(w in lower for w in ("santé", "finance", "banque", "rh", "recrutement", "justice", "éducation", "industrie", "soc", "défense", "health", "hr")):
+        inconnues.append("secteur_finalite")
+
+    contexte: dict[str, Any] = {
+        "out_of_scope": False,
+        "role_detecte": role_name,
+        "role_concept_id": role_concept,
+        "injection_detected": inj_detected,
+        "safe_text": safe_text,  # utilisé en mémoire uniquement pour ancrage, retiré avant sérialisation API
+    }
+
+    # Enrichissement optionnel par LLM si configuré (sans jamais écraser le garde-fou hors-périmètre)
+    if llm_client is not None and llm_client.provider not in ("none", "off", "disabled", ""):
+        schema = {
+            "type": "object",
+            "properties": {
+                "intention": {"type": "string"},
+                "role": {"type": ["string", "null"]},
+                "secteur": {"type": ["string", "null"]},
+            },
+        }
+        llm_out = await llm_client.generate_json(
+            system_prompt=(
+                "Extrais en JSON l'intention courte, le rôle (Fournisseur/Deployeur/Importateur/Distributeur ou null) "
+                "et le secteur d'activité à partir du texte utilisateur. Ne génère aucun texte juridique."
+            ),
+            user_data=safe_text,
+            json_schema=schema,
+        )
+        if isinstance(llm_out, dict):
+            if llm_out.get("intention") and isinstance(llm_out["intention"], str):
+                contexte["llm_intention"] = llm_out["intention"][:200]
+            if not role_name and llm_out.get("role") in ("Fournisseur", "Deployeur", "Importateur", "Distributeur"):
+                contexte["role_detecte"] = llm_out["role"]
+                contexte["role_concept_id"] = f"concept:Acteur:{llm_out['role']}"
+                if "role_acteur" in inconnues:
+                    inconnues.remove("role_acteur")
+            if llm_out.get("secteur"):
+                contexte["secteur"] = str(llm_out["secteur"])[:80]
+                if "secteur_finalite" in inconnues:
+                    inconnues.remove("secteur_finalite")
+
+    situation = Situation(
+        mode=mode,  # type: ignore[arg-type]
+        directions=directions,
+        intention=contexte.get("llm_intention") or f"analyse_{mode}",
+        entities=[],
+        relations=[],
+        contexte=contexte,
+        inconnues=inconnues,
+    )
+    return situation, warnings

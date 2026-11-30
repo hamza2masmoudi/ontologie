@@ -1,0 +1,294 @@
+"""src/cartographe/retrieve/assemble.py — Assemblage de la réponse API (§1 & §5.5).
+
+- Regroupe les résultats PAR RÉFÉRENTIEL et version dans les 8 listes typées.
+- Génère des phrases de pertinence par gabarit (jamais de texte juridique inventé).
+- Tronque tout extrait à ≤ 1200 caractères (R9).
+- Construit le graphe (vue Ontologie 6 familles + vue Détail) avec les entités de la saisie.
+- Déduit les questions pour affiner (non bloquantes).
+- Respecte R6, R7 et R13 (vocabulaire : « objectif de contrôle », « mesure » ; jamais « contrôle » seul).
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+
+from cartographe.models import (
+    AnalyzeOptions,
+    AnalyzeResponse,
+    CoverageStats,
+    EntityAnchor,
+    Family,
+    FamilyView,
+    ForceNorme,
+    GraphEdge,
+    GraphNode,
+    GraphResult,
+    NodeBase,
+    ParReferentiel,
+    RelevanceItem,
+    ReviewStatus,
+    Situation,
+)
+from cartographe.nlu.anchor import load_thresholds
+from cartographe.retrieve.traverse import TraversalResult
+
+ALL_FAMILIES = [f.value for f in Family]
+
+
+def _bucket_for_node(node: NodeBase) -> str:
+    """Affecte un nœud à l'une des 8 listes typées de ParReferentiel."""
+    k = node.kind
+    f = node.family
+    if f == Family.ELEMENT:
+        if node.force in (ForceNorme.OBLIGATION_LEGALE, ForceNorme.EXIGENCE_CERTIFIABLE, ForceNorme.EXIGENCE_INTERNE) or k in ("Norm", "Provision", "InternalRequirement"):
+            return "obligations_exigences"
+        return "recommandations_methodes"
+    if f == Family.VOLET_ATTAQUE:
+        if k == "Vulnerability":
+            return "vulnerabilites"
+        if k == "Harm":
+            return "dommages"
+        return "risques_techniques_attaque"
+    if f == Family.VOLET_DEFENSE:
+        if k == "ControlObjective":
+            return "objectifs_controle"
+        return "mesures"
+    if f == Family.PILOTAGE:
+        return "sanctions_echeances"
+    return "recommandations_methodes"
+
+
+def _template_relevance_phrase(node: NodeBase, path: list[str], language: str = "fr") -> str:
+    """Phrase de pertinence générée par gabarit déterministe (aucune hallucination)."""
+    hop_info = path[-1] if path else f"{node.provenance.source_id} ({node.provenance.source_ref})"
+    if language == "en":
+        return f"Matched in {node.provenance.source_id} ({node.provenance.source_ref}) via: {hop_info}."
+    return f"Pertinent dans {node.provenance.source_id} ({node.provenance.source_ref}) via : {hop_info}."
+
+
+def _build_questions(situation: Situation) -> list[str]:
+    """Déduit des questions non bloquantes depuis les inconnues détectées."""
+    questions: list[str] = []
+    inconnues = situation.inconnues or []
+    if "role_acteur" in inconnues:
+        questions.append(
+            "Quel est votre rôle vis-à-vis du système d'IA (fournisseur, déployeur, importateur ou distributeur) ? "
+            "Les obligations diffèrent sensiblement selon ce rôle."
+        )
+    if "secteur_finalite" in inconnues:
+        questions.append(
+            "Quelle est la finalité prévue et le secteur d'usage (ex. RH/recrutement, santé, finance, infrastructure critique, usage interne général) ? "
+            "Cela détermine la classe de risque réglementaire éventuelle."
+        )
+    if "juridiction" in inconnues:
+        questions.append(
+            "Le système est-il mis sur le marché ou mis en service dans l'Union européenne ?"
+        )
+    return questions
+
+
+def assemble_response(
+    situation: Situation,
+    anchors: list[EntityAnchor],
+    coverage: CoverageStats,
+    traversal: TraversalResult,
+    warnings: list[str],
+    options: AnalyzeOptions,
+) -> AnalyzeResponse:
+    """Assemble la réponse complète AnalyzeResponse."""
+    # Nettoyer le texte brut temporaire de `situation.contexte` (R8)
+    clean_ctx = {k: v for k, v in situation.contexte.items() if k != "safe_text"}
+    clean_situation = situation.model_copy(update={"entities": anchors, "contexte": clean_ctx})
+
+    # Cas hors-périmètre : message clair et AUCUNE liste (§1.8)
+    if clean_ctx.get("out_of_scope"):
+        msg = (
+            "Votre saisie ne semble relever ni de l'intelligence artificielle ni de la cybersécurité. "
+            "Aucun référentiel n'a été projeté. Décrivez un système d'IA, une architecture, une menace ou un besoin de gouvernance IA × Cyber."
+        )
+        return AnalyzeResponse(
+            situation=clean_situation,
+            coverage=coverage,
+            par_referentiel=[],
+            graph=GraphResult(
+                nodes=[],
+                edges=[],
+                family_view=[FamilyView(family=fam, count=0, edges_count=0) for fam in ALL_FAMILIES],
+            ),
+            summary=msg,
+            questions=[],
+            trace=[{"step": "out_of_scope", "action": "returned_empty"}],
+            assumptions=[],
+            warnings=warnings,
+        )
+
+    ret_cfg = load_thresholds().get("retrieval", {})
+    max_per_cat = int(ret_cfg.get("max_nodes_per_category", 15))
+    max_graph_nodes = int(ret_cfg.get("max_graph_nodes", 60))
+    max_excerpt = min(1200, int(ret_cfg.get("max_excerpt_chars", 1200)))
+
+    # 1. Regrouper les nœuds de référentiels par (source_id, source_version)
+    ref_nodes = [n for n in traversal.nodes.values() if not n.id.startswith("concept:")]
+    ref_nodes.sort(key=lambda n: (-traversal.scores.get(n.id, 0.0), n.id))
+
+    grouped: dict[tuple[str, str], dict[str, list[RelevanceItem]]] = defaultdict(
+        lambda: {
+            "obligations_exigences": [],
+            "recommandations_methodes": [],
+            "risques_techniques_attaque": [],
+            "vulnerabilites": [],
+            "dommages": [],
+            "objectifs_controle": [],
+            "mesures": [],
+            "sanctions_echeances": [],
+        }
+    )
+
+    has_unreviewed = False
+    for node in ref_nodes:
+        if node.provenance.review_status != ReviewStatus.VALIDATED:
+            has_unreviewed = True
+        key = (node.provenance.source_id, node.provenance.source_version)
+        bucket = _bucket_for_node(node)
+        if len(grouped[key][bucket]) >= max_per_cat:
+            continue
+        path = traversal.paths.get(node.id, [])
+        excerpt = (node.text or node.definition or "")[:max_excerpt] or None
+        badges = {
+            "kind": node.kind,
+            "family": node.family.value,
+            "force": node.force.value if node.force else None,
+            "review_status": node.provenance.review_status.value,
+            "asserted_by": node.provenance.asserted_by.value,
+            "version": node.provenance.source_version,
+            "score": traversal.scores.get(node.id, 0.0),
+        }
+        item = RelevanceItem(
+            id=node.id,
+            title=node.label_fr if options.language == "fr" else (node.label_en or node.label_fr),
+            badges=badges,
+            relevance_phrase=_template_relevance_phrase(node, path, options.language),
+            source_excerpt=excerpt,
+            source_ref=node.provenance.source_ref,
+            source_url=node.provenance.source_url,
+            retrieved_at=node.provenance.retrieved_at.isoformat() if node.provenance.retrieved_at else None,
+            review_status=node.provenance.review_status,
+            pourquoi=path,
+        )
+        grouped[key][bucket].append(item)
+
+    par_referentiel = [
+        ParReferentiel(referentiel=src_id, version=ver, **buckets)
+        for (src_id, ver), buckets in sorted(grouped.items())
+    ]
+
+    # 2. Construire le graphe (top max_graph_nodes + entités d'entrée)
+    top_node_ids = {n.id for n in ref_nodes[:max_graph_nodes]}
+    for a in anchors:
+        if a.concept_id and a.concept_id in traversal.nodes:
+            top_node_ids.add(a.concept_id)
+
+    graph_nodes: list[GraphNode] = []
+    graph_edges: list[GraphEdge] = []
+
+    for nid in sorted(top_node_ids):
+        n = traversal.nodes[nid]
+        graph_nodes.append(GraphNode(
+            id=n.id,
+            label=n.label_fr[:80],
+            family=n.family.value,
+            kind=n.kind,
+            score=traversal.scores.get(n.id, 0.0),
+            is_input_entity=False,
+        ))
+
+    # Ajouter les entités de la saisie reliées à leur ancrage (§1.4)
+    for idx_e, anc in enumerate(anchors):
+        if anc.concept_id and anc.concept_id in top_node_ids:
+            eid = f"input:entity:{idx_e}"
+            graph_nodes.append(GraphNode(
+                id=eid,
+                label=anc.text[:60],
+                family="SystemeIA",
+                kind="InputEntity",
+                score=anc.score,
+                is_input_entity=True,
+                anchor_status=anc.anchor_status,
+            ))
+            graph_edges.append(GraphEdge(
+                source=eid,
+                target=anc.concept_id,
+                type="ANCHORED_TO",
+                is_unreviewed=False,
+            ))
+
+    for e in traversal.edges:
+        if e.source_id in top_node_ids and e.target_id in top_node_ids:
+            graph_edges.append(GraphEdge(
+                source=e.source_id,
+                target=e.target_id,
+                type=e.type.value,
+                is_unreviewed=(e.provenance.review_status != ReviewStatus.VALIDATED),
+            ))
+
+    # Vue Ontologie : les 6 familles figées
+    fam_counts: dict[str, int] = {fam: 0 for fam in ALL_FAMILIES}
+    fam_edges: dict[str, int] = {fam: 0 for fam in ALL_FAMILIES}
+    node_fam_map = {gn.id: gn.family for gn in graph_nodes}
+    for gn in graph_nodes:
+        if not gn.is_input_entity and gn.family in fam_counts:
+            fam_counts[gn.family] += 1
+    for ge in graph_edges:
+        sf = node_fam_map.get(ge.source)
+        tf = node_fam_map.get(ge.target)
+        if sf in fam_edges:
+            fam_edges[sf] += 1
+        if tf in fam_edges and tf != sf:
+            fam_edges[tf] += 1
+
+    family_view = [
+        FamilyView(family=fam, count=fam_counts[fam], edges_count=fam_edges[fam])
+        for fam in ALL_FAMILIES
+    ]
+
+    # 3. Hypothèses & avertissements (R6, R7)
+    assumptions: list[str] = []
+    if not clean_ctx.get("role_detecte"):
+        assumptions.append("Rôle non précisé dans la saisie : analyse réalisée sans filtrage par rôle acteur.")
+    else:
+        assumptions.append(f"Rôle détecté : {clean_ctx['role_detecte']}.")
+
+    all_warnings = list(warnings)
+    if has_unreviewed:
+        all_warnings.append(
+            "Des éléments présentés ont un statut de revue « non revu » ou « revue humaine requise » (aucune validation humaine enregistrée)."
+        )
+
+    total_items = sum(
+        len(pr.obligations_exigences)
+        + len(pr.recommandations_methodes)
+        + len(pr.risques_techniques_attaque)
+        + len(pr.vulnerabilites)
+        + len(pr.dommages)
+        + len(pr.objectifs_controle)
+        + len(pr.mesures)
+        + len(pr.sanctions_echeances)
+        for pr in par_referentiel
+    )
+    summary = (
+        f"Analyse terminée : {total_items} élément(s) pertinent(s) réparti(s) sur {len(par_referentiel)} référentiel(s). "
+        f"Couverture : {coverage.exact} reconnu(s), {coverage.approx} approximé(s), {coverage.non_couvert} non couvert(s). "
+        "Aide à l'analyse, pas un avis juridique."
+    )
+
+    return AnalyzeResponse(
+        situation=clean_situation,
+        coverage=coverage,
+        par_referentiel=par_referentiel,
+        graph=GraphResult(nodes=graph_nodes, edges=graph_edges, family_view=family_view),
+        summary=summary,
+        questions=_build_questions(clean_situation),
+        trace=traversal.trace,
+        assumptions=assumptions,
+        warnings=all_warnings,
+    )

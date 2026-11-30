@@ -1,0 +1,47 @@
+# config/thresholds.yaml — Seuils documentés pour ancrage, scoring et hors-périmètre
+
+anchoring:
+  exact_threshold: 0.72
+  approx_threshold: 0.35
+  rrf_k: 60
+  max_anchors: 12
+
+scoring:
+  anchor_weight: 0.40
+  distance_decay: 0.45
+  review_bonus_validated: 0.12
+  review_bonus_source: 0.08
+  review_penalty_needs_review: -0.05
+  force_weights:
+    "Obligation légale": 0.15
+    "Exigence certifiable": 0.10
+    "Exigence interne": 0.08
+    "Recommandation": 0.05
+    "Information": 0.02
+  edge_weights:
+    IMPOSES_ON: 1.00
+    APPLIES_TO: 1.00
+    SANCTIONED_BY: 0.95
+    MITIGATES: 0.92
+    TARGETS: 0.90
+    EXPLOITS: 0.88
+    REQUIRES: 0.88
+    ACHIEVES: 0.85
+    ACHIEVES_TACTIC: 0.80
+    CAUSES: 0.80
+    QUALIFIES_AS: 0.85
+    MAPS_TO: 0.72
+    EQUIVALENT_TO: 0.75
+    RENAMED_TO: 0.75
+    PART_OF: 0.65
+    SUBCLASS_OF: 0.70
+    INSTANCE_OF: 0.60
+
+retrieval:
+  default_depth: 2
+  max_nodes_per_category: 15
+  max_graph_nodes: 60
+  max_excerpt_chars: 1200
+
+out_of_scope:
+  min_domain_signals: 1
