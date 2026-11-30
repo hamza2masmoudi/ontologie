@@ -149,6 +149,9 @@ async def traverse_graph(
     for fr_term, en_list in fr_en.items():
         if fr_term in low_safe:
             extra_queries.extend(en_list)
+    # Normaliser "Article 53" -> "Art. 53" pour cibler directement les dispositions AI Act
+    for art_num in re.findall(r"\b(?:article|art\.?)\s+(\d+)\b", safe_text, re.I):
+        extra_queries.append(f"Art. {art_num}")
     if "defense_cyber_ia" in situation.directions:
         extra_queries.extend(["detection monitoring incident", "network traffic analysis"])
     if "attaque_ia" in situation.directions:
