@@ -717,3 +717,46 @@ body {
     .workbench-right { position: static; order: -1; }
     .cy-canvas-split { height: 390px; min-height: 360px; }
 }
+
+/* ===== STREAMLINED UX : BULLE COMPACTE, MENU EXPORTER, SCÉNARIOS PROGRESSIFS ===== */
+.user-bubble { cursor: pointer; }
+.user-bubble-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.export-menu { position: relative; }
+.export-menu summary { list-style: none; }
+.export-menu summary::-webkit-details-marker { display: none; }
+.export-dropdown {
+    position: absolute; right: 0; top: calc(100% + 5px); z-index: 35;
+    min-width: 195px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm); box-shadow: 0 8px 24px rgba(17, 18, 20, 0.12);
+    padding: 0.3rem; display: flex; flex-direction: column; gap: 0.15rem;
+}
+.export-opt {
+    background: none; border: none; text-align: left; font-family: inherit;
+    font-size: 0.78rem; color: var(--ink-1); padding: 0.42rem 0.6rem;
+    border-radius: 4px; cursor: pointer;
+}
+.export-opt:hover { background: var(--surface-subtle); }
+
+.scenario-collapsed {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-md); overflow: hidden;
+}
+.scenario-collapsed-head {
+    list-style: none; cursor: pointer; padding: 0.72rem 1rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 0.65rem;
+}
+.scenario-collapsed-head::-webkit-details-marker { display: none; }
+.scenario-collapsed-head:hover { background: var(--surface-subtle); }
+.sc-collapsed-title { font-size: 0.86rem; font-weight: 600; color: var(--ink-1); }
+.scenario-card-nested { border: none; border-top: 1px solid var(--border); border-radius: 0; }
+
+.turn-status-line {
+    display: flex; justify-content: flex-end; padding-top: 0.15rem;
+}

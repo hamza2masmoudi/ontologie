@@ -19,13 +19,6 @@ let isBusy = false;
 let currentCy = null;
 let attachedDoc = null; // { filename, kind, pages_or_slides, extracted_text }
 
-const GAP_STORAGE_KEY = 'cartographe_gap_v1';
-const implementedMeasures = new Set(JSON.parse(localStorage.getItem(GAP_STORAGE_KEY) || '[]'));
-
-function saveGapState() {
-    try { localStorage.setItem(GAP_STORAGE_KEY, JSON.stringify(Array.from(implementedMeasures))); } catch {}
-}
-
 // ===== EXEMPLES NATURELS =====
 const EXAMPLES = {
     precise: "Nous sommes une banque française (déployeur). Un agent IA lit les emails entrants, interroge notre base vectorielle de contrats et appelle notre API ERP en écriture via un serveur MCP. Un humain valide uniquement les paiements > 10k€. Quels sont nos scénarios de risque et comment sécuriser cette architecture ?",
@@ -442,71 +435,141 @@ async function streamIntoElement(payload, targetEl, modelNoteEl) {
     return finalClean;
 }
 
-// ===== RENDU PRINCIPAL ADAPTATIF MONO-VUE : SÉCURISATION DIRECTE (RISQUES) OU CONFORMITÉ (AUDIT) =====
+// ===== FILTRAGE CONTEXTUEL DE LA CARTOGRAPHIE SELON LA VUE ACTIVE =====
+function filterDecisionGraphForMode(decisionGraph, mode) {
+    if (!decisionGraph || !decisionGraph.nodes?.length) return decisionGraph;
+    if (mode === 'risk_direct') {
+        // Vue Risques : garder uniquement Architecture (0) → Scénarios (1) ← Sécurisation directe (2)
+        const nodes = decisionGraph.nodes.filter(n => (n.col ?? 0) <= 2);
+        const ids = new Set(nodes.map(n => n.id));
+        const edges = (decisionGraph.edges || []).filter(e => ids.has(e.source) && ids.has(e.target));
+        const columns = (decisionGraph.columns || []).filter(c => c.index <= 2);
+        return { columns, nodes, edges };
+    }
+    // Vue Conformité : si la colonne 3 (Obligations) existe, compacter en 2-3 colonnes propres (Système → Obligations / Jalons)
+    const hasRules = decisionGraph.nodes.some(n => n.role_kind === 'obligation' || n.role_kind === 'sanction');
+    if (!hasRules) return decisionGraph;
+    const isRegLookup = decisionGraph.nodes.some(n => String(n.id || '').startsWith('dg:pil:'));
+    if (isRegLookup) return decisionGraph;
+
+    const nodes = decisionGraph.nodes
+        .filter(n => n.id === 'dg:context' || n.role_kind === 'obligation' || n.role_kind === 'sanction' || n.role_kind === 'barrier')
+        .map(n => {
+            if (n.id === 'dg:context') return { ...n, col: 0 };
+            if (n.role_kind === 'obligation' || n.role_kind === 'sanction') return { ...n, col: 1 };
+            return { ...n, col: 2 };
+        });
+    const ids = new Set(nodes.map(n => n.id));
+    const edges = [];
+    for (const n of nodes) {
+        if (n.col === 1) edges.push({ source: n.id, target: 'dg:context', label: 'impose', kind: 'legal' });
+        if (n.col === 2) edges.push({ source: n.id, target: 'dg:context', label: 'couvre', kind: 'defense' });
+    }
+    return {
+        columns: [
+            { index: 0, title: 'Votre système' },
+            { index: 1, title: 'Obligations AI Act' },
+            { index: 2, title: 'Mesures clés' },
+        ],
+        nodes,
+        edges,
+    };
+}
+
+// ===== RENDU STREAMLINE & PROGRESSIF : 1 SEULE VUE ADAPTÉE À L'INPUT, ZÉRO SATURATION =====
+function renderScenarioCardInner(sc) {
+    const sev = (sc.severity || 'elevee').toLowerCase();
+    const sevLbl = sev === 'critique' ? 'CRITIQUE' : sev === 'elevee' ? 'ÉLEVÉE' : 'MOYENNE';
+    const mits = (sc.direct_mitigations || []).slice(0, 2);
+    const srcNodes = (sc.source_nodes || []).slice(0, 2);
+    return `
+        <div class="scenario-attack-col">
+            <div class="scenario-top-meta">
+                <span class="sc-id">${escapeHtml(sc.id)}</span>
+                <span class="tag ${sev === 'critique' ? 'tag-p0' : 'tag-p1'}">${sevLbl}</span>
+                <span class="sc-surface">${escapeHtml(sc.surface || '')}</span>
+            </div>
+            <h3 class="scenario-title" data-sc-title>${escapeHtml(sc.title)}</h3>
+            <ol class="attack-path-steps">
+                <li><span class="step-label">1 · Entrée</span> <span data-sc-s1>${escapeHtml(sc.step_1_entry || '')}</span></li>
+                <li><span class="step-label">2 · Attaque</span> <span data-sc-s2>${escapeHtml(sc.step_2_exploit || '')}</span></li>
+                <li><span class="step-label">3 · Impact</span> <span data-sc-s3>${escapeHtml(sc.step_3_impact || '')}</span></li>
+            </ol>
+            ${srcNodes.length ? `
+                <div class="sc-source-chips">
+                    ${srcNodes.map(sn => `
+                        <button type="button" class="sc-src-chip" data-open-id="${escapeHtml(sn.id)}" title="${escapeHtml(sn.title || '')}">
+                            ${escapeHtml(REFERENTIEL_LABELS[sn.referentiel] || sn.referentiel)} · ${escapeHtml(sn.source_ref || '')}
+                        </button>
+                    `).join('')}
+                </div>
+            ` : ''}
+        </div>
+        <div class="scenario-defense-col">
+            <div class="sc-def-kicker">Sécurisation directe</div>
+            ${mits.map(m => `
+                <button type="button" class="sc-mit-item" data-open-id="${escapeHtml(m.node_id || '')}">
+                    <div class="sc-mit-top">
+                        <span class="tag tag-${(m.priority || 'P1').toLowerCase()}">${escapeHtml(m.priority || 'P1')}</span>
+                        <span class="tag tag-owner">${escapeHtml(m.owner || 'Équipe')}</span>
+                        ${m.scope === 'fournisseur_contrat' ? '<span class="tag tag-official">Contrat</span>' : ''}
+                    </div>
+                    <div class="sc-mit-title">${escapeHtml(m.title)}</div>
+                    ${m.source_ref ? `<div class="sc-mit-ref">${escapeHtml(m.source_ref)}</div>` : ''}
+                </button>
+            `).join('')}
+        </div>
+    `;
+}
+
 function renderRiskScenariosBlock(scenarios, actions) {
     if (!scenarios.length) return '';
+    // Divulgation progressive : afficher les 2 scénarios prioritaires ouverts, replier les suivants en 1 ligne
+    const primaryScenarios = scenarios.slice(0, 2);
+    const extraScenarios = scenarios.slice(2);
+    const vendorActions = actions.filter(a => a.scope === 'fournisseur_contrat');
+
     return `
         <div class="scenarios-section">
             <div class="refs-head">
-                <span class="block-kicker">Scénarios de risque &amp; sécurisation directe (${scenarios.length})</span>
-                <span class="block-sub">À gauche : chemin d'attaque compréhensible · À droite : barrières immédiates MITRE ATLAS / OWASP / D3FEND</span>
+                <span class="block-kicker">Ce que vous risquez &amp; sécurisation directe</span>
+                <span class="block-sub">Cliquez sur une mesure ou un code pour ouvrir la source officielle</span>
             </div>
             <div class="scenario-cards-list">
-                ${scenarios.map(sc => {
+                ${primaryScenarios.map(sc => `
+                    <article class="scenario-card" data-scenario-card="${escapeHtml(sc.id)}">
+                        ${renderScenarioCardInner(sc)}
+                    </article>
+                `).join('')}
+
+                ${extraScenarios.map(sc => {
                     const sev = (sc.severity || 'elevee').toLowerCase();
                     const sevLbl = sev === 'critique' ? 'CRITIQUE' : sev === 'elevee' ? 'ÉLEVÉE' : 'MOYENNE';
-                    const mits = sc.direct_mitigations || [];
-                    const srcNodes = sc.source_nodes || [];
                     return `
-                        <article class="scenario-card" data-scenario-card="${escapeHtml(sc.id)}">
-                            <div class="scenario-attack-col">
+                        <details class="scenario-collapsed" data-scenario-card="${escapeHtml(sc.id)}">
+                            <summary class="scenario-collapsed-head">
                                 <div class="scenario-top-meta">
                                     <span class="sc-id">${escapeHtml(sc.id)}</span>
                                     <span class="tag ${sev === 'critique' ? 'tag-p0' : 'tag-p1'}">${sevLbl}</span>
-                                    <span class="sc-surface">${escapeHtml(sc.surface || '')}</span>
+                                    <strong class="sc-collapsed-title" data-sc-title>${escapeHtml(sc.title)}</strong>
                                 </div>
-                                <h3 class="scenario-title" data-sc-title>${escapeHtml(sc.title)}</h3>
-                                <ol class="attack-path-steps">
-                                    <li><span class="step-label">1 · Entrée</span> <span data-sc-s1>${escapeHtml(sc.step_1_entry || '')}</span></li>
-                                    <li><span class="step-label">2 · Attaque</span> <span data-sc-s2>${escapeHtml(sc.step_2_exploit || '')}</span></li>
-                                    <li><span class="step-label">3 · Impact</span> <span data-sc-s3>${escapeHtml(sc.step_3_impact || '')}</span></li>
-                                </ol>
-                                ${srcNodes.length ? `
-                                    <div class="sc-source-chips">
-                                        ${srcNodes.slice(0, 3).map(sn => `
-                                            <button type="button" class="sc-src-chip" data-open-id="${escapeHtml(sn.id)}" title="${escapeHtml(sn.title || '')}">
-                                                ${escapeHtml(REFERENTIEL_LABELS[sn.referentiel] || sn.referentiel)} · ${escapeHtml(sn.source_ref || '')}
-                                            </button>
-                                        `).join('')}
-                                    </div>
-                                ` : ''}
+                                <span class="ref-expand-hint">Voir le chemin d'attaque ▾</span>
+                            </summary>
+                            <div class="scenario-card scenario-card-nested">
+                                ${renderScenarioCardInner(sc)}
                             </div>
-                            <div class="scenario-defense-col">
-                                <div class="sc-def-kicker">Sécurisation directe à poser</div>
-                                ${mits.length ? mits.map(m => `
-                                    <button type="button" class="sc-mit-item" data-open-id="${escapeHtml(m.node_id || '')}">
-                                        <div class="sc-mit-top">
-                                            <span class="tag tag-${(m.priority || 'P1').toLowerCase()}">${escapeHtml(m.priority || 'P1')}</span>
-                                            <span class="tag tag-owner">${escapeHtml(m.owner || 'Équipe')}</span>
-                                            ${m.scope === 'fournisseur_contrat' ? '<span class="tag tag-official">Contrat fournisseur</span>' : ''}
-                                        </div>
-                                        <div class="sc-mit-title">${escapeHtml(m.title)}</div>
-                                        ${m.source_ref ? `<div class="sc-mit-ref">${escapeHtml(m.source_ref)}</div>` : ''}
-                                    </button>
-                                `).join('') : `<p class="sc-empty-mit">Consulter les mesures dans le plan d'action ci-dessous.</p>`}
-                            </div>
-                        </article>
+                        </details>
                     `;
                 }).join('')}
             </div>
         </div>
-        ${actions.some(a => a.scope === 'fournisseur_contrat') ? `
+        ${vendorActions.length ? `
             <div class="visual-actions-wrap">
                 <div class="refs-head">
-                    <span class="block-kicker">À exiger de votre fournisseur (contractuel)</span>
+                    <span class="block-kicker">À exiger contractuellement du fournisseur</span>
                 </div>
                 <div class="action-tiles-grid">
-                    ${actions.filter(a => a.scope === 'fournisseur_contrat').map(a => `
+                    ${vendorActions.map(a => `
                         <button type="button" class="action-tile" data-open-id="${escapeHtml(a.node_id || '')}">
                             <div class="action-tile-top">
                                 <span class="tag tag-${(a.priority || 'P1').toLowerCase()}">${escapeHtml(a.priority)}</span>
@@ -514,7 +577,7 @@ function renderRiskScenariosBlock(scenarios, actions) {
                                 <span class="tag tag-owner">${escapeHtml(a.owner)}</span>
                             </div>
                             <div class="action-tile-title">${escapeHtml(a.title_fr)}</div>
-                            <div class="action-tile-src">selon ${escapeHtml((a.sources_cited || []).join(' · '))}</div>
+                            <div class="action-tile-src">${escapeHtml((a.sources_cited || []).join(' · '))}</div>
                         </button>
                     `).join('')}
                 </div>
@@ -523,28 +586,42 @@ function renderRiskScenariosBlock(scenarios, actions) {
     `;
 }
 
+function renderComplianceRuleCard(r) {
+    return `
+        <button type="button" class="compliance-rule-card ${r.severity === 'alerte_critique' ? 'rule-crit' : ''}" data-open-id="${escapeHtml(r.node_id || '')}">
+            <div class="rule-card-top">
+                <span class="tag ${r.severity === 'alerte_critique' ? 'tag-p0' : 'tag-official'}">${escapeHtml(r.article_ref)}</span>
+                ${r.effective_date ? `<span class="tag tag-p1">${escapeHtml(r.effective_date)}</span>` : ''}
+            </div>
+            <div class="rule-card-title">${escapeHtml(r.title_fr)}</div>
+            <div class="rule-card-gap">${escapeHtml(r.gap_note)}</div>
+            ${r.deliverable_fr ? `<div class="rule-card-deliv"><strong>Livrable attendu :</strong> ${escapeHtml(r.deliverable_fr)}</div>` : ''}
+        </button>
+    `;
+}
+
 function renderComplianceBlock(rules, excludedReasons, posture, refCounts, cachedSummaries) {
+    const topRules = rules.slice(0, 4);
+    const moreRules = rules.slice(4);
     return `
         ${posture ? `<div class="compliance-posture-box">${escapeHtml(posture)}</div>` : ''}
         ${rules.length ? `
             <div class="compliance-section">
                 <div class="refs-head">
-                    <span class="block-kicker">Obligations applicables, échéances &amp; livrables d'audit (${rules.length})</span>
+                    <span class="block-kicker">Obligations applicables &amp; échéances (${rules.length})</span>
                     <span class="block-sub">Cliquez sur un article pour consulter le texte officiel</span>
                 </div>
                 <div class="compliance-rules-grid">
-                    ${rules.map(r => `
-                        <button type="button" class="compliance-rule-card ${r.severity === 'alerte_critique' ? 'rule-crit' : ''}" data-open-id="${escapeHtml(r.node_id || '')}">
-                            <div class="rule-card-top">
-                                <span class="tag ${r.severity === 'alerte_critique' ? 'tag-p0' : 'tag-official'}">${escapeHtml(r.article_ref)}</span>
-                                ${r.effective_date ? `<span class="tag tag-p1">${escapeHtml(r.effective_date)}</span>` : ''}
-                            </div>
-                            <div class="rule-card-title">${escapeHtml(r.title_fr)}</div>
-                            <div class="rule-card-gap">${escapeHtml(r.gap_note)}</div>
-                            ${r.deliverable_fr ? `<div class="rule-card-deliv"><strong>Preuve / livrable :</strong> ${escapeHtml(r.deliverable_fr)}</div>` : ''}
-                        </button>
-                    `).join('')}
+                    ${topRules.map(renderComplianceRuleCard).join('')}
                 </div>
+                ${moreRules.length ? `
+                    <details class="excluded-compact">
+                        <summary>+ ${moreRules.length} autre${moreRules.length > 1 ? 's' : ''} obligation${moreRules.length > 1 ? 's' : ''} applicable${moreRules.length > 1 ? 's' : ''} (${moreRules.map(r => r.article_ref).join(', ')}) ▾</summary>
+                        <div class="compliance-rules-grid" style="margin-top:0.6rem;">
+                            ${moreRules.map(renderComplianceRuleCard).join('')}
+                        </div>
+                    </details>
+                ` : ''}
             </div>
         ` : ''}
 
@@ -559,8 +636,8 @@ function renderComplianceBlock(rules, excludedReasons, posture, refCounts, cache
 
         <div class="refs-section">
             <div class="refs-head">
-                <span class="block-kicker">Ce que chaque référentiel demande (${refCounts.length})</span>
-                <span class="block-sub">Traduction en langage clair · Dépliez un référentiel pour accéder aux articles officiels</span>
+                <span class="block-kicker">Référentiels mobilisés (${refCounts.length})</span>
+                <span class="block-sub">Résumé en langage clair · Dépliez pour consulter les extraits officiels</span>
             </div>
             <div class="ref-summary-grid">
                 ${refCounts.map(rc => {
@@ -576,7 +653,7 @@ function renderComplianceBlock(rules, excludedReasons, posture, refCounts, cache
                                         <strong>${escapeHtml(lbl)}</strong>
                                         <span class="ref-chip-count">${rc.count}</span>
                                     </span>
-                                    <span class="ref-expand-hint">Articles officiels ▾</span>
+                                    <span class="ref-expand-hint">Textes officiels ▾</span>
                                 </div>
                                 <div class="ref-summary-text ${cachedTxt ? '' : 'ref-summary-loading'}" data-ref-summary="${escapeHtml(rc.id)}" data-fallback="${escapeHtml(rc.fallback)}">
                                     ${escapeHtml(cachedTxt || 'Reformulation en langage clair…')}
@@ -627,61 +704,50 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
         return { id: r.referentiel, version: r.version, count, data: r, fallback: firstTitles };
     }).filter(x => x.count > 0);
 
+    const canSwitchLens = isRiskMode ? (rules.length > 0 || refCounts.length > 0) : scenarios.length > 0;
     const primaryContentHtml = isRiskMode
         ? renderRiskScenariosBlock(scenarios, actions)
         : renderComplianceBlock(rules, excludedReasons, rr.compliance_posture || '', refCounts, analysis._refSummaries);
 
-    const secondaryLensHtml = isRiskMode
-        ? `
-            <details class="secondary-lens">
-                <summary class="secondary-lens-head">
-                    <span>Voir aussi le volet Conformité &amp; Référentiels officiels (${rules.length} obligation${rules.length > 1 ? 's' : ''} · ${refCounts.length} référentiel${refCounts.length > 1 ? 's' : ''})</span>
-                    <span class="ref-expand-hint">Déplier ▾</span>
-                </summary>
-                <div class="secondary-lens-body">
-                    ${renderComplianceBlock(rules, excludedReasons, rr.compliance_posture || '', refCounts, analysis._refSummaries)}
-                </div>
-            </details>
-        `
-        : (scenarios.length ? `
-            <details class="secondary-lens">
-                <summary class="secondary-lens-head">
-                    <span>Voir aussi les scénarios de risque &amp; sécurisation directe (${scenarios.length} scénario${scenarios.length > 1 ? 's' : ''})</span>
-                    <span class="ref-expand-hint">Déplier ▾</span>
-                </summary>
-                <div class="secondary-lens-body">
-                    ${renderRiskScenariosBlock(scenarios, actions)}
-                </div>
-            </details>
-        ` : '');
+    const filteredDecisionGraph = filterDecisionGraphForMode(analysis.decision_graph, activeMode);
 
     turnEl.innerHTML = `
-        <!-- BANDEAU VISUEL ADAPTATIF PLEINE LARGEUR -->
+        <!-- BANDEAU SUPÉRIEUR STREAMLINED : STRICTEMENT ADAPTÉ À LA VUE ACTIVE -->
         <div class="visual-kpi-strip">
             <div class="vkpi-main">
                 <span class="mode-badge-pill ${isRiskMode ? 'mode-risk' : 'mode-compliance'}">
-                    ${isRiskMode ? 'Vue Risques & Sécurisation directe' : 'Vue Conformité & Audit'}
+                    ${isRiskMode ? 'Risques & Sécurisation' : 'Conformité & Audit'}
                 </span>
-                <span class="vkpi-role">${escapeHtml(role)}</span>
-                <span class="vkpi-qual">${escapeHtml(qual)}</span>
+                ${role !== 'Non précisé' ? `<span class="vkpi-role">${escapeHtml(role)}</span>` : ''}
+                ${isRiskMode
+                    ? `<span class="vkpi-qual"><strong>${scenarios.length}</strong> scénario${scenarios.length > 1 ? 's' : ''} d'attaque · <strong>${p0Count}</strong> priorité${p0Count > 1 ? 's' : ''} P0</span>`
+                    : `<span class="vkpi-qual">${escapeHtml(qual)}</span>`
+                }
             </div>
             <div class="vkpi-counters">
-                <span class="vkpi-pill vkpi-danger"><strong>${scenarios.length}</strong> scénario${scenarios.length > 1 ? 's' : ''}</span>
-                <span class="vkpi-pill vkpi-p0"><strong>${p0Count}</strong> priorité${p0Count > 1 ? 's' : ''} P0</span>
-                <span class="vkpi-pill"><strong>${rules.length}</strong> obligation${rules.length > 1 ? 's' : ''}</span>
-                <button type="button" class="mode-switch-btn" id="btn-switch-lens" title="Basculer l'angle d'affichage">
-                    ${isRiskMode ? 'Passer en vue Conformité ⇄' : 'Passer en vue Risques ⇄'}
-                </button>
+                ${canSwitchLens ? `
+                    <button type="button" class="mode-switch-btn" id="btn-switch-lens">
+                        ${isRiskMode ? `Voir la conformité (${rules.length}) ⇄` : `Voir les risques (${scenarios.length}) ⇄`}
+                    </button>
+                ` : ''}
+                <details class="export-menu">
+                    <summary class="mode-switch-btn">Exporter ▾</summary>
+                    <div class="export-dropdown">
+                        <button type="button" class="export-opt" id="btn-inline-pdf">Note PDF / Imprimer</button>
+                        <button type="button" class="export-opt" id="btn-inline-md">Rapport Markdown (.md)</button>
+                        <button type="button" class="export-opt" id="btn-open-audit">Trace &amp; exclusions (audit)</button>
+                    </div>
+                </details>
             </div>
         </div>
 
-        <!-- ANGLES MORTS & NOTICES DE PÉRIMÈTRE -->
-        ${blindSpots.map(bs => `
+        <!-- ALERTES CONTEXTUELLES UNIQUEMENT SI PERTINENTES POUR LA VUE -->
+        ${isRiskMode ? blindSpots.map(bs => `
             <div class="blindspot-strip">
-                <span class="blindspot-badge">Angle mort détecté</span>
+                <span class="blindspot-badge">Angle mort</span>
                 <span>${escapeHtml(bs)}</span>
             </div>
-        `).join('')}
+        `).join('') : ''}
 
         ${notices.length ? `
             <div class="r9-notice-strip">
@@ -690,56 +756,46 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
             </div>
         ` : ''}
 
-        <!-- ESPACE DE TRAVAIL 2 COLONNES : CONTENU STRUCTURÉ À GAUCHE + CARTOGRAPHIE FIXE À DROITE -->
+        <!-- ESPACE 2 COLONNES ÉPURÉ : CONTENU À GAUCHE + CARTOGRAPHIE FOCALISÉE À DROITE -->
         <div class="workbench-split">
             <div class="workbench-left">
-                <!-- CONTENU PRINCIPAL ADAPTÉ À L'INPUT -->
                 ${primaryContentHtml}
-
-                <!-- VOLET COMPLÉMENTAIRE REPLIÉ AU BESOIN -->
-                ${secondaryLensHtml}
-
-                <!-- OUTILS AVANCÉS « AU BESOIN » -->
-                <div class="turn-actions-bar">
-                    <div class="turn-tools">
-                        <button type="button" class="tool-pill" data-drawer="reasoning">Raisonnement &amp; exclusions</button>
-                        <button type="button" class="tool-pill" data-drawer="playbook">Plan d'action &amp; Gap</button>
-                        <button type="button" class="tool-pill" data-drawer="whatif">Simuler « Et si… ? »</button>
-                        <button type="button" class="tool-pill" id="btn-inline-pdf">Dossier PDF</button>
-                        <button type="button" class="tool-pill" id="btn-inline-md">Markdown</button>
-                        <button type="button" class="tool-pill" data-drawer="trace">Trace d'audit</button>
-                    </div>
-                    <span class="turn-model-note">${isRiskMode ? 'Reformulation des scénarios en cours (LLM local)…' : 'Synthèse par référentiel en cours (LLM local)…'}</span>
+                <div class="turn-status-line">
+                    <span class="turn-model-note">${isRiskMode ? 'Reformulation des scénarios en langage clair…' : 'Résumés par référentiel en langage clair…'}</span>
                 </div>
-                <div id="tool-drawer" class="on-demand-drawer" hidden></div>
             </div>
 
             <aside class="workbench-right">
                 <div class="card-block graph-card graph-card-sticky">
                     <div class="card-block-head">
                         <div>
-                            <span class="block-kicker">${isRiskMode ? 'Cartographie risques & barrières' : 'Cartographie réglementaire'}</span>
+                            <span class="block-kicker">${isRiskMode ? 'Cartographie des risques' : 'Cartographie réglementaire'}</span>
                         </div>
                         <div class="graph-mode-switch">
-                            <button type="button" class="mode-link active" data-gmode="decision">Décisionnelle</button>
-                            <button type="button" class="mode-link" data-gmode="full">Complète</button>
+                            <button type="button" class="mode-link active" data-gmode="decision">Synthèse</button>
+                            <button type="button" class="mode-link" data-gmode="full">Graphe complet</button>
                             <button type="button" class="mode-link" id="btn-cy-fit" title="Recentrer la vue">Recentrer</button>
                         </div>
                     </div>
                     <div class="cy-canvas cy-canvas-split" id="cy-decision"></div>
                     <div class="graph-card-foot">
-                        <span class="gleg"><i style="background:#111214;"></i>Architecture</span>
-                        <span class="gleg"><i style="background:#DC2626;"></i>Risque</span>
-                        <span class="gleg"><i style="background:#15803D;"></i>Barrière</span>
-                        <span class="gleg"><i style="background:#B45309;"></i>Obligation</span>
-                        <span class="gleg-hint">Cliquez un nœud · Molette pour zoomer</span>
+                        ${isRiskMode ? `
+                            <span class="gleg"><i style="background:#111214;"></i>Architecture</span>
+                            <span class="gleg"><i style="background:#DC2626;"></i>Risque</span>
+                            <span class="gleg"><i style="background:#15803D;"></i>Barrière</span>
+                        ` : `
+                            <span class="gleg"><i style="background:#111214;"></i>Système</span>
+                            <span class="gleg"><i style="background:#B45309;"></i>Obligation</span>
+                            <span class="gleg"><i style="background:#6D28D9;"></i>Sanction</span>
+                        `}
+                        <span class="gleg-hint">Cliquable · Molette zoom</span>
                     </div>
                 </div>
             </aside>
         </div>
     `;
 
-    // Réappliquer immédiatement les reformulations déjà en mémoire si l'utilisateur bascule d'angle
+    // Réappliquer immédiatement les reformulations déjà en mémoire lors d'une bascule
     if (analysis._scenarioNarratives) applyScenarioNarrativesToDom(turnEl, analysis._scenarioNarratives);
 
     // Bascule 1 clic entre vue Risques et vue Conformité
@@ -747,7 +803,7 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
         renderMainAnalysisTurn(turnEl, analysis, isRiskMode ? 'compliance_audit' : 'risk_direct');
     });
 
-    // Initialiser le graphe décisionnel dans le panneau droit
+    // Cartographie focalisée sur le mode actif
     const cyContainer = turnEl.querySelector('#cy-decision');
     const openById = (id) => {
         if (!id) return;
@@ -755,18 +811,18 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
         if (found) openModal(found.item, found.referentiel);
     };
     if (currentCy) { currentCy.destroy(); currentCy = null; }
-    currentCy = renderDecisionGraph(cyContainer, analysis.decision_graph, { onNodeClick: openById });
+    currentCy = renderDecisionGraph(cyContainer, filteredDecisionGraph, { onNodeClick: openById });
 
     turnEl.querySelector('#btn-cy-fit')?.addEventListener('click', () => {
         if (currentCy) { currentCy.resize(); currentCy.fit(undefined, 20); }
     });
 
-    // Clic sur tout élément sourcé (tuile, mitigation, règle AI Act, chip ATLAS/OWASP) -> ouvre la source officielle
+    // Clic sur tout élément sourcé -> modale officielle
     turnEl.querySelectorAll('[data-open-id]').forEach(btn => {
         btn.addEventListener('click', () => openById(btn.dataset.openId));
     });
 
-    // Bascule Vue décisionnelle / Graphe complet
+    // Bascule Synthèse / Graphe complet
     turnEl.querySelectorAll('[data-gmode]').forEach(btn => {
         btn.addEventListener('click', () => {
             turnEl.querySelectorAll('[data-gmode]').forEach(b => b.classList.toggle('active', b === btn));
@@ -774,12 +830,12 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
             if (btn.dataset.gmode === 'full') {
                 currentCy = renderFullGraph(cyContainer, analysis.graph, { onNodeClick: openById });
             } else {
-                currentCy = renderDecisionGraph(cyContainer, analysis.decision_graph, { onNodeClick: openById });
+                currentCy = renderDecisionGraph(cyContainer, filteredDecisionGraph, { onNodeClick: openById });
             }
         });
     });
 
-    // Dépliage paresseux (au clic) de la liste officielle complète d'un référentiel
+    // Dépliage paresseux des référentiels officiels
     turnEl.querySelectorAll('details.ref-summary-card').forEach(det => {
         det.addEventListener('toggle', () => {
             if (!det.open) return;
@@ -794,29 +850,62 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
         });
     });
 
-    // Outils à la demande (Raisonnement / Plan d'action / Et si / Trace)
-    const toolDrawer = turnEl.querySelector('#tool-drawer');
-    let openedTool = null;
-    turnEl.querySelectorAll('[data-drawer]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const name = btn.dataset.drawer;
-            if (openedTool === name) {
-                openedTool = null;
-                toolDrawer.hidden = true;
-                btn.classList.remove('active');
-                return;
-            }
-            openedTool = name;
-            turnEl.querySelectorAll('[data-drawer]').forEach(b => b.classList.toggle('active', b === btn));
-            if (name === 'reasoning') renderReasoningDrawer(toolDrawer, analysis.reasoning_report || {});
-            else if (name === 'playbook') renderPlaybookDrawer(toolDrawer, analysis.technical_playbook || [], analysis.reasoning_report || {});
-            else if (name === 'whatif') renderWhatIfDrawer(toolDrawer, activeBaseText);
-            else if (name === 'trace') renderTraceDrawer(toolDrawer, analysis);
-        });
-    });
+    // Menu Exporter / Audit
+    const closeExportMenu = () => {
+        const det = turnEl.querySelector('.export-menu');
+        if (det) det.open = false;
+    };
+    turnEl.querySelector('#btn-inline-pdf')?.addEventListener('click', () => { closeExportMenu(); openPrintableDossier(); });
+    turnEl.querySelector('#btn-inline-md')?.addEventListener('click', () => { closeExportMenu(); exportMarkdown(); });
+    turnEl.querySelector('#btn-open-audit')?.addEventListener('click', () => { closeExportMenu(); openAuditModal(analysis); });
+}
 
-    turnEl.querySelector('#btn-inline-pdf')?.addEventListener('click', openPrintableDossier);
-    turnEl.querySelector('#btn-inline-md')?.addEventListener('click', exportMarkdown);
+// ===== MODALE D'AUDIT TECHNIQUE (EXCLUSIONS + ANCRAGE + TRACE JSON — HORS VUE PRINCIPALE) =====
+function openAuditModal(analysis) {
+    const modal = document.getElementById('resource-modal');
+    const title = document.getElementById('resource-modal-title');
+    const body = document.getElementById('resource-modal-body');
+    if (!modal || !title || !body) return;
+    const rr = analysis.reasoning_report || {};
+    const fs = rr.fact_sheet || {};
+    const ents = analysis.situation?.entities || [];
+    const excluded = rr.excluded_reasons || [];
+
+    title.textContent = 'Trace d\'audit & exclusions logiques';
+    body.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:0.85rem;font-size:0.82rem;">
+            <div>
+                <div class="drawer-group-title" style="margin-top:0;">Fiche d'architecture extraite</div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+                    <span class="tag">Mode : ${escapeHtml(analysis.display_mode || 'risk_direct')}</span>
+                    <span class="tag">Rôle : ${escapeHtml(fs.actor_role || '—')}</span>
+                    <span class="tag">Org : ${escapeHtml(fs.org_type || '—')}</span>
+                    <span class="tag">Modèle : ${escapeHtml(fs.model_origin || '—')}</span>
+                    ${(fs.components || []).map(c => `<span class="tag tag-official">${escapeHtml(c)}</span>`).join('')}
+                    ${(fs.existing_controls || []).map(c => `<span class="tag tag-validated">Existant : ${escapeHtml(c)}</span>`).join('')}
+                </div>
+            </div>
+            ${excluded.length ? `
+                <div>
+                    <div class="drawer-group-title">Exclusions conditionnelles (${excluded.length})</div>
+                    <ul style="padding-left:1.15rem;color:var(--ink-2);line-height:1.5;">
+                        ${excluded.map(ex => `<li>${escapeHtml(ex)}</li>`).join('')}
+                    </ul>
+                </div>
+            ` : ''}
+            <div>
+                <div class="drawer-group-title">Couverture d'ancrage (${analysis.coverage.exact} reconnus · ${analysis.coverage.approx} approx. · ${analysis.coverage.non_couvert} non couverts)</div>
+                <div class="anchor-list">
+                    ${ents.map(e => `<span class="tag ${e.anchor_status === 'exact' ? 'tag-validated' : 'tag-inferred'}">${escapeHtml(e.text)} → ${escapeHtml(e.concept_label || e.anchor_status)}</span>`).join('')}
+                </div>
+            </div>
+            <details>
+                <summary style="cursor:pointer;font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-3);">JSON complet de la traversée</summary>
+                <pre class="json-display">${escapeHtml(JSON.stringify({ fact_sheet: fs, trace: analysis.trace }, null, 2))}</pre>
+            </details>
+        </div>
+    `;
+    modal.showModal();
 }
 
 // ===== TIROIR 1 : DÉTAIL D'UN RÉFÉRENTIEL AU CLIC =====
@@ -863,242 +952,14 @@ function renderRefDrawer(drawerEl, refData) {
     });
 }
 
-// ===== TIROIR 1B : RAISONNEMENT CONDITIONNEL, ANGLES MORTS & EXCLUSIONS =====
-function renderReasoningDrawer(drawerEl, rr) {
-    if (!rr || (!rr.applicable_rules?.length && !rr.proven_threats?.length)) {
-        drawerEl.innerHTML = '<div class="drawer-head"><strong>Raisonnement conditionnel</strong></div><p style="font-size:0.82rem;color:var(--ink-3);">Aucun raisonnement détaillé disponible.</p>';
-        drawerEl.hidden = false;
-        return;
-    }
-    const fs = rr.fact_sheet || {};
-    const rules = rr.applicable_rules || [];
-    const excluded = rr.excluded_reasons || [];
-    const blindSpots = rr.blind_spots || [];
-    const r9Notices = rr.r9_notices || [];
-    const actions = rr.recommended_actions || [];
-
-    drawerEl.innerHTML = `
-        <div class="drawer-head">
-            <strong>Raisonnement logique &amp; applicabilité</strong>
-            <span class="tag">${escapeHtml(fs.actor_role || '—')} · ${escapeHtml(fs.org_type || '—')} · ${escapeHtml(fs.model_origin || '—')}</span>
-        </div>
-        ${blindSpots.length ? `
-            <div class="drawer-group-title" style="color:var(--p0-ink);">Angles morts sur vos contrôles actuels</div>
-            <div class="drawer-items">
-                ${blindSpots.map(b => `<div class="drawer-item-row" style="background:var(--p0-bg);border-color:var(--p0-border);cursor:default;"><span class="drawer-item-main"><strong style="color:var(--p0-ink);">${escapeHtml(b)}</strong></span></div>`).join('')}
-            </div>
-        ` : ''}
-        <div class="drawer-group-title">Actions A · B · C · D prouvées (${actions.length})</div>
-        <div class="drawer-items">
-            ${actions.map(a => `
-                <button type="button" class="drawer-item-row" data-open-id="${escapeHtml(a.node_id || '')}">
-                    <span class="drawer-item-main">
-                        <strong>${escapeHtml(a.code)}. ${escapeHtml(a.title_fr)}</strong>
-                        <small>${escapeHtml(a.rationale_fr)} · <em>selon ${escapeHtml((a.sources_cited || []).join(', '))}</em></small>
-                    </span>
-                    <span class="drawer-item-tags">
-                        <span class="tag tag-${(a.priority || 'P1').toLowerCase()}">${escapeHtml(a.priority)}</span>
-                        <span class="tag tag-owner">${escapeHtml(a.owner)}</span>
-                    </span>
-                </button>
-            `).join('')}
-        </div>
-        <div class="drawer-group-title">Articles AI Act retenus et leur condition d'applicabilité (${rules.length})</div>
-        <div class="drawer-items">
-            ${rules.map(r => `
-                <button type="button" class="drawer-item-row" data-open-id="${escapeHtml(r.node_id || '')}">
-                    <span class="drawer-item-main">
-                        <strong>${escapeHtml(r.title_fr)}</strong>
-                        <small>Condition : ${escapeHtml(r.condition_matched)} — ${escapeHtml(r.gap_note)}</small>
-                    </span>
-                    <span class="drawer-item-tags"><span class="tag tag-official">${escapeHtml(r.article_ref)}</span></span>
-                </button>
-            `).join('')}
-        </div>
-        ${excluded.length ? `
-            <div class="drawer-group-title">Articles et mesures volontairement écartés (pourquoi)</div>
-            <ul style="padding-left:1.15rem;font-size:0.79rem;color:var(--ink-2);line-height:1.55;">
-                ${excluded.map(ex => `<li>${escapeHtml(ex)}</li>`).join('')}
-            </ul>
-        ` : ''}
-    `;
-    drawerEl.hidden = false;
-    drawerEl.querySelectorAll('[data-open-id]').forEach(btn => {
-        if (!btn.dataset.openId) return;
-        btn.addEventListener('click', () => {
-            const found = itemsById.get(btn.dataset.openId);
-            if (found) openModal(found.item, found.referentiel);
-        });
-    });
-}
-
-// ===== TIROIR 2 : PLAN D'ACTION & GAP (P0–P2 + RACI + CSV JIRA) =====
-function renderPlaybookDrawer(drawerEl, playbook, rr = {}) {
-    const allActions = playbook.flatMap(l => (l.actions || []).map(a => ({ ...a, _layer: l.layer })));
-    const done = allActions.filter(a => implementedMeasures.has(a.id)).length;
-    const p0Todo = allActions.filter(a => a.priority === 'P0' && !implementedMeasures.has(a.id)).length;
-    const pct = allActions.length ? Math.round((done / allActions.length) * 100) : 0;
-
-    drawerEl.innerHTML = `
-        <div class="drawer-head">
-            <div>
-                <strong>Plan d'action &amp; Gap Analysis</strong>
-                <span style="margin-left:0.6rem;font-size:0.78rem;color:var(--ink-2);">${done}/${allActions.length} en place (${pct}%) · ${p0Todo} P0 restant${p0Todo > 1 ? 's' : ''}</span>
-            </div>
-            <button type="button" class="btn-secondary" id="btn-drawer-csv">Exporter CSV (Jira)</button>
-        </div>
-        <div class="drawer-items">
-            ${allActions.map(act => {
-                const checked = implementedMeasures.has(act.id);
-                const pCls = (act.priority || 'P2').toLowerCase();
-                return `
-                    <div class="pb-drawer-row ${checked ? 'done' : ''}">
-                        <input type="checkbox" class="gap-check" data-gap-id="${escapeHtml(act.id)}" ${checked ? 'checked' : ''}>
-                        <div class="pb-drawer-body" data-open-id="${escapeHtml(act.id)}">
-                            <div class="pb-drawer-top">
-                                <strong>${escapeHtml(act.title)}</strong>
-                                <span style="display:inline-flex;gap:0.3rem;flex-wrap:wrap;">
-                                    <span class="tag tag-${pCls}">${escapeHtml(act.priority_label || act.priority)}</span>
-                                    <span class="tag tag-owner">${escapeHtml(act.owner || '')}</span>
-                                </span>
-                            </div>
-                            <small>${escapeHtml(act.acceptance_criterion || act.short_summary || '')}</small>
-                        </div>
-                    </div>
-                `;
-            }).join('') || '<p style="font-size:0.82rem;color:var(--ink-3);">Aucune action technique remontée.</p>'}
-        </div>
-    `;
-    drawerEl.hidden = false;
-
-    drawerEl.querySelector('#btn-drawer-csv')?.addEventListener('click', exportCsv);
-    drawerEl.querySelectorAll('.gap-check').forEach(cb => {
-        cb.addEventListener('change', () => {
-            if (cb.checked) implementedMeasures.add(cb.dataset.gapId);
-            else implementedMeasures.delete(cb.dataset.gapId);
-            saveGapState();
-            renderPlaybookDrawer(drawerEl, playbook);
-        });
-    });
-    drawerEl.querySelectorAll('[data-open-id]').forEach(el => {
-        el.addEventListener('click', () => {
-            const found = itemsById.get(el.dataset.openId);
-            if (found) openModal(found.item, found.referentiel);
-        });
-    });
-}
-
-// ===== TIROIR 3 : SIMULATEUR « ET SI… ? » EN 1 CLIC =====
-function renderWhatIfDrawer(drawerEl, currentText) {
-    const low = (currentText || '').toLowerCase();
-    const scenarios = [];
-    if (/\b(agent|mcp|erp|écriture|ecriture|autonome|virement|paiement)\b/.test(low)) {
-        scenarios.push({
-            label: 'Passer en lecture seule (sans outils d\'écriture MCP/ERP)',
-            target: 'Nous sommes déployeur en interne. Un assistant RAG basé sur un LLM interroge en lecture seule notre base documentaire interne. Aucun appel d\'API en écriture ni serveur MCP. Un humain valide chaque réponse.',
-        });
-    } else {
-        scenarios.push({
-            label: 'Connecter un agent autonome en écriture à l\'ERP via MCP',
-            target: `${currentText} Évolution : ajout d'un agent IA autonome appelant nos APIs ERP en écriture via un serveur MCP et lisant des emails entrants.`,
-        });
-    }
-    if (/\b(recrutement|cv|rh|scoring|crédit|credit|embauche)\b/.test(low)) {
-        scenarios.push({
-            label: 'Limiter à une aide rédactionnelle interne (hors Annexe III)',
-            target: 'Nous sommes déployeur en interne d\'un assistant LLM d\'aide à la rédaction de textes et de synthèses documentaires à usage interne général, avec validation humaine systématique.',
-        });
-    } else {
-        scenarios.push({
-            label: 'Étendre à du scoring RH / CV (impact Annexe III)',
-            target: `${currentText} Le système est utilisé pour la pré-sélection et le scoring de CV pour les équipes RH en Europe.`,
-        });
-    }
-    scenarios.push({
-        label: 'Ajouter supervision SOC / SIEM (D3FEND & NIST 800-53)',
-        target: `${currentText} Le système est supervisé par notre SOC avec journalisation SIEM, contrôles NIST 800-53 et contre-mesures MITRE D3FEND.`,
-    });
-
-    drawerEl.innerHTML = `
-        <div class="drawer-head"><strong>Simulateur d'arbitrage « Et si… ? »</strong><span style="font-size:0.76rem;color:var(--ink-3);">Calcul en ~0,1 s</span></div>
-        <div class="whatif-buttons">
-            ${scenarios.map((s, i) => `<button type="button" class="whatif-btn" data-wi="${i}">${escapeHtml(s.label)}</button>`).join('')}
-        </div>
-        <div id="wi-out" class="whatif-result" hidden></div>
-    `;
-    drawerEl.hidden = false;
-
-    const outBox = drawerEl.querySelector('#wi-out');
-    drawerEl.querySelectorAll('[data-wi]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-            const sc = scenarios[parseInt(btn.dataset.wi, 10)];
-            drawerEl.querySelectorAll('[data-wi]').forEach(b => b.classList.toggle('active', b === btn));
-            outBox.hidden = false;
-            outBox.innerHTML = '<div style="font-size:0.8rem;color:var(--ink-2);">Calcul de l\'arbitrage…</div>';
-            try {
-                const resp = await fetch(`${API_BASE}/diff`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        text_before: currentText,
-                        text_after: sc.target,
-                        options: { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' },
-                    }),
-                });
-                const diff = await resp.json();
-                const avoided = [...(diff.removed_risks || []), ...(diff.removed_obligations || [])].slice(0, 5);
-                const added = [...(diff.added_risks || []), ...(diff.added_obligations || [])].slice(0, 5);
-                outBox.innerHTML = `
-                    <div class="whatif-banner">
-                        <div>
-                            <strong>${escapeHtml(diff.delta_headline)}</strong>
-                            <div style="font-size:0.74rem;color:var(--ink-3);">Repère cible : ${escapeHtml(diff.after_summary?.qualification_hint || '—')}</div>
-                        </div>
-                        <button type="button" class="btn-secondary" id="btn-adopt-wi">Analyser cette variante</button>
-                    </div>
-                    <div class="whatif-cols">
-                        <div class="whatif-col good">
-                            <h4>Évités (-${(diff.removed_risks || []).length} risques · -${(diff.removed_obligations || []).length} obligations)</h4>
-                            <ul>${avoided.map(x => `<li>${escapeHtml(x.title)}<small>${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</small></li>`).join('') || '<li>Aucun élément retiré</li>'}</ul>
-                        </div>
-                        <div class="whatif-col risk">
-                            <h4>Ajoutés (+${(diff.added_risks || []).length} risques · +${(diff.added_obligations || []).length} obligations)</h4>
-                            <ul>${added.map(x => `<li>${escapeHtml(x.title)}<small>${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)}</small></li>`).join('') || '<li>Aucun nouvel élément</li>'}</ul>
-                        </div>
-                    </div>
-                `;
-                outBox.querySelector('#btn-adopt-wi')?.addEventListener('click', () => startNewAnalysis(sc.target));
-            } catch {
-                outBox.innerHTML = '<div style="font-size:0.8rem;color:var(--p0-ink);">Simulation indisponible.</div>';
-            }
-        });
-    });
-}
-
-// ===== TIROIR 4 : TRACE D'AUDIT =====
-function renderTraceDrawer(drawerEl, analysis) {
-    const ents = analysis.situation?.entities || [];
-    drawerEl.innerHTML = `
-        <div class="drawer-head">
-            <strong>Trace d'audit &amp; couverture</strong>
-            <span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--ink-3);">${analysis.coverage.exact} reconnus · ${analysis.coverage.approx} approx. · ${analysis.coverage.non_couvert} non couverts</span>
-        </div>
-        <div class="anchor-list">
-            ${ents.map(e => `<span class="tag ${e.anchor_status === 'exact' ? 'tag-validated' : 'tag-inferred'}">${escapeHtml(e.text)} → ${escapeHtml(e.concept_label || e.anchor_status)}</span>`).join('')}
-        </div>
-        <details style="margin-top:0.75rem;">
-            <summary style="cursor:pointer;font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-3);">JSON complet de la traversée</summary>
-            <pre class="json-display">${escapeHtml(JSON.stringify({ situation: analysis.situation, trace: analysis.trace }, null, 2))}</pre>
-        </details>
-    `;
-    drawerEl.hidden = false;
-}
-
 // ===== UTILITAIRES : BULLES, MARKDOWN SÛR, INDEXATION, MODALE, EXPORTS =====
 function appendUserBubble(text) {
     const div = document.createElement('div');
     div.className = 'user-turn';
-    div.innerHTML = `<div class="user-bubble">${escapeHtml(text)}</div>`;
+    div.innerHTML = `<div class="user-bubble user-bubble-clamp" title="Cliquer pour afficher tout le texte">${escapeHtml(text)}</div>`;
+    div.querySelector('.user-bubble')?.addEventListener('click', e => {
+        e.currentTarget.classList.toggle('user-bubble-clamp');
+    });
     chatThread.appendChild(div);
 }
 
@@ -1255,7 +1116,7 @@ async function openSourcesModal() {
     }
 }
 
-// ===== EXPORTS (PDF / MARKDOWN / CSV) =====
+// ===== EXPORTS MODERNISÉS (PDF / MARKDOWN) =====
 function downloadFile(filename, content, mime) {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -1264,70 +1125,107 @@ function downloadFile(filename, content, mime) {
     URL.revokeObjectURL(url);
 }
 
-function exportCsv() {
-    if (!currentAnalysis) return;
-    const rows = [['Priorite', 'Couche', 'Proprietaire', 'Statut_Gap', 'Action', 'Referentiel', 'Reference', 'Critere_Acceptation']];
-    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    for (const layer of currentAnalysis.technical_playbook || []) {
-        for (const act of layer.actions || []) {
-            rows.push([
-                act.priority || 'P2', layer.layer, act.owner || '',
-                implementedMeasures.has(act.id) ? 'En place' : 'A faire',
-                act.title, REFERENTIEL_LABELS[act.referentiel] || act.referentiel,
-                act.source_ref || '', act.acceptance_criterion || '',
-            ]);
-        }
-    }
-    downloadFile('cartographe-plan-action.csv', '\uFEFF' + rows.map(r => r.map(esc).join(',')).join('\n'), 'text/csv;charset=utf-8');
-}
-
 function exportMarkdown() {
     if (!currentAnalysis) return;
     const a = currentAnalysis;
+    const rr = a.reasoning_report || {};
+    const exec = a.executive_summary || {};
+    const narr = a._scenarioNarratives || {};
     const lines = [
-        '# Analyse Cartographe — IA × Cyber',
+        '# Analyse IA × Cyber — Cartographe',
         '',
         '> **Aide à l\'analyse, pas un avis juridique.**',
         '',
-        a._renderedSynthesis || a.summary || '',
+        `- **Rôle détecté :** ${exec.role || 'Non précisé'}`,
+        `- **Repère réglementaire :** ${rr.qualification_label || exec.qualification_hint || '—'}`,
         '',
-        '## Référentiels mobilisés',
-        ...(a.par_referentiel || []).map(r => `- **${REFERENTIEL_LABELS[r.referentiel] || r.referentiel}** (v${r.version})`),
     ];
+    if ((rr.blind_spots || []).length) {
+        lines.push('## Angles morts détectés');
+        rr.blind_spots.forEach(b => lines.push(`- ${b}`));
+        lines.push('');
+    }
+    if ((a.risk_scenarios || []).length) {
+        lines.push('## Scénarios de risque & sécurisation directe');
+        for (const sc of a.risk_scenarios) {
+            const n = narr[sc.id] || {};
+            lines.push(`### ${sc.id} · ${n.plain_title || sc.title} [${(sc.severity || '').toUpperCase()}]`);
+            lines.push(`1. **Entrée :** ${n.step_1_entry || sc.step_1_entry || ''}`);
+            lines.push(`2. **Attaque :** ${n.step_2_exploit || sc.step_2_exploit || ''}`);
+            lines.push(`3. **Impact :** ${n.step_3_impact || sc.step_3_impact || ''}`);
+            lines.push('**Sécurisation directe :**');
+            (sc.direct_mitigations || []).forEach(m => {
+                lines.push(`- **[${m.priority || 'P1'} · ${m.owner || ''}]** ${m.title} *(${m.source_ref || m.referentiel || ''})*`);
+            });
+            lines.push('');
+        }
+    }
+    if ((rr.applicable_rules || []).length) {
+        lines.push('## Obligations AI Act applicables');
+        for (const r of rr.applicable_rules) {
+            const dt = r.effective_date ? ` (${r.effective_date})` : '';
+            lines.push(`- **${r.title_fr}**${dt} : ${r.gap_note}${r.deliverable_fr ? ` — *Livrable : ${r.deliverable_fr}*` : ''}`);
+        }
+        lines.push('');
+    }
+    lines.push('## Référentiels mobilisés');
+    (a.par_referentiel || []).forEach(r => {
+        const sum = a._refSummaries?.[r.referentiel];
+        lines.push(`- **${REFERENTIEL_LABELS[r.referentiel] || r.referentiel}** (v${r.version})${sum ? ` — ${sum}` : ''}`);
+    });
     downloadFile('cartographe-analyse.md', lines.join('\n') + '\n', 'text/markdown;charset=utf-8');
 }
 
 function openPrintableDossier() {
     if (!currentAnalysis) return;
     const a = currentAnalysis;
+    const rr = a.reasoning_report || {};
     const exec = a.executive_summary || {};
-    const allActions = (a.technical_playbook || []).flatMap(l => l.actions || []);
-    const todo = allActions.filter(x => !implementedMeasures.has(x.id));
+    const narr = a._scenarioNarratives || {};
+    const scenarios = a.risk_scenarios || [];
+    const rules = rr.applicable_rules || [];
     const now = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-    const synthHtml = renderMarkdownSafe(a._renderedSynthesis || a.summary || '');
 
     const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Note d'analyse Cartographe</title>
     <style>
-      body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#111214;max-width:860px;margin:2.5rem auto;padding:0 1.5rem;line-height:1.6;font-size:13.5px;}
-      header{border-bottom:2px solid #111214;padding-bottom:1rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;}
-      h1{margin:0;font-family:"Iowan Old Style",Georgia,serif;font-size:1.65rem;font-weight:500;}
-      h3{font-family:ui-monospace,Menlo,monospace;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:#4B4E56;margin-top:1.35rem;}
-      .disc{border:1px solid #D6D5CE;background:#F9F9F7;color:#4B4E56;padding:0.25rem 0.6rem;border-radius:3px;font-size:0.74rem;}
-      .print-btn{background:#111214;color:#fff;border:none;padding:0.45rem 0.9rem;border-radius:4px;cursor:pointer;font-size:0.8rem;}
-      table{width:100%;border-collapse:collapse;margin-top:0.65rem;font-size:0.84rem;}
-      th,td{text-align:left;padding:0.5rem 0.6rem;border-bottom:1px solid #E5E4DF;vertical-align:top;}
-      th{font-family:ui-monospace,Menlo,monospace;font-size:0.69rem;text-transform:uppercase;color:#7A7D85;}
+      body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#111214;max-width:880px;margin:2rem auto;padding:0 1.5rem;line-height:1.55;font-size:13px;}
+      header{border-bottom:2px solid #111214;padding-bottom:0.85rem;margin-bottom:1.25rem;display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;}
+      h1{margin:0;font-family:"Iowan Old Style",Georgia,serif;font-size:1.55rem;font-weight:500;}
+      h2{font-family:ui-monospace,Menlo,monospace;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:#4B4E56;margin-top:1.35rem;border-bottom:1px solid #E5E4DF;padding-bottom:0.25rem;}
+      .disc{border:1px solid #D6D5CE;background:#F9F9F7;color:#4B4E56;padding:0.22rem 0.55rem;border-radius:3px;font-size:0.72rem;}
+      .print-btn{background:#111214;color:#fff;border:none;padding:0.42rem 0.85rem;border-radius:4px;cursor:pointer;font-size:0.78rem;}
+      .sc-box{border:1px solid #E5E4DF;border-left:3px solid #991B1B;border-radius:5px;padding:0.75rem 0.9rem;margin-bottom:0.75rem;page-break-inside:avoid;}
+      .sc-title{font-weight:600;font-size:0.92rem;margin-bottom:0.35rem;}
+      .mit-list{margin:0.45rem 0 0 1.1rem;color:#065F46;}
+      table{width:100%;border-collapse:collapse;margin-top:0.5rem;font-size:0.82rem;}
+      th,td{text-align:left;padding:0.45rem 0.55rem;border-bottom:1px solid #E5E4DF;vertical-align:top;}
+      th{font-family:ui-monospace,Menlo,monospace;font-size:0.68rem;text-transform:uppercase;color:#7A7D85;}
       @media print{.print-btn{display:none;} body{margin:0.5cm auto;}}
     </style></head><body>
     <header>
-      <div><h1>Note d'analyse IA × Cyber</h1><div style="color:#4B4E56;font-size:0.8rem;margin-top:0.2rem;">Cartographe · ${escapeHtml(now)} · Rôle : ${escapeHtml(exec.role || 'Non précisé')}</div></div>
+      <div><h1>Note d'analyse IA × Cyber</h1><div style="color:#4B4E56;font-size:0.78rem;margin-top:0.2rem;">Cartographe · ${escapeHtml(now)} · Rôle : ${escapeHtml(exec.role || 'Non précisé')}</div></div>
       <div style="display:flex;gap:0.5rem;align-items:center;"><span class="disc">Aide à l'analyse, pas un avis juridique</span><button class="print-btn" onclick="window.print()">Imprimer / PDF</button></div>
     </header>
-    <div>${synthHtml}</div>
-    <h3>Actions prioritaires restantes (${todo.length})</h3>
-    <table><thead><tr><th>Priorité</th><th>Équipe</th><th>Mesure</th><th>Source</th></tr></thead><tbody>
-      ${todo.slice(0, 14).map(x => `<tr><td><strong>${escapeHtml(x.priority)}</strong></td><td>${escapeHtml(x.owner || '')}</td><td>${escapeHtml(x.title)}</td><td>${escapeHtml(REFERENTIEL_LABELS[x.referentiel] || x.referentiel)} · ${escapeHtml(x.source_ref || '')}</td></tr>`).join('')}
-    </tbody></table>
+    ${(rr.blind_spots || []).length ? `<div style="background:#FEF2F2;border:1px solid #FECACA;padding:0.65rem 0.85rem;border-radius:4px;color:#991B1B;margin-bottom:1rem;"><strong>Angle mort :</strong> ${escapeHtml(rr.blind_spots.join(' · '))}</div>` : ''}
+    ${scenarios.length ? `
+      <h2>Scénarios de risque &amp; sécurisation directe (${scenarios.length})</h2>
+      ${scenarios.map(sc => {
+        const n = narr[sc.id] || {};
+        return `<div class="sc-box">
+          <div class="sc-title">${escapeHtml(sc.id)} · ${escapeHtml(n.plain_title || sc.title)}</div>
+          <div><strong>1. Entrée :</strong> ${escapeHtml(n.step_1_entry || sc.step_1_entry || '')}</div>
+          <div><strong>2. Attaque :</strong> ${escapeHtml(n.step_2_exploit || sc.step_2_exploit || '')}</div>
+          <div><strong>3. Impact :</strong> ${escapeHtml(n.step_3_impact || sc.step_3_impact || '')}</div>
+          <ul class="mit-list">${(sc.direct_mitigations || []).map(m => `<li><strong>[${escapeHtml(m.priority || 'P1')} · ${escapeHtml(m.owner || '')}]</strong> ${escapeHtml(m.title)} <em>(${escapeHtml(m.source_ref || '')})</em></li>`).join('')}</ul>
+        </div>`;
+      }).join('')}
+    ` : ''}
+    ${rules.length ? `
+      <h2>Obligations AI Act, échéances &amp; livrables (${rules.length})</h2>
+      <table><thead><tr><th>Article</th><th>Échéance</th><th>Exigence &amp; livrable</th></tr></thead><tbody>
+        ${rules.map(r => `<tr><td><strong>${escapeHtml(r.article_ref)}</strong></td><td>${escapeHtml(r.effective_date || '—')}</td><td><strong>${escapeHtml(r.title_fr)}</strong><br>${escapeHtml(r.gap_note)}${r.deliverable_fr ? `<br><em>Livrable : ${escapeHtml(r.deliverable_fr)}</em>` : ''}</td></tr>`).join('')}
+      </tbody></table>
+    ` : ''}
     </body></html>`;
 
     const w = window.open('', '_blank');
