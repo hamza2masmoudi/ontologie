@@ -237,7 +237,7 @@ def write_files_to_drop_doc(manifest: dict[str, Any], output_path: Path | None =
 
 
 def vendor_cytoscape() -> Path:
-    """Télécharge cytoscape.min.js dans web/vendor/ pour exécution 100% hors ligne."""
+    """Télécharge cytoscape.min.js dans web/vendor/ pour exécution entièrement hors ligne."""
     target = settings.web_path / "vendor" / "cytoscape.min.js"
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists() and target.stat().st_size > 10000:

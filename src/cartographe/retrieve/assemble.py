@@ -394,12 +394,13 @@ def assemble_response(
         for notice in (reasoning.r9_notices + reasoning.scope_notices):
             if notice not in all_warnings:
                 all_warnings.append(notice)
-    has_inferred_edges = any(
-        e.provenance.asserted_by.value not in ("source", "spec")
+    has_inferred_maps = any(
+        e.type.value == "MAPS_TO"
+        and e.provenance.asserted_by.value not in ("source", "spec")
         and e.provenance.review_status != ReviewStatus.VALIDATED
         for e in traversal.edges
     )
-    if has_inferred or has_inferred_edges:
+    if has_inferred_maps:
         all_warnings.append(
             "Certains ponts inter-référentiels (MAPS_TO) sont inférés automatiquement et signalés « à vérifier » ; les extraits de textes officiels portent le badge « Source officielle »."
         )

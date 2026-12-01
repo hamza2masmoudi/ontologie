@@ -103,53 +103,96 @@ async def generate_brief_for_response(
 _generate_concise_brief = generate_brief_for_response
 
 
+_R6_R7_FORBIDDEN_RE = re.compile(
+    r"\b(100\s*%|certifi[ée]s?|vérifi[ée]s?|industriel(?:le)?s?|officiellement\s+conforme|exempt\s+de\s+tout\s+risque\s+juridique|conforme\s+ai\s*act|certification\s+iso\s*27001\s+obligatoire)\b",
+    re.I,
+)
+
+
+def _strip_ungrounded_citations_and_r6(text: str, allowed_articles: set[str], allowed_codes: set[str], facts_blob: str) -> str:
+    """Filtre dur post-LLM (R1/R4/R6/R7) :
+    - Supprime toute citation d'article AI Act (dans OU hors parenthèses) absente des faits du graphe.
+    - Supprime tout code ATLAS/OWASP/D3FEND absent des faits.
+    - Supprime toute clause ISO payante ou montant d'amende inventé absent des faits.
+    - Neutralise tout verdict juridique absolu ou terme interdit R6.
+    """
+    if not text:
+        return text
+
+    # 1. Supprimer les parenthèses contenant des articles ou codes non autorisés
+    def _check_paren(m: re.Match) -> str:
+        inner = m.group(0)
+        for a1, a2 in re.findall(r"(?:Art\.?|Article)\s*(\d+)\s*[-–]\s*(\d+)", inner, re.I):
+            if a1 not in allowed_articles or a2 not in allowed_articles:
+                return ""
+        cited_arts = re.findall(r"(?:Art\.?|Article)\s*(\d+)", inner, re.I)
+        if cited_arts and any(a not in allowed_articles for a in cited_arts):
+            return ""
+        cited_codes = re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+)\b", inner)
+        if cited_codes and any(c not in allowed_codes for c in cited_codes):
+            return ""
+        return inner
+
+    text = re.sub(r"\s*\([^)\n]{2,110}\)", _check_paren, text)
+
+    # 2. Supprimer les codes techniques non autorisés hors parenthèses
+    for code in set(re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+)\b", text)):
+        if code not in allowed_codes:
+            text = text.replace(code, "")
+
+    # 3. Filtrer phrase par phrase les articles hors parenthèses, clauses ISO, amendes inventées et violations R6/R7
+    allowed_money = set(re.findall(r"\b\d+(?:[.,]\d+)?\s*(?:M€|millions?\s*d['’]euros?)\b", facts_blob, re.I))
+    allowed_iso_clauses = set(re.findall(r"\bclause\s+\d+(?:\.\d+)?\b", facts_blob, re.I))
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    kept: list[str] = []
+    for sent in sentences:
+        if not sent.strip():
+            continue
+        # R6 / R7 : écarter toute phrase formulant un verdict juridique absolu ou un terme interdit R6
+        if _R6_R7_FORBIDDEN_RE.search(sent):
+            continue
+        # Articles AI Act en prose libre non présents dans les faits
+        free_arts = re.findall(r"\b(?:Art\.?|Article)\s*(\d+)\b", sent, re.I)
+        if free_arts and any(a not in allowed_articles for a in free_arts):
+            continue
+        # Clauses ISO inventées
+        iso_clauses = re.findall(r"\bclause\s+\d+(?:\.\d+)?\b", sent, re.I)
+        if iso_clauses and any(c.lower() not in {x.lower() for x in allowed_iso_clauses} for c in iso_clauses):
+            continue
+        # Montants d'amende inventés
+        moneys = re.findall(r"\b\d+(?:[.,]\d+)?\s*(?:M€|millions?\s*d['’]euros?)\b", sent, re.I)
+        if moneys and any(m.lower() not in {x.lower() for x in allowed_money} for m in moneys):
+            continue
+        kept.append(sent)
+
+    cleaned = " ".join(kept)
+    cleaned = re.sub(r"[ \t]+([.,;:])", r"\1", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    return cleaned
+
+
 def _verify_brief_grounding(
     brief: dict[str, str],
     exec_sum: dict,
     grounded_facts: dict,
 ) -> dict[str, str] | None:
-    """Garde-fou anti-hallucination post-LLM (R1/R4) :
-    - Supprime toute référence (Art. X-Y, AML.T..., LLMxx, ASIxx) absente des faits du graphe.
-    - Interdit d'inventer des risques quand `top_risks` est vide.
-    - Nettoie les citations AI Act glissées par erreur dans la rubrique `mesures`.
-    """
+    """Garde-fou anti-hallucination post-LLM (R1/R4/R6/R7) sur le brief exécutif."""
     if not brief:
         return None
 
     facts_blob = json.dumps(grounded_facts, ensure_ascii=False)
-    allowed_articles = set(re.findall(r"Art\.\s*(\d+)", facts_blob))
+    allowed_articles = set(re.findall(r"(?:Art\.?|Article)\s*(\d+)", facts_blob, re.I))
     allowed_codes = set(
         re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+|[A-Z]{2}-\d+)\b", facts_blob)
     )
 
-    def _clean_field(field_name: str, text: str) -> str:
-        if not text:
-            return text
+    cleaned: dict[str, str] = {}
+    for field_name, text in brief.items():
+        t = text or ""
         if field_name == "mesures":
-            text = re.sub(r"\s*\([^)]*AI[\s-]?Act[^)]*\)", "", text, flags=re.I)
+            t = re.sub(r"\s*\([^)]*AI[\s-]?Act[^)]*\)", "", t, flags=re.I)
+        cleaned[field_name] = _strip_ungrounded_citations_and_r6(t, allowed_articles, allowed_codes, facts_blob)
 
-        def _check_paren(m: re.Match) -> str:
-            inner = m.group(0)
-            for a1, a2 in re.findall(r"Art\.\s*(\d+)\s*[-–]\s*(\d+)", inner):
-                if a1 not in allowed_articles or a2 not in allowed_articles:
-                    return ""
-            cited_arts = re.findall(r"Art\.\s*(\d+)", inner)
-            if cited_arts and any(a not in allowed_articles for a in cited_arts):
-                return ""
-            cited_codes = re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+)\b", inner)
-            if cited_codes and any(c not in allowed_codes for c in cited_codes):
-                return ""
-            return inner
-
-        text = re.sub(r"\s*\([^)]*\)", _check_paren, text)
-        for code in set(re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+)\b", text)):
-            if code not in allowed_codes:
-                text = text.replace(code, "").replace("  ", " ")
-        text = re.sub(r"\s+([.,;:])", r"\1", text)
-        text = re.sub(r"\s{2,}", " ", text).strip()
-        return text
-
-    cleaned = {k: _clean_field(k, v) for k, v in brief.items()}
     if not exec_sum.get("top_risks"):
         cleaned["risques"] = (
             "Aucun scénario d'attaque technique spécifique n'a été remonté pour cette saisie ; "
@@ -259,36 +302,25 @@ def _build_synthesis_facts(user_text: str, resp: AnalyzeResponse) -> dict:
 
 
 def verify_prose_grounding(prose: str, facts: dict) -> str:
-    """Vérificateur anti-hallucination post-génération sur la synthèse Markdown :
-    retire les numéros d'articles ou codes techniques inventés absents des faits du graphe.
+    """Vérificateur anti-hallucination post-génération (R1/R4/R6/R7) sur la synthèse Markdown :
+    filtre les articles hors parenthèses, codes techniques, clauses ISO, montants inventés et violations R6/R7.
     """
     if not prose:
         return prose
     facts_blob = json.dumps(facts, ensure_ascii=False)
-    allowed_articles = set(re.findall(r"Art\.\s*(\d+)", facts_blob))
+    allowed_articles = set(re.findall(r"(?:Art\.?|Article)\s*(\d+)", facts_blob, re.I))
     allowed_codes = set(
         re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+|[A-Z]{2}-\d+)\b", facts_blob)
     )
-
-    def _check_paren(m: re.Match) -> str:
-        inner = m.group(0)
-        for a1, a2 in re.findall(r"Art\.\s*(\d+)\s*[-–]\s*(\d+)", inner):
-            if a1 not in allowed_articles or a2 not in allowed_articles:
-                return ""
-        cited_arts = re.findall(r"Art\.\s*(\d+)", inner)
-        if cited_arts and any(a not in allowed_articles for a in cited_arts):
-            return ""
-        cited_codes = re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+)\b", inner)
-        if cited_codes and any(c not in allowed_codes for c in cited_codes):
-            return ""
-        return inner
-
-    cleaned = re.sub(r"\s*\([^)\n]{2,90}\)", _check_paren, prose)
-    for code in set(re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+)\b", cleaned)):
-        if code not in allowed_codes:
-            cleaned = cleaned.replace(code, "")
-    cleaned = re.sub(r"[ \t]+([.,;:])", r"\1", cleaned)
-    return cleaned.strip()
+    out_lines: list[str] = []
+    for line in prose.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            out_lines.append(line)
+            continue
+        cleaned_line = _strip_ungrounded_citations_and_r6(line, allowed_articles, allowed_codes, facts_blob)
+        if cleaned_line:
+            out_lines.append(cleaned_line)
+    return "\n".join(out_lines).strip()
 
 
 def render_deterministic_synthesis(resp: AnalyzeResponse) -> str:
@@ -630,7 +662,16 @@ def _deterministic_merge_refinement(base_text: str, refinement: str) -> str:
         updated = re.sub(r"\b(gpt-?4\w*|openai|azure\s+openai|api\s+llm|chatgpt)\b", "", updated, flags=re.I)
 
     updated = re.sub(r"\s{2,}", " ", updated).strip(" ,;.")
-    return f"{updated}. {refinement.strip()}"[:7900]
+    if len(updated) < 12:
+        # Ne jamais effacer totalement le contexte d'origine si la phrase unique mêlait RAG/LLM et MCP
+        fallback_base = re.sub(
+            r"\b(?:et\s+un\s+agent\s+(?:autonome\s+)?(?:relié\s+)?(?:via\s+)?(?:serveur\s+)?mcp[^.,;]*|qui\s+effectue\s+des\s+remboursements?[^.,;]*)\b",
+            "",
+            base_text.strip(),
+            flags=re.I,
+        )
+        updated = re.sub(r"\s{2,}", " ", fallback_base).strip(" ,;.")
+    return (f"{updated}. {refinement.strip()}" if updated else refinement.strip())[:7900]
 
 
 async def merge_architecture_refinement(

@@ -180,7 +180,7 @@ async def semantic_search(
     top_k: int = 12,
     min_sim: float = 0.56,
     ollama_url: str | None = None,
-    timeout: float = 1.8,
+    timeout: float = 3.5,
 ) -> list[tuple[str, float]]:
     """Recherche cosinus hybride dans l'index ontologique via Ollama bge-m3 (RAM-only, fail-safe)."""
     global _OLLAMA_DOWN_UNTIL

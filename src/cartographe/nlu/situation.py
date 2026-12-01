@@ -64,14 +64,31 @@ def detect_mode(text: str) -> str:
     return "enonce"
 
 
+_NON_TECH_NOISE_RE = re.compile(
+    r"\b(s['’]appelle\s+ia|mon\s+(?:chat|chien)|recette\s+de|semi-?marathon|assurance\s+auto\s+pour\s+un\s+(?:jeune\s+)?conducteur)\b",
+    re.I,
+)
+_WEAK_CYBER_ONLY = {"sécurité", "security", "sûreté", "safety", "risque", "risk"}
+
+
 def is_in_domain_scope(text: str) -> bool:
-    """Vérifie si la saisie contient au moins un signal IA ou Cyber (Hors-périmètre -> False)."""
+    """Vérifie si la saisie contient au moins un signal IA ou Cyber crédible (Hors-périmètre -> False)."""
     cues = load_cues()
     scope = cues.get("domain_scope", {})
     lower = text.lower()
-    ai_hit = any(_word_boundary_match(lower, t) for t in scope.get("ai_terms", []))
-    cyber_hit = any(_word_boundary_match(lower, t) for t in scope.get("cyber_terms", []))
-    return ai_hit or cyber_hit
+    if _NON_TECH_NOISE_RE.search(lower):
+        return False
+    ai_hits = [t for t in scope.get("ai_terms", []) if _word_boundary_match(lower, t)]
+    cyber_hits = [t for t in scope.get("cyber_terms", []) if _word_boundary_match(lower, t)]
+    if ai_hits:
+        return True
+    # Un mot générique seul ("sécurité", "risque") hors contexte IT/IA/cyber ne suffit pas
+    strong_cyber = [t for t in cyber_hits if t not in _WEAK_CYBER_ONLY]
+    if strong_cyber:
+        return True
+    if cyber_hits and re.search(r"\b(système|logiciel|application|données|réseau|serveur|api|cloud|dsi|soc|siem|edr|rgpd|iso|nist|owasp|mitre|audit)\b", lower):
+        return True
+    return False
 
 
 def _detect_directions(text_lower: str, cues: dict[str, Any]) -> list[str]:

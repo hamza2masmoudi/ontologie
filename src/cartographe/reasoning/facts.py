@@ -63,6 +63,7 @@ class SystemFactSheet(BaseModel):
         "emotion_workplace",
         "subliminal",
         "facial_scraping",
+        "ncii_csam",
     ] = "none"
 
     existing_controls: list[str] = Field(default_factory=list)
@@ -78,14 +79,25 @@ class SystemFactSheet(BaseModel):
 
 def _has_negated(low: str, pattern: str) -> bool:
     """Vérifie si un motif apparaît précédé d'une négation proche FR/EN."""
-    return bool(re.search(rf"\b(?:sans|aucun\w*|pas\s+de|hors|non|jamais|ni|without|no|not|never)\s+(?:\w+\s+){{0,3}}(?:{pattern})", low))
+    return bool(re.search(
+        rf"\b(?:sans|aucun\w*|pas\s+de|ce\s+n['’]est\s+pas\s+(?:un|une|de|d['’])?|n['’]est\s+pas\s+(?:un|une|de)?|n['’]utilis\w*\s+pas\s+(?:de|d['’])?|hors|non|jamais|ni|without|no|not|never)\s+(?:\w+\s+){{0,4}}(?:{pattern})",
+        low,
+    ))
 
 
 def _has_affirmative(low: str, pattern: str) -> bool:
-    """Vérifie si un motif apparaît de manière affirmative (et non uniquement sous négation)."""
+    """Vérifie si un motif apparaît de manière affirmative (et non annulé par une négation ou correction ultérieure)."""
+    # Si une clause de correction explicite en fin de texte nie ce motif, la correction l'emporte
+    m_corr = re.search(r"\b(?:correction\s*:|erratum\s*:|finalement\s+(?:il\s+n['’]y\s+a\s+)?(?:pas|aucun\w*|sans))\b.*", low)
+    if m_corr and _has_negated(m_corr.group(0), pattern):
+        return False
+
     for m in re.finditer(pattern, low):
-        prefix = low[max(0, m.start() - 36) : m.start()]
-        if re.search(r"\b(?:sans|aucun\w*|pas\s+de|hors|jamais|ne\s+\w+\s+pas|without|no|not|never)\b[^.,;]*$", prefix):
+        prefix = low[max(0, m.start() - 55) : m.start()]
+        if re.search(
+            r"\b(?:sans|aucun\w*|pas\s+de|ce\s+n['’]est\s+pas|n['’]est\s+pas|hors|jamais|ne\s+\w+\s+pas|n['’]\w+\s+pas|without|no|not|never)\b[^.,;!?]*$",
+            prefix,
+        ):
             continue
         return True
     return False
@@ -190,23 +202,27 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
 
     # 6. Composants techniques universels (FR + EN)
     comp_rules = [
-        ("llm", r"\b(llm|gpt\S*|chatgpt|copilot|llama|mistral|claude|qwen|gemini|ia\s+générative|gen\s*ai|generative\s+ai|génératif|gpai)\b"),
+        ("llm", r"\b(llm|gpt\S*|chatgpt|copilot|llama|mistral|claude|qwen|gemini|ia\s+générative|gen\s*ai|generative\s+ai|génératif|gpai|modèle\s+de\s+langage|language\s+model|rédige\s+automatiquement)\b"),
         ("chatbot", r"\b(chatbot|bot\s+conversationnel|assistant\s+conversationnel|chat\s+assistant)\b"),
         ("rag_vector_db", r"\b(rag|base\s+vectorielle|index\s+vectoriel|vector\s*(?:db|database|store|index)|faiss|embedding\w*|base\s+documentaire|qdrant|pinecone|pgvector)\b"),
-        ("agent_autonomous", r"\b(agen\w*\s+ia|agent\s+autonome|agentique|agentic|autonomous\s+(?:llm\s+|ai\s+)?agent|ai\s+agent|llm\s+agent)\b"),
+        ("agent_autonomous", r"\b(agen\w*\s+ia|agent\s+autonome|agentique|agentic|autonomous\s+(?:llm\s+|ai\s+)?agent|ai\s+agent|llm\s+agent|l['’]agent\s+(?:peut|exécute|appelle|push|crée|modifie))\b"),
         ("multi_agent", r"\b(multi-?agents?|agent-?to-?agent|a2a|orchestrateur\s+d['’]agents?|mémoire\s+persistante|persistent\s+memory|swarm)\b"),
         ("mcp_tools", r"\b(mcp|serveur\s+mcp|mcp\s+server|tool\s*use|function\s+calling|appel\w*\s+(?:notre\s+|des\s+|l['’])?(?:api|erp)|writing\s+to\s+(?:our\s+)?erp)\b"),
         ("mlops_pipeline", r"\b(mlops|ci\/cd|kubeflow|mlflow|registre\s+de\s+modèles?|model\s+registry|pipeline\s+d['’]entraînement|training\s+pipeline|feature\s+store|safetensors|huggingface|pickle|artefact\w*\s+modèle)\b"),
         ("inference_api", r"\b(api\s+d['’\s]inférence|inference\s+api|model\s+serving|endpoint\s+(?:d['’\s]inférence|modèle|public)|vllm|triton|vol\s+de\s+modèle|model\s+extraction|membership\s+inference|inversion\s+de\s+modèle|requêtes?\s+automatisées?\s+sur\s+(?:notre|une)\s+api)\b"),
-        ("edge_iot", r"\b(edge\s*ai|ia\s+embarquée|embarqu[ée]\w*|embedded\s+ai|iot|vision\s+par\s+ordinateur|computer\s+vision|caméra\w*|chariots?\s+autonomes?|robots?\s+industriels?|véhicule\w*\s+autonome\w*|drone\w*|capteur\w*|on-?device|dispositif\s+médical)\b"),
+        ("edge_iot", r"\b(edge\s*ai|ia\s+embarquée|embarqu[ée]\w*|embedded\s+ai|iot|vision\s+par\s+ordinateur|computer\s+vision|chariots?\s+autonomes?|robots?\s+industriels?|véhicule\w*\s+autonome\w*|drone\w*|on-?device|dispositif\s+médical)\b"),
         ("third_party_saas", r"\b(saas|fournisseur\s+tiers|éditeur\s+(?:tiers|américain)|audit\s+fournisseur|vendor\s+ai|crm\s+ia|sirh|ai-?bom|marque\s+blanche)\b"),
-        ("predictive_scoring", r"\b(scoring|notation|pré-?sélection|classement\s+automatis|prédictif|predictif|credit\s+score|cv\s+screening)\b"),
+        ("predictive_scoring", r"\b(scoring|notation|pré-?sélection|classement\s+automatis|prédictif|predictif|credit\s+score|cv\s+screening|resume\s+screening)\b"),
         ("biometrics", r"\b(biométri\w*|biometri\w*|reconnaissance\s+faciale|facial\s+recognition|empreinte)\b"),
         ("media_generation", r"\b(deepfakes?|vidéos?\s+synthétiques?|videos?\s+synthetiques?|voix\s+clon\w*|voice\s+clon\w*|synthetic\s+(?:media|video|audio|voice)|génér\w*\s+(?:des\s+)?(?:images?|vidéos?|videos?|audio|voix)|synthèse\s+vocale)\b"),
         ("siem_soc", r"\b(soc|siem|edr|xdr|cti|triage\s+d['’]alertes|alert\s+triage|confinement\s+edr)\b"),
     ]
     for cname, pat in comp_rules:
         if _has_affirmative(low, pat):
+            # Si une clause de correction finale nie explicitement "aucun agent" / "pas d'agent", retirer agent_autonomous
+            if cname == "agent_autonomous" and re.search(r"\b(?:correction\s*:|finalement)[^.;!?]*\b(?:aucun|pas\s+d['’]|sans)\s+agent\b", low):
+                f.negations.append("no_agent_autonomous")
+                continue
             f.components.append(cname)
         elif _has_negated(low, pat):
             f.negations.append(f"no_{cname}")
@@ -242,13 +258,13 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
             f.sensitive_data.append(dname)
 
     # 9. Capacités d'action (FR + EN)
-    if _has_affirmative(low, r"\b(en\s+écritur\w*|en\s+ecritur\w*|writing\s+(?:\w+\s+){0,3}to\s+(?:our\s+|the\s+)?(?:erp|api|db|crm)|appelle?\w*\s+(?:notre\s+|l['’])?(?:api\s+)?erp|modif\w*\s+(?:ds|dans|l['’])?(?:\s+notre)?\s*(?:erp|crm)|met\w*\s+à\s+jour\s+(?:le\s+|notre\s+)?(?:crm|erp)|write\s+access)\b"):
+    if _has_affirmative(low, r"\b(en\s+écritur\w*|en\s+ecritur\w*|writing\s+(?:\w+\s+){0,3}to\s+(?:our\s+|the\s+)?(?:erp|api|db|crm)|appelle?\w*\s+(?:notre\s+|l['’])?(?:api\s+)?erp|modif\w*\s+(?:ds|dans|l['’])?(?:\s+notre)?\s*(?:erp|crm)|met\w*\s+à\s+jour\s+(?:le\s+|notre\s+)?(?:crm|erp)|push\s+(?:des\s+)?tickets?\s+dans\s+jira|créer\s+des\s+tickets?\s+dans\s+jira|write\s+access)\b"):
         f.action_capabilities.append("write_erp_api")
     if _has_affirmative(low, r"\b(virements?|paiements?|remboursements?|refunds?|transactions?\s+financières?|payments?|wire\s+transfers?)\b"):
         f.action_capabilities.append("financial_transactions")
     if _has_affirmative(low, r"\b(exécution\s+de\s+(?:code|scripts?)|code\s+execution|shell|bash)\b"):
         f.action_capabilities.append("code_execution")
-    if _has_affirmative(low, r"\b(confinement\s+edr|isole\w*\s+les?\s+postes?|playbooks?\s+de\s+confinement|remédiation\s+automatique|edr\s+containment)\b"):
+    if _has_affirmative(low, r"\b(confinement\s+edr|isol\w*\s+(?:automatiquement\s+)?(?:les?|des)\s+(?:postes?|machines?|endpoints?)|playbooks?\s+de\s+confinement|remédiation\s+automatique|edr\s+containment)\b"):
         f.action_capabilities.append("edr_containment")
     if _has_affirmative(low, r"\b(pré-?sélection|scoring\s+de\s+cv|noter\s+automatiquement|octroi\s+de\s+crédit|attribution\s+de\s+prestations?|décision\s+automatisée|automated\s+decision|credit\s+scoring)\b"):
         f.action_capabilities.append("automated_decision")
@@ -307,22 +323,45 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     if _has_negated(low, r"signature|vérification\s+d['’]intégrité|scan"):
         f.missing_controls.append("no_integrity_check")
 
-    # 12. Pratiques potentiellement interdites (Art. 5)
+    # 12. Pratiques potentiellement interdites (Art. 5 + Omnibus 2026/1744 Art. 5(1)(ba)/(bb))
+    is_medical_or_safety_ctx = bool(re.search(
+        r"\b(médical\w*|médecin|patients?|thérapeutique|autis\w*|hôpital|clinique|sécurité\s+physique|medical|safety\s+reason)\b",
+        low,
+    ))
+    is_workplace_or_edu_ctx = bool(re.search(
+        r"\b(salariés?|employés?|open\s*space|lieu\s+de\s+travail|travailleurs?|école|élèves?|étudiants?|université|workplace|employees?|education|school)\b",
+        low,
+    ))
     if _has_affirmative(low, r"\b(notation\s+sociale|social\s+scoring)\b"):
         f.prohibited_cues = "social_scoring"
-    elif _has_affirmative(low, r"\b(reconnaissance\s+des\s+émotions?|emotion\s+recognition|détection\s+d['’]émotions?|analys\w*\s+(?:les\s+|des\s+)?émotions?)\b"):
-        f.prohibited_cues = "emotion_workplace"
+    elif _has_affirmative(low, r"\b(images?\s+dénudées?|contenus?\s+intimes?\s+non\s+consentis?|non-?consensual\s+intimate|deepnude|csam|abus\s+sexuel\s+sur\s+mineur)\b"):
+        f.prohibited_cues = "ncii_csam"
+    elif _has_affirmative(low, r"\b(reconnaissance\s+des\s+émotions?|emotion\s+recognition|détection\s+d['’]émotions?|détectent\s+les\s+émotions?|analys\w*\s+(?:les\s+|des\s+)?émotions?)\b"):
+        # Art. 5(1)(f) : interdit sur le lieu de travail et en éducation, SAUF raisons médicales ou de sécurité
+        if is_workplace_or_edu_ctx and not is_medical_or_safety_ctx:
+            f.prohibited_cues = "emotion_workplace"
+        elif not is_medical_or_safety_ctx:
+            # Hors travail/éducation (ex. retail/magasin) : pas interdit Art. 5(1)(f), mais transparence Art. 50(3)
+            f.secondary_signals.append("emotion_recognition_non_workplace")
     elif _has_affirmative(low, r"\b(manipulation\s+subliminale|subliminal)\b"):
         f.prohibited_cues = "subliminal"
     elif _has_affirmative(low, r"\b(scraping\s+facial|facial\s+scraping|moissonnage\s+non\s+ciblé\s+d['’]images?\s+faciales?)\b"):
         f.prohibited_cues = "facial_scraping"
 
     # 13. Domaines Annexe III (Haut Risque AI Act, FR + EN)
-    if _has_affirmative(low, r"\b(recrutement\w*|pré-?sélection\s+(?:et\s+scoring\s+)?de\s+cv|scoring\s+de\s+cv|tri\s+de\s+cv|embauche|évaluation\s+(?:des\s+)?salariés?|hiring|recruitment|cv\s+screening)\b"):
+    is_bio_1to1_verif = bool(re.search(
+        r"\b(1:1|vérification\s+biométrique|déverrouiller|à\s+la\s+place\s+du\s+badge|contrôle\s+d['’]accès\s+1:1|authentication\s+only|biometric\s+verification)\b",
+        low,
+    ))
+    is_medical_device_ce = bool(re.search(
+        r"\b(dispositif\s+médical|marqu[ée]\s+ce|règlement\s+mdr|medical\s+device)\b",
+        low,
+    ))
+    if _has_affirmative(low, r"\b(recrutement\w*|pré-?sélection\s+(?:et\s+scoring\s+)?de\s+cv|scoring\s+de\s+cv|tri\s+de\s+cv|embauche|évaluation\s+(?:des\s+)?salariés?|hiring|recruitment|cv\s+screening|resume\s+screening|applicant\s+tracking)\b"):
         f.annex_iii_domain = "employment_hr"
     elif _has_affirmative(low, r"\b(scoring\s+(?:de\s+)?crédit|octroi\s+de\s+crédit|solvabilité|tarification\s+assurance\s+(?:vie|santé)|credit\s+scoring|creditworthiness)\b"):
         f.annex_iii_domain = "credit_scoring"
-    elif "biometrics" in f.components:
+    elif "biometrics" in f.components and not is_bio_1to1_verif:
         f.annex_iii_domain = "biometrics"
     elif _has_affirmative(low, r"\b(infrastructure\s+critique|énergie|réseau\s+électrique|eau\s+potable|transport\s+ferroviaire|aérien|critical\s+infrastructure)\b"):
         f.annex_iii_domain = "critical_infra"
@@ -330,17 +369,20 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.annex_iii_domain = "education"
     elif _has_affirmative(low, r"\b(police|justice|maintien\s+de\s+l['’]ordre|frontières?|asile|migration|law\s+enforcement|asylum)\b"):
         f.annex_iii_domain = "law_enforcement"
-    elif _has_affirmative(low, r"\b(triage\s+médical|diagnostic\s+médical|dispositif\s+médical|prestations?\s+sociales?|social\s+benefits?|medical\s+diagnos\w*|healthcare\s+triage)\b") or (
-        f.org_type == "healthcare" and re.search(r"\b(diagnostic\s+médical|comptes?-?rendus?\s+médicaux|dossiers?\s+patients?|soins)\b", low)
+    elif (not is_medical_device_ce) and (
+        _has_affirmative(low, r"\b(triage\s+médical|diagnostic\s+médical|prestations?\s+sociales?|social\s+benefits?|medical\s+diagnos\w*|healthcare\s+triage)\b")
+        or (f.org_type == "healthcare" and re.search(r"\b(diagnostic\s+médical|comptes?-?rendus?\s+médicaux|dossiers?\s+patients?|soins)\b", low))
     ):
         f.annex_iii_domain = "essential_services"
 
-    # 13b. Annexe I (Composant de sécurité de produit réglementé : machines, chariots/véhicules autonomes, dispositifs médicaux, aviation)
-    if (
+    # 13b. Annexe I (Composant de sécurité de produit réglementé : machines réglementées, chariots/véhicules autonomes, dispositifs médicaux MDR)
+    # Exclut explicitement "machine virtuelle" et "robot aspirateur" (faux positifs)
+    low_no_vm = re.sub(r"\b(machines?\s+virtuelles?|robots?\s+aspirateurs?|virtual\s+machines?)\b", " ", low)
+    if is_medical_device_ce or (
         "edge_iot" in f.components
         and _has_affirmative(
-            low,
-            r"\b(chariots?\s+autonomes?|véhicules?\s+autonomes?|robots?|machines?|dispositif\s+médical|arrêter\s+automatiquement|présence\s+humaine|sécurité\s+physique|composant\s+de\s+sécurité|freinage|collision|safety\s+component|autonomous\s+vehicle|machinery)\b",
+            low_no_vm,
+            r"\b(chariots?\s+autonomes?|véhicules?\s+autonomes?|robots?\s+industriels?|arrêter\s+automatiquement|présence\s+humaine|sécurité\s+physique|composant\s+de\s+sécurité|freinage|collision|safety\s+component|autonomous\s+vehicle|machinery\s+regulation)\b",
         )
     ):
         f.annex_i_product_safety = True
@@ -380,7 +422,15 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         c in f.components
         for c in ("rag_vector_db", "agent_autonomous", "multi_agent", "mcp_tools", "mlops_pipeline", "inference_api", "edge_iot", "siem_soc", "predictive_scoring", "biometrics", "media_generation")
     )
-    if is_external_attack_def:
+    has_build_internal_ai = bool(re.search(
+        r"\b(déployer\s+un\s+(?:chatbot|assistant|llm|outil\s+ia)|construire\s+un|mettre\s+en\s+place\s+un\s+(?:chatbot|assistant|llm))\b",
+        low,
+    )) and any(c in f.components for c in ("llm", "chatbot", "rag_vector_db", "agent_autonomous"))
+    if is_external_attack_def and has_build_internal_ai:
+        # Cas hybride : défense externe + déploiement d'un système IA interne -> ne pas jeter le volet interne !
+        f.query_intent = "build_or_deploy_ai"
+        f.secondary_signals.append("external_ai_attack_defense")
+    elif is_external_attack_def:
         f.query_intent = "defend_against_ai_attack"
     elif has_shadow_ai and not has_other_project_comps and f.annex_iii_domain == "none":
         f.query_intent = "shadow_ai_governance"
@@ -540,6 +590,28 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
     def _remove_any(lst: list[str], to_drop: set[str]) -> list[str]:
         return [x for x in lst if x not in to_drop]
 
+    # 0. Bascule d'intention ou remise à zéro partielle ("ce n'est plus un projet interne", "juste un chatbot")
+    if delta.query_intent == "defend_against_ai_attack" and re.search(
+        r"\b(plus\s+(?:du\s+tout\s+)?un\s+projet|en\s+fait\s+on\s+subit|finalement\s+.*subit)\b",
+        low,
+    ):
+        patched.query_intent = "defend_against_ai_attack"
+        patched.components = []
+        patched.action_capabilities = []
+        patched.annex_iii_domain = "none"
+        patched.art25_requalification_cues = []
+        patched.negations = []
+        return patched
+
+    if re.search(r"\b(juste\s+un\s+chatbot|uniquement\s+un\s+chatbot|simple\s+chatbot)\b", low):
+        patched.components = ["chatbot"]
+        patched.action_capabilities = ["read_only"]
+        patched.annex_iii_domain = "none"
+        patched.art25_requalification_cues = []
+        patched.negations = ["no_write_actions"]
+        patched.existing_controls = [c for c in patched.existing_controls if c != "human_validation_threshold"]
+        return patched
+
     # 1. Passage en lecture seule / retrait d'actions d'écriture / suppression MCP / agent / RAG
     goes_read_only = bool(re.search(
         r"\b(lecture\s+seule|read-?only|sans\s+(?:écriture|ecriture|action\s+d['’]écriture|remboursement|virement|paiement))\b",
@@ -582,7 +654,7 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
         patched.missing_controls = _remove_any(patched.missing_controls, {"no_rag_acl"})
         _add_unique(patched.negations, ["no_rag_vector_db"])
 
-    # 2. Composants, entrées, données, capacités additives (respectant les retraits ci-dessus)
+    # 2. Composants, entrées, données, capacités additives (respectant les retraits ci-dessus + purge des négations réactivées)
     if delta.components:
         for c in delta.components:
             if c == "mcp_tools" and drops_mcp:
@@ -593,6 +665,8 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
                 continue
             if c not in patched.components:
                 patched.components.append(c)
+            # Purger toute ancienne négation contredite par la réactivation
+            patched.negations = _remove_any(patched.negations, {f"no_{c}"})
     _add_unique(patched.untrusted_inputs, delta.untrusted_inputs)
     _add_unique(patched.sensitive_data, delta.sensitive_data)
     if not goes_read_only:
@@ -600,6 +674,7 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
         if any(a in patched.action_capabilities for a in ("write_erp_api", "financial_transactions", "code_execution")):
             patched.action_capabilities = _remove_any(patched.action_capabilities, {"read_only"})
             patched.existing_controls = _remove_any(patched.existing_controls, {"read_only_access"})
+            patched.negations = _remove_any(patched.negations, {"no_write_actions"})
 
     # 3. Contrôles existants vs contrôles manquants (réconciliation symétrique)
     _add_unique(patched.existing_controls, delta.existing_controls)
@@ -630,7 +705,7 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
         patched.actor_role = delta.actor_role
     if delta.art25_requalification_cues:
         _add_unique(patched.art25_requalification_cues, delta.art25_requalification_cues)
-    if re.search(r"\b(sans\s+marque\s+blanche|pas\s+de\s+revente|usage\s+purement\s+interne)\b", low):
+    if re.search(r"\b(sans\s+marque\s+blanche|pas\s+de\s+marque\s+blanche|ni\s+(?:de\s+)?marque\s+blanche|pas\s+de\s+revente|usage\s+purement\s+interne)\b", low):
         patched.art25_requalification_cues = _remove_any(patched.art25_requalification_cues, {"white_label_rebrand"})
     if delta.model_origin != "unknown":
         patched.model_origin = delta.model_origin
