@@ -393,8 +393,14 @@ async def generate_referentiel_summaries(
     rr = resp.reasoning_report or {}
     buckets = (
         "obligations_exigences", "risques_techniques_attaque", "vulnerabilites",
-        "dommages", "mesures", "objectifs_controle", "sanctions_echeances",
+        "dommages", "mesures", "objectifs_controle", "recommandations_methodes", "sanctions_echeances",
     )
+
+    def _strip_codes(s: str) -> str:
+        s = re.sub(r"^(?:ASI|LLM)\d{2}(?::\d{4})?\s*(?:Mesure\s*\d+\s*:\s*|[—:-]\s*)", "", s, flags=re.I)
+        s = re.sub(r"^(?:AML\.[A-Z]+\d+(?:\.\d+)?|D3-[A-Z]+|[A-Z]{2}-\d+)\s*[—:-]\s*", "", s)
+        s = re.sub(r"\((?:AML\.[A-Z0-9.]+|ASI\d+|LLM\d+|D3-[A-Z]+)\)", "", s)
+        return re.sub(r"\s{2,}", " ", s).strip()
 
     # 1. Repli déterministe propre par référentiel (toujours disponible en 0 ms)
     fallback: dict[str, str] = {}
@@ -404,10 +410,9 @@ async def generate_referentiel_summaries(
         top_items: list[str] = []
         for bn in buckets:
             for it in getattr(pr, bn, [])[:2]:
-                lbl = f"{it.title}"
-                if it.source_ref and it.source_ref.lower() not in lbl.lower():
-                    lbl = f"{it.title} ({it.source_ref})"
-                top_items.append(lbl[:90])
+                clean_lbl = _strip_codes(it.title)
+                if clean_lbl and clean_lbl not in top_items:
+                    top_items.append(clean_lbl[:95])
                 if len(top_items) >= 4:
                     break
             if len(top_items) >= 4:
@@ -419,25 +424,27 @@ async def generate_referentiel_summaries(
             fallback[rid] = " ; ".join(r["title_fr"] for r in rr["applicable_rules"][:3]) + "."
         else:
             facts_by_ref[rid] = top_items[:4]
-            fallback[rid] = ("Points retenus : " + " · ".join(top_items[:2]) + ".") if top_items else "Éléments de référence mobilisés."
+            fallback[rid] = ("À retenir : " + " · ".join(top_items[:2]) + ".") if top_items else "Bonnes pratiques de sécurisation IA mobilisées."
 
     if llm_client is None or llm_client.provider in ("none", "off", "disabled", ""):
         return fallback, "déterministe"
 
     payload = {
-        "projet": user_text.strip()[:280],
+        "projet": user_text.strip()[:260],
         "role": (resp.executive_summary or {}).get("role") or "Non précisé",
         "posture_ai_act": rr.get("compliance_posture") or "",
         "referentiels": facts_by_ref,
     }
     system_prompt = (
-        "Tu parles à un manager / RSSI qui veut comprendre vite, SANS jargon juridique ni codes techniques secs.\n"
-        "Réponds UNIQUEMENT en JSON valide où chaque clé est EXACTEMENT un identifiant de référentiel présent dans \"referentiels\", "
-        "et chaque valeur est UNE seule phrase claire en français courant (15 à 28 mots maximum) expliquant concrètement "
-        "ce que CE référentiel implique ou demande pour CE projet précis.\n"
-        "Règles strictes :\n"
-        "- Langage simple et concret (ex. pour ai-act : « Former vos équipes aux risques IA et prévenir les utilisateurs en cas d'interaction directe avec l'IA (Art. 4 et 50). »).\n"
-        "- Traduis l'anglais en français naturel ; pas de listes JSON, pas de puces, pas d'avis juridique définitif, n'invente aucune règle absente des faits."
+        "Tu résumes pour un manager non spécialiste ce que chaque référentiel implique concrètement pour son projet.\n"
+        "Réponds UNIQUEMENT en JSON valide : chaque clé = exactement un identifiant de \"referentiels\", "
+        "chaque valeur = UNE phrase simple, fluide et actionnable en français courant (14 à 24 mots).\n"
+        "INTERDICTIONS STRICTES :\n"
+        "- N'écris JAMAIS « Prendre en compte les... ».\n"
+        "- Ne cite AUCUN code brut (interdit : AML.T..., ASI01, LLM01, MEASURE 1.1) — traduis toujours l'idée en français concret.\n"
+        "- Traduis tout terme anglais en français naturel, sans avis juridique définitif.\n"
+        "Exemple de ton attendu : {\"ai-act\": \"Former vos équipes aux risques IA et informer les utilisateurs lors d'interactions directes avec l'IA.\", "
+        "\"owasp-agentic-2026\": \"Empêcher le détournement d'objectif de l'agent en limitant strictement les droits de ses outils et APIs.\"}"
     )
     out = await llm_client.generate_json(
         system_prompt=system_prompt,
