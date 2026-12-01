@@ -449,7 +449,7 @@ async def generate_referentiel_summaries(
     out = await llm_client.generate_json(
         system_prompt=system_prompt,
         user_data=json.dumps(payload, ensure_ascii=False),
-        max_tokens=460,
+        max_tokens=760,
         use_strict_schema=False,
     )
     if not isinstance(out, dict):
