@@ -189,13 +189,24 @@ async def traverse_graph(
         else:
             extra_queries.extend(["Art. 50", "Art. 4"])
 
-    # Ciblage OWASP Agentic / LLM quand l'architecture mentionne agent, MCP, RAG, LLM ou email
-    if re.search(r"\b(agent\w*|mcp|erp|tool\s*use|appel\w*\s+d['’]outils?|virement|paiement|autonome)\b", low_safe):
-        extra_queries.extend(["ASI01", "ASI02", "ASI03", "ASI05", "Tool Misuse", "Excessive Agency", "Agent Goal Hijack", "Prompt Injection"])
-        requested_refs.add("owasp-agentic-2026")
-    if re.search(r"\b(llm|rag|vectoriel|embedding|chatbot|prompt|email|mail)\b", low_safe):
-        extra_queries.extend(["LLM01", "LLM02", "LLM06", "LLM08", "Prompt Injection", "Sensitive Information Disclosure", "Vector and Embedding"])
-        requested_refs.add("owasp-llm-2026")
+    # Ciblage OWASP Agentic / LLM conditionné à la modalité réelle détectée (évite toute pollution croisée
+    # ex: "chariots autonomes" sans agent LLM, ou "faux emails de phishing" en défense externe).
+    fs_trav = reasoning.fact_sheet if reasoning is not None else None
+    is_ext_def_trav = bool(fs_trav and fs_trav.query_intent == "defend_against_ai_attack")
+    comps_trav = set(fs_trav.components) if fs_trav else set()
+    has_agent_trav = bool(comps_trav & {"agent_autonomous", "multi_agent", "mcp_tools"})
+    has_llm_trav = bool(comps_trav & {"llm", "chatbot", "rag_vector_db", "agent_autonomous", "multi_agent"})
+    has_rag_trav = "rag_vector_db" in comps_trav
+    if not is_ext_def_trav:
+        if has_agent_trav or (not comps_trav and re.search(r"\b(agent\s+ia|mcp|tool\s*use|appel\w*\s+d['’]outils?)\b", low_safe)):
+            extra_queries.extend(["ASI01", "ASI02", "ASI03", "ASI05", "Tool Misuse", "Excessive Agency", "Agent Goal Hijack", "Prompt Injection"])
+            requested_refs.add("owasp-agentic-2026")
+        if has_llm_trav or (not comps_trav and re.search(r"\b(llm|rag|vectoriel|embedding|chatbot|prompt)\b", low_safe)):
+            llm_qs = ["LLM01", "LLM02", "LLM03", "Prompt Injection", "Sensitive Information Disclosure"]
+            if has_rag_trav:
+                llm_qs.extend(["LLM09", "Vector and Embedding"])
+            extra_queries.extend(llm_qs)
+            requested_refs.add("owasp-llm-2026")
 
     # Injecter les requêtes ciblées prouvées par le moteur d'applicabilité (Couche 2)
     if reasoning is not None:
@@ -223,6 +234,35 @@ async def traverse_graph(
         for n, sc in await repo.fulltext_search(q, limit=8):
             direct_hits.append((n, sc))
 
+    # 2b. Recherche sémantique hybride bge-m3 (RAM-only, fail-safe si Ollama hors ligne)
+    # Permet de capter le vocabulaire métier français implicite tout en passant par les mêmes filtres anti-pollution.
+    semantic_added = 0
+    if not (fs_trav and fs_trav.query_intent == "regulatory_lookup"):
+        from cartographe.repo.semantic_index import semantic_search
+        sem_hits = await semantic_search(safe_text, top_k=14, min_sim=0.56)
+        for sem_nid, sim_score in sem_hits:
+            sem_node = await repo.get_node(sem_nid)
+            if not sem_node:
+                continue
+            if not _is_valid_at(sem_node, as_of):
+                continue
+            if is_node_excluded_by_reasoning(sem_node, reasoning):
+                continue
+            if not include_unreviewed and sem_node.provenance.asserted_by not in (AssertedBy.SOURCE, AssertedBy.SPEC) and sem_node.provenance.review_status != ReviewStatus.VALIDATED:
+                continue
+            # Pondération calibrée : fort rappel sémantique sans écraser les correspondances exactes prouvées
+            scaled = min(0.88, max(0.45, float(sim_score)))
+            if sem_node.id not in nodes:
+                semantic_added += 1
+            _register(
+                sem_node,
+                0,
+                [f"Rapprochement sémantique (bge-m3, cos={sim_score:.2f}) dans {sem_node.provenance.source_id} ({sem_node.provenance.source_ref})"],
+                scaled,
+                [],
+            )
+            queue.append(sem_node.id)
+
     direct_added = 0
     for n, raw_sc in direct_hits:
         if n.id.startswith("concept:"):
@@ -245,7 +285,13 @@ async def traverse_graph(
         )
         queue.append(n.id)
 
-    trace.append({"step": "direct_fulltext", "added": direct_added, "total_seeds": len(nodes), "requested_refs": sorted(requested_refs)})
+    trace.append({
+        "step": "direct_fulltext_and_semantic",
+        "added_fulltext": direct_added,
+        "added_semantic_bge_m3": semantic_added,
+        "total_seeds": len(nodes),
+        "requested_refs": sorted(requested_refs),
+    })
 
     # 3. Expansion BFS jusqu'à `depth`
     visited_expanded: set[str] = set()
@@ -279,11 +325,11 @@ async def traverse_graph(
             if is_new and next_hop < depth and len(nodes) < max_expanded:
                 queue.append(nbr.id)
 
-    # 3b. Garantie 1-saut : récupérer les mitigations OWASP/ATLAS liées par MITIGATES + libellé parent des sous-techniques
+    # 3b. Garantie 1-saut : récupérer les mitigations OWASP/ATLAS/D3FEND/800-53 liées par MITIGATES + libellé parent des sous-techniques
     parent_labels: dict[str, str] = {}
     owasp_or_sub_ids = [
         nid for nid, n in list(nodes.items())
-        if n.provenance.source_id.startswith("owasp-") or n.is_subtechnique
+        if n.provenance.source_id.startswith("owasp-") or n.provenance.source_id == "mitre-atlas" or n.is_subtechnique
     ]
     for nid in owasp_or_sub_ids:
         neighbors = await repo.get_neighbors(nid, direction="both", limit=20)

@@ -344,6 +344,7 @@ async def refine_endpoint(
         repo=repo,
         llm_client=llm,
         force_recalculate=request.force_recalculate,
+        current_fact_sheet=request.current_fact_sheet,
     )
     if res.get("analysis") is not None:
         updated_req = AnalyzeRequest(

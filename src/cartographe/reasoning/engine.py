@@ -464,9 +464,80 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     gap_note="Tenir la documentation technique (Art. 11), la journalisation (Art. 12), l'évaluation de conformité et le système de gestion de la qualité (Art. 17).",
                 ),
             ])
+    elif f.annex_i_product_safety:
+        # Annexe I — Composant de sécurité d'un produit réglementé (Machines, dispositifs médicaux, véhicules…)
+        rules.append(ApplicableRule(
+            rule_id="R-AI-06-1",
+            article_ref="Art. 6(1)",
+            article_num=6,
+            title_fr="Art. 6(1) & Annexe I — Composant de sécurité d'un produit réglementé (haut risque)",
+            severity="alerte_critique",
+            condition_matched="Système embarqué assurant une fonction de sécurité physique / produit (machines, chariots/véhicules autonomes, médical)",
+            compliance_status="non_couvert",
+            effective_date="Échéance · 2 août 2027",
+            deliverable_fr="Évaluation de conformité sectorielle (Machines / MDR) intégrant les exigences AI Act",
+            gap_note="Un système d'IA agissant comme composant de sécurité d'un produit soumis à marquage CE (Annexe I) relève en principe du régime haut risque (échéance août 2027).",
+        ))
+        if f.actor_role == "deployer":
+            excluded_nums.update(range(8, 22))
+            rules.append(ApplicableRule(
+                rule_id="R-AI-26-A1",
+                article_ref="Art. 26",
+                article_num=26,
+                title_fr="Art. 26 — Obligations du déployeur (système de sécurité produit Annexe I)",
+                severity="applicable",
+                condition_matched="Déployeur d'un système embarqué à fonction de sécurité (Annexe I)",
+                compliance_status="non_couvert",
+                effective_date="Échéance · 2 août 2027",
+                deliverable_fr="Notice fabricant appliquée + supervision humaine + journalisation ≥ 6 mois",
+                gap_note="Respecter la notice d'utilisation du fabricant, assurer la surveillance opérationnelle et signaler tout dysfonctionnement de sûreté.",
+            ))
+        else:
+            excluded_nums.update((26, 27))
+            rules.extend([
+                ApplicableRule(
+                    rule_id="R-AI-09-A1",
+                    article_ref="Art. 9",
+                    article_num=9,
+                    title_fr="Art. 9 — Gestion des risques sûreté & cybersécurité (Annexe I)",
+                    severity="applicable",
+                    condition_matched="Composant de sécurité produit (Annexe I)",
+                    compliance_status="non_couvert",
+                    effective_date="Échéance · 2 août 2027",
+                    deliverable_fr="Analyse de risques sûreté (safety) & cybersécurité intégrée au dossier CE",
+                    gap_note="Couvrir à la fois les défaillances de sûreté physique (faux négatifs sur présence humaine) et la résistance aux attaques adversariales.",
+                ),
+                ApplicableRule(
+                    rule_id="R-AI-15-A1",
+                    article_ref="Art. 15",
+                    article_num=15,
+                    title_fr="Art. 15 — Exactitude, robustesse et cybersécurité embarquée",
+                    severity="applicable",
+                    condition_matched="Composant de sécurité produit (Annexe I)",
+                    compliance_status="non_couvert",
+                    effective_date="Échéance · 2 août 2027",
+                    deliverable_fr="Rapports de tests de robustesse capteurs & sécurité des poids embarqués",
+                    gap_note="Garantir la résilience face aux perturbations physiques/optiques (évasion) et l'intégrité du modèle embarqué.",
+                ),
+            ])
     else:
         excluded_nums.update(range(8, 28))
         excluded_reasons.append("Art. 8–27 (Haut risque Annexe III) écartés : aucun cas d'usage de l'Annexe III (RH, crédit, biométrie, santé, infra critique) n'est présent.")
+
+    # Dérogation conditionnelle Art. 6(3) si tâche préparatoire détectée dans un domaine Annexe III
+    if f.annex_iii_domain != "none" and f.art6_3_preparatory_cue:
+        rules.append(ApplicableRule(
+            rule_id="R-AI-06-3",
+            article_ref="Art. 6(3)",
+            article_num=6,
+            title_fr="Art. 6(3) & 6(4) — Dérogation potentielle au haut risque (tâche préparatoire)",
+            severity="conditionnel",
+            condition_matched="Indice de tâche préparatoire étroite (à vérifier : dérogation exclue s'il y a profilage)",
+            compliance_status="a_verifier",
+            effective_date="Échéance · 2 août 2026",
+            deliverable_fr="Auto-évaluation écrite Art. 6(4) + enregistrement base UE Art. 49(2)",
+            gap_note="Si le système n'effectue qu'une tâche préparatoire sans profilage, documenter formellement la dérogation avant mise en service et l'enregistrer dans la base UE.",
+        ))
 
     # 3b. Modèle GPAI entraîné from scratch (Art. 53 & Art. 55)
     if is_gpai_provider:
@@ -552,6 +623,13 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 f"({'Art. 26–27 Déployeur' if f.actor_role == 'deployer' else 'Art. 9–17 Fournisseur'}) sont à anticiper. "
                 "Vérifier avec votre DPO si la dérogation Art. 6(3) s'applique (tâche étroite, hors profilage)."
             )
+    elif f.annex_i_product_safety:
+        q_code = "high_risk_annex_i"
+        q_label = "Composant de sécurité produit potentiellement à haut risque (Annexe I — échéance août 2027)"
+        posture = (
+            "L'IA assure une fonction de sécurité physique sur un équipement/produit réglementé (Annexe I : machines, chariots/véhicules autonomes, médical) : "
+            "articuler les exigences AI Act (Art. 6(1), Art. 9, Art. 15 / Art. 26) avec le marquage CE sectoriel."
+        )
     elif is_gpai_provider:
         q_code = "gpai"
         q_label = "Modèle d'IA à usage général (GPAI — Art. 53 & Art. 55)"
@@ -1240,37 +1318,98 @@ _TRAINING_DEV_MEASURE_RE = re.compile(
     re.I,
 )
 _DNS_PLUMBING_RE = re.compile(r"^(?:SC-20|SC-21|SC-22)\b", re.I)
+_LLM_ONLY_RE = re.compile(
+    r"\b(prompt\s+injection|jailbreak|llm\s+meta\s+prompt|system\s+prompt\s+leak|hidden\s+context\s+exposure|confabulation|hallucinat\w*|AML\.T0051|AML\.T0054|AML\.T0056|AML\.T0057|LLM01|LLM07|LLM08:2026)\b",
+    re.I,
+)
+_RAG_ONLY_RE = re.compile(
+    r"\b(rag|rag-indexed|rag\s+database|vector\s+and\s+embedding|embedding\s+weakness|retrieval\s+augmented|AML\.T0064|AML\.T0070|AML\.T0071|AML\.T0082|LLM08:2025|LLM09:2026)\b",
+    re.I,
+)
+_AGENT_ONLY_RE = re.compile(
+    r"\b(ai\s+agent|agentic|agent\s+tool|agent\s+context|agent\s+configuration|agent\s+learning|agent\s+memory|rogue\s+agent|excessive\s+agency|ASI\d{2}|AML\.T0080|AML\.T0034\.002|LLM03:2026|LLM06:2025)\b",
+    re.I,
+)
+_EXT_DEF_NOISE_RE = re.compile(
+    r"\b(prompt\s+injection|jailbreak|rag|vector|embedding|ai\s+agent|agentic|model\s+extraction|training\s+data|poison\w*|confabulation|cbrn|environmental|obscene|harmful\s+bias|discover\s+ai|obtain\s+capabilities|indicator\s+removal|active\s+scanning|acquire\s+public|membership\s+inference|evade\s+ai|backdoor|AML\.T0016|AML\.T0138|AML\.T0006|AML\.T0002)\b",
+    re.I,
+)
+_EXTREME_POLICY_HARM_RE = re.compile(
+    r"\b(cbrn|environmental\s+impacts?|obscene,\s*degrading|dangerous,\s*violent,\s*or\s*hateful)\b",
+    re.I,
+)
 
 
 def is_node_excluded_by_reasoning(node: NodeBase, reasoning: ReasoningResult | None) -> bool:
-    """Filtre dur Couche 3 : écarte les articles AI Act hors conditions, le bruit DNSSEC hors sujet,
-    les référentiels hors sujet sur question réglementaire pure et les mesures d'entraînement pour un déployeur."""
+    """Filtre dur anti-pollution (Couche 3) : garantit zéro contamination croisée entre modalités
+    (Vision/Edge vs LLM vs RAG vs Agents vs Défense externe vs Question réglementaire pure)."""
     if reasoning is None:
         return False
     src = node.provenance.source_id
     sref = (node.provenance.source_ref or "").strip()
+    f = reasoning.fact_sheet
+    blob = f"{sref} {node.label_fr} {node.label_en or ''} {(node.definition or '')[:140]}"
 
-    # 0. Question réglementaire pure : écarter le bruit cyber hors sujet
+    # 0. Question réglementaire pure : écarter tout référentiel non demandé
     if reasoning.focused_referentiels and not node.id.startswith("concept:") and src not in reasoning.focused_referentiels:
         return True
 
-    # 0b. Écarter les contrôles réseau DNSSEC (SC-20/21/22) hors sujet IA (faux positif MAPS_TO fréquent)
+    # 0b. Écarter les contrôles DNSSEC (SC-20/21/22) hors sujet IA
     if src == "nist-800-53-r5" and _DNS_PLUMBING_RE.match(sref):
         return True
 
+    # 1. Articles AI Act exclus par l'arbre conditionnel
     if src == "ai-act":
         for ex_ref in reasoning.excluded_article_refs:
             if sref.startswith(ex_ref):
                 return True
         m = re.search(r"Art\.\s*(\d+)", sref)
-        if m:
-            art_num = int(m.group(1))
-            if art_num in reasoning.excluded_article_nums:
+        if m and int(m.group(1)) in reasoning.excluded_article_nums:
+            return True
+
+    # 2. Filtres anti-pollution par modalité / architecture (uniquement sur nœuds de référentiels)
+    if not node.id.startswith("concept:"):
+        has_llm = any(c in f.components for c in ("llm", "chatbot", "rag_vector_db", "agent_autonomous", "multi_agent"))
+        has_rag = "rag_vector_db" in f.components
+        has_agent = any(c in f.components for c in ("agent_autonomous", "multi_agent", "mcp_tools")) or any(
+            a in f.action_capabilities for a in ("write_erp_api", "financial_transactions", "code_execution", "edr_containment")
+        )
+        is_non_llm_arch = bool(f.components) and not has_llm
+        is_ext_def = f.query_intent == "defend_against_ai_attack"
+        is_gpai = reasoning.qualification_code == "gpai"
+
+        # 2a. Défense contre attaque externe (phishing/deepfake) : zéro OWASP LLM/Agentic, zéro Jailbreak/RAG/Model Extraction
+        if is_ext_def:
+            if src in ("owasp-llm-2025", "owasp-llm-2026", "owasp-agentic-2026", "nist-ai-100-2", "iso-42001"):
                 return True
+            if node.family.value == "VoletAttaque" and _EXT_DEF_NOISE_RE.search(blob):
+                return True
+
+        # 2b. Architecture non-LLM (ex. Edge AI vision, scoring tabulaire, biométrie, MLOps/API sans LLM) :
+        # couper OWASP LLM & Agentic et toutes les techniques purement LLM (Jailbreak, Prompt Injection, RAG)
+        if is_non_llm_arch:
+            if src in ("owasp-llm-2025", "owasp-llm-2026", "owasp-agentic-2026"):
+                return True
+            if _LLM_ONLY_RE.search(blob) or _RAG_ONLY_RE.search(blob) or _AGENT_ONLY_RE.search(blob):
+                return True
+
+        # 2c. Absence de RAG : couper les techniques/failles spécifiques RAG/Vector DB
+        if not has_rag and _RAG_ONLY_RE.search(blob):
+            return True
+
+        # 2d. Absence d'agent / outils / actions d'écriture : couper OWASP Agentic & techniques Agent
+        if not has_agent and not is_ext_def:
+            if src == "owasp-agentic-2026":
+                return True
+            if node.family.value == "VoletAttaque" and _AGENT_ONLY_RE.search(blob):
+                return True
+
+        # 2e. Couper les dommages extrêmes hors sujet (CBRN, environnement, contenu obscène) hors GPAI
+        if not is_gpai and node.family.value == "VoletAttaque" and _EXTREME_POLICY_HARM_RE.search(blob):
+            return True
 
     # 3. Exclure les mesures d'entraînement pour un déployeur d'API
     if reasoning.exclude_model_training_measures and node.family.value == "VoletDefense":
-        blob = f"{node.label_fr} {node.label_en or ''} {node.definition or ''}"
         if _TRAINING_DEV_MEASURE_RE.search(blob):
             return True
 

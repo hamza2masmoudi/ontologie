@@ -429,6 +429,7 @@ def assemble_response(
     }
     qual_labels = {
         "prohibited": "Indice de pratique potentiellement interdite (Art. 5 — à vérifier juridiquement)",
+        "high_risk_annex_i": "Indice de composant de sécurité produit potentiellement à haut risque (Annexe I — Art. 6(1))",
         "high_risk_annex_iii": "Indice de système potentiellement à haut risque (Annexe III — à qualifier)",
         "gpai": "Indice de modèle d'IA à usage général (GPAI — Art. 53/55)",
         "limited_transparency": "Indice d'obligations de transparence (Art. 50)",
@@ -815,13 +816,28 @@ def assemble_response(
 
         # (b) Découverte pure depuis le graphe (pipeline inversé) : garantit de vrais scénarios MITRE ATLAS / OWASP
         # même sur un sujet technique inédit qui n'aurait déclenché aucune règle combinatoire.
-        generic_section_re = _re.compile(r"\b(attack\s+classification|terminology|introduction|overview|taxonomy\s+overview)\b", _re.I)
+        generic_section_re = _re.compile(
+            r"\b(attack\s+classification|terminology|introduction|overview|taxonomy\s+overview|"
+            r"obtain\s+capabilities|indicator\s+removal|active\s+scanning|acquire\s+public|"
+            r"acquire\s+infrastructure|stage\s+capabilities|establish\s+accounts|"
+            r"search\s+open|discover\s+ai\s+artifacts|effacement\s+de\s+traces|"
+            r"acquisition\s+de\s+capacit|acquisition\s+d'artefacts|scan\s+actif)\b",
+            _re.I,
+        )
+        ext_def_allow_re = _re.compile(
+            r"\b(phishing|spearphishing|hameçonnage|deepfake|impersonation|usurpation|"
+            r"social\s+engineering|ingénierie\s+sociale|clonage\s+vocal|voice|vishing|masquerading)\b",
+            _re.I,
+        )
         if len(risk_scenarios) < 3:
             for rk in top_risks_full:
                 if len(risk_scenarios) >= 4:
                     break
                 rk_id = rk["id"]
-                if rk_id in covered_attack_nids or generic_section_re.search(rk.get("title") or ""):
+                rk_blob = f"{rk.get('title') or ''} {rk.get('short_summary') or ''}"
+                if rk_id in covered_attack_nids or generic_section_re.search(rk_blob):
+                    continue
+                if intent == "defend_against_ai_attack" and not ext_def_allow_re.search(rk_blob):
                     continue
                 covered_attack_nids.add(rk_id)
                 surf = _infer_surface(f"{rk['title']} {rk.get('source_ref', '')} {rk.get('short_summary', '')}")

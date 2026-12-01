@@ -55,6 +55,8 @@ class SystemFactSheet(BaseModel):
         "law_enforcement",
         "essential_services",
     ] = "none"
+    annex_i_product_safety: bool = False
+    art6_3_preparatory_cue: bool = False
     prohibited_cues: Literal[
         "none",
         "social_scoring",
@@ -123,7 +125,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     )) and bool(re.search(r"\b(phishing|deepfakes?|usurpation|fraude|social\s+engineering|ingénierie\s+sociale|voix\s+clon|voice\s+clon|ransomware|malware)\b", low))
 
     has_shadow_ai = bool(re.search(
-        r"\b(shadow\s*ai|sans\s+gouvernance|sans\s+cadre|usage\s+non\s+autorisé|unauthorized\s+ai|utilisent\s+déjà\s+(?:chatgpt|copilot|claude|gemini)|copie(?:nt)?\s+[^.,;]{0,40}\s+dans\s+(?:chatgpt|copilot|claude|gemini)|colle(?:nt)?\s+[^.,;]{0,40}\s+dans\s+(?:chatgpt|copilot|claude|gemini))\b",
+        r"\b(shadow\s*ai|sans\s+gouvernance|sans\s+cadre|sans\s+accord\s+de\s+la\s+dsi|usage\s+non\s+autorisé|unauthorized\s+ai|utilisent\s+déjà\s+(?:chatgpt|copilot|claude|gemini)|(?:copie(?:nt)?(?:-?colle(?:nt)?)?|colle(?:nt)?)\s+[^.,;]{0,65}\s+dans\s+(?:[^.,;]{0,25})?(?:chatgpt|copilot|claude|gemini))\b",
         low,
     ))
     if has_shadow_ai:
@@ -135,7 +137,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     has_distrib = _has_affirmative(low_self, r"\b(distributeur|revend\w*|distrib\w*|distributor|resell\w*)\b")
     has_buy_or_deploy = _has_affirmative(
         low_self,
-        r"\b(déployeur|deployeur|déploi\w*|deploi\w*|achèt\w*|achet\w*|souscri\w*|mise\s+en\s+prod\w*\s+d['’]un\s+assistant\s+interne|nos\s+\d+\s+conseillers|utilis\w*\s+(?:en\s+interne|une\s+ia|un\s+outil)|en\s+interne|notre\s+(?:soc|dsi|drh|clinique|hôpital|ministère|équipe|banque)|deployer|deploying|we\s+use|internally|purchasing)\b",
+        r"\b(déployeur|deployeur|déplo[iy]\w*|deplo[iy]\w*|achèt\w*|achet\w*|souscri\w*|mise\s+en\s+prod\w*\s+d['’]un\s+assistant\s+interne|nos\s+\d+\s+conseillers|utilis\w*\s+(?:en\s+interne|une\s+ia|un\s+outil)|en\s+interne|notre\s+(?:soc|dsi|drh|clinique|hôpital|ministère|équipe|banque)|deployer|deploying|we\s+use|internally|purchasing)\b",
     )
     has_provider_act = _has_affirmative(
         low_self,
@@ -195,8 +197,8 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         ("multi_agent", r"\b(multi-?agents?|agent-?to-?agent|a2a|orchestrateur\s+d['’]agents?|mémoire\s+persistante|persistent\s+memory|swarm)\b"),
         ("mcp_tools", r"\b(mcp|serveur\s+mcp|mcp\s+server|tool\s*use|function\s+calling|appel\w*\s+(?:notre\s+|des\s+|l['’])?(?:api|erp)|writing\s+to\s+(?:our\s+)?erp)\b"),
         ("mlops_pipeline", r"\b(mlops|ci\/cd|kubeflow|mlflow|registre\s+de\s+modèles?|model\s+registry|pipeline\s+d['’]entraînement|training\s+pipeline|feature\s+store|safetensors|huggingface|pickle|artefact\w*\s+modèle)\b"),
-        ("inference_api", r"\b(api\s+d['’]inférence|inference\s+api|model\s+serving|endpoint\s+(?:d['’]inférence|modèle|public)|vllm|triton|vol\s+de\s+modèle|model\s+extraction|membership\s+inference|inversion\s+de\s+modèle)\b"),
-        ("edge_iot", r"\b(edge\s*ai|ia\s+embarquée|embedded\s+ai|iot|caméra\w*\s+intelligente\w*|véhicule\w*|drone\w*|capteur\w*|on-?device|dispositif\s+médical)\b"),
+        ("inference_api", r"\b(api\s+d['’\s]inférence|inference\s+api|model\s+serving|endpoint\s+(?:d['’\s]inférence|modèle|public)|vllm|triton|vol\s+de\s+modèle|model\s+extraction|membership\s+inference|inversion\s+de\s+modèle|requêtes?\s+automatisées?\s+sur\s+(?:notre|une)\s+api)\b"),
+        ("edge_iot", r"\b(edge\s*ai|ia\s+embarquée|embarqu[ée]\w*|embedded\s+ai|iot|vision\s+par\s+ordinateur|computer\s+vision|caméra\w*|chariots?\s+autonomes?|robots?\s+industriels?|véhicule\w*\s+autonome\w*|drone\w*|capteur\w*|on-?device|dispositif\s+médical)\b"),
         ("third_party_saas", r"\b(saas|fournisseur\s+tiers|éditeur\s+(?:tiers|américain)|audit\s+fournisseur|vendor\s+ai|crm\s+ia|sirh|ai-?bom|marque\s+blanche)\b"),
         ("predictive_scoring", r"\b(scoring|notation|pré-?sélection|classement\s+automatis|prédictif|predictif|credit\s+score|cv\s+screening)\b"),
         ("biometrics", r"\b(biométri\w*|biometri\w*|reconnaissance\s+faciale|facial\s+recognition|empreinte)\b"),
@@ -308,7 +310,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     # 12. Pratiques potentiellement interdites (Art. 5)
     if _has_affirmative(low, r"\b(notation\s+sociale|social\s+scoring)\b"):
         f.prohibited_cues = "social_scoring"
-    elif _has_affirmative(low, r"\b(reconnaissance\s+des\s+émotions?|emotion\s+recognition|détection\s+d['’]émotions?)\b"):
+    elif _has_affirmative(low, r"\b(reconnaissance\s+des\s+émotions?|emotion\s+recognition|détection\s+d['’]émotions?|analys\w*\s+(?:les\s+|des\s+)?émotions?)\b"):
         f.prohibited_cues = "emotion_workplace"
     elif _has_affirmative(low, r"\b(manipulation\s+subliminale|subliminal)\b"):
         f.prohibited_cues = "subliminal"
@@ -328,8 +330,27 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.annex_iii_domain = "education"
     elif _has_affirmative(low, r"\b(police|justice|maintien\s+de\s+l['’]ordre|frontières?|asile|migration|law\s+enforcement|asylum)\b"):
         f.annex_iii_domain = "law_enforcement"
-    elif _has_affirmative(low, r"\b(triage\s+médical|diagnostic\s+médical|dispositif\s+médical|prestations?\s+sociales?|social\s+benefits?|medical\s+diagnos\w*|healthcare\s+triage)\b"):
+    elif _has_affirmative(low, r"\b(triage\s+médical|diagnostic\s+médical|dispositif\s+médical|prestations?\s+sociales?|social\s+benefits?|medical\s+diagnos\w*|healthcare\s+triage)\b") or (
+        f.org_type == "healthcare" and re.search(r"\b(diagnostic\s+médical|comptes?-?rendus?\s+médicaux|dossiers?\s+patients?|soins)\b", low)
+    ):
         f.annex_iii_domain = "essential_services"
+
+    # 13b. Annexe I (Composant de sécurité de produit réglementé : machines, chariots/véhicules autonomes, dispositifs médicaux, aviation)
+    if (
+        "edge_iot" in f.components
+        and _has_affirmative(
+            low,
+            r"\b(chariots?\s+autonomes?|véhicules?\s+autonomes?|robots?|machines?|dispositif\s+médical|arrêter\s+automatiquement|présence\s+humaine|sécurité\s+physique|composant\s+de\s+sécurité|freinage|collision|safety\s+component|autonomous\s+vehicle|machinery)\b",
+        )
+    ):
+        f.annex_i_product_safety = True
+
+    # 13c. Indice de dérogation Art. 6(3) (tâche préparatoire étroite, hors profilage)
+    if _has_affirmative(
+        low,
+        r"\b(tâche\s+préparatoire|purement\s+préparatoire|hors\s+profilage|sans\s+décision\s+finale|uniquement\s+pour\s+(?:résumer|reformuler|structurer)|narrow\s+procedural\s+task|preparatory\s+task)\b",
+    ):
+        f.art6_3_preparatory_cue = True
 
     # 14. Référentiels explicitement demandés & frontières réglementaires hors base
     for fw_name, pat in (
@@ -498,3 +519,147 @@ async def extract_fact_sheet_semantic(
             base.search_keywords_en.append(s)
 
     return base
+
+
+def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
+    """Applique une mutation structurée (additive et soustractive) directement sur `SystemFactSheet`.
+
+    Garantit qu'une chaîne de 3 à 5 précisions dans le chat de suivi met à jour exactement
+    les attributs modifiés (rôle, composants, écritures, contrôles, supervision, Annexe III/I)
+    sans jamais laisser traîner un ancien drapeau contredit.
+    """
+    patched = base.model_copy(deep=True)
+    delta = extract_fact_sheet(refinement)
+    low = (refinement or "").lower()
+
+    def _add_unique(lst: list[str], vals: list[str]) -> None:
+        for v in vals:
+            if v and v not in lst:
+                lst.append(v)
+
+    def _remove_any(lst: list[str], to_drop: set[str]) -> list[str]:
+        return [x for x in lst if x not in to_drop]
+
+    # 1. Passage en lecture seule / retrait d'actions d'écriture / suppression MCP / agent / RAG
+    goes_read_only = bool(re.search(
+        r"\b(lecture\s+seule|read-?only|sans\s+(?:écriture|ecriture|action\s+d['’]écriture|remboursement|virement|paiement))\b",
+        low,
+    ))
+    drops_mcp = bool(re.search(
+        r"\b(sans\s+(?:serveur\s+)?mcp|retire\w*\s+(?:le\s+)?(?:serveur\s+)?mcp|supprime\w*\s+(?:le\s+)?(?:serveur\s+)?mcp|plus\s+de\s+(?:serveur\s+)?mcp)\b",
+        low,
+    ))
+    drops_agent = bool(re.search(
+        r"\b(sans\s+agent\w*|retire\w*\s+l['’]agent|supprime\w*\s+l['’]agent|plus\s+d['’]agent|pas\s+d['’]agent)\b",
+        low,
+    ))
+    drops_rag = bool(re.search(
+        r"\b(sans\s+(?:rag|base\s+vectorielle)|retire\w*\s+le\s+rag|supprime\w*\s+le\s+rag|plus\s+de\s+rag)\b",
+        low,
+    ))
+
+    if goes_read_only:
+        patched.action_capabilities = _remove_any(
+            patched.action_capabilities,
+            {"write_erp_api", "financial_transactions", "code_execution", "edr_containment"},
+        )
+        _add_unique(patched.action_capabilities, ["read_only"])
+        _add_unique(patched.existing_controls, ["read_only_access"])
+        _add_unique(patched.negations, ["no_write_actions"])
+        # Un passage en lecture seule sans écriture supprime l'autonomie d'écriture agentique
+        if drops_mcp or "mcp_tools" in patched.components:
+            patched.components = _remove_any(patched.components, {"mcp_tools"})
+        if not re.search(r"\b(garde\w*\s+l['’]agent|agent\s+en\s+lecture)\b", low):
+            patched.components = _remove_any(patched.components, {"agent_autonomous", "multi_agent"})
+    if drops_mcp:
+        patched.components = _remove_any(patched.components, {"mcp_tools"})
+        _add_unique(patched.negations, ["no_mcp_tools"])
+    if drops_agent:
+        patched.components = _remove_any(patched.components, {"agent_autonomous", "multi_agent"})
+        _add_unique(patched.negations, ["no_agent_autonomous"])
+    if drops_rag:
+        patched.components = _remove_any(patched.components, {"rag_vector_db"})
+        patched.missing_controls = _remove_any(patched.missing_controls, {"no_rag_acl"})
+        _add_unique(patched.negations, ["no_rag_vector_db"])
+
+    # 2. Composants, entrées, données, capacités additives (respectant les retraits ci-dessus)
+    if delta.components:
+        for c in delta.components:
+            if c == "mcp_tools" and drops_mcp:
+                continue
+            if c in ("agent_autonomous", "multi_agent") and (drops_agent or goes_read_only):
+                continue
+            if c == "rag_vector_db" and drops_rag:
+                continue
+            if c not in patched.components:
+                patched.components.append(c)
+    _add_unique(patched.untrusted_inputs, delta.untrusted_inputs)
+    _add_unique(patched.sensitive_data, delta.sensitive_data)
+    if not goes_read_only:
+        _add_unique(patched.action_capabilities, delta.action_capabilities)
+        if any(a in patched.action_capabilities for a in ("write_erp_api", "financial_transactions", "code_execution")):
+            patched.action_capabilities = _remove_any(patched.action_capabilities, {"read_only"})
+            patched.existing_controls = _remove_any(patched.existing_controls, {"read_only_access"})
+
+    # 3. Contrôles existants vs contrôles manquants (réconciliation symétrique)
+    _add_unique(patched.existing_controls, delta.existing_controls)
+    _add_unique(patched.missing_controls, delta.missing_controls)
+    if "rag_acl" in delta.existing_controls or re.search(r"\b(cloisonnement\s+(?:acl|rbac|strict|par\s+utilisateur)|acl\s+strict)\b", low):
+        _add_unique(patched.existing_controls, ["rag_acl"])
+        patched.missing_controls = _remove_any(patched.missing_controls, {"no_rag_acl"})
+    if re.search(r"\b(rate\s*limit\w*|limitation\s+de\s+débit|quotas?)\b", low) and not _has_negated(low, r"rate\s*limit\w*|limitation\s+de\s+débit|quota"):
+        patched.missing_controls = _remove_any(patched.missing_controls, {"no_rate_limit"})
+    if re.search(r"\b(signature|cosign|safetensors|sbom|ai-bom|scan\s+d['’]artefacts)\b", low) and not _has_negated(low, r"signature|scan"):
+        patched.missing_controls = _remove_any(patched.missing_controls, {"no_integrity_check"})
+    if "no_rag_acl" in delta.missing_controls:
+        patched.existing_controls = _remove_any(patched.existing_controls, {"rag_acl"})
+
+    # 4. Supervision humaine
+    if delta.human_oversight != "unknown":
+        patched.human_oversight = delta.human_oversight
+        if delta.oversight_detail:
+            patched.oversight_detail = delta.oversight_detail
+        if delta.human_oversight == "full_before_action":
+            patched.existing_controls = _remove_any(patched.existing_controls, {"human_validation_threshold"})
+            _add_unique(patched.existing_controls, ["human_validation_full"])
+        elif delta.human_oversight == "none":
+            patched.existing_controls = _remove_any(patched.existing_controls, {"human_validation_full", "human_validation_threshold"})
+
+    # 5. Rôle acteur, Art. 25, modèle, organisation, juridiction, exposition
+    if delta.actor_role != "unknown":
+        patched.actor_role = delta.actor_role
+    if delta.art25_requalification_cues:
+        _add_unique(patched.art25_requalification_cues, delta.art25_requalification_cues)
+    if re.search(r"\b(sans\s+marque\s+blanche|pas\s+de\s+revente|usage\s+purement\s+interne)\b", low):
+        patched.art25_requalification_cues = _remove_any(patched.art25_requalification_cues, {"white_label_rebrand"})
+    if delta.model_origin != "unknown":
+        patched.model_origin = delta.model_origin
+    if delta.org_type != "unknown":
+        patched.org_type = delta.org_type
+    if delta.jurisdiction != "unknown":
+        patched.jurisdiction = delta.jurisdiction
+    if delta.public_facing != "unknown":
+        patched.public_facing = delta.public_facing
+    if delta.generates_synthetic_media:
+        patched.generates_synthetic_media = True
+
+    # 6. Qualifications réglementaires (Annexe III, Annexe I, Art. 6(3), Art. 5)
+    if delta.annex_iii_domain != "none":
+        patched.annex_iii_domain = delta.annex_iii_domain
+    elif re.search(r"\b(hors\s+(?:rh|recrutement|crédit|annexe\s*iii)|pas\s+de\s+(?:recrutement|scoring|biométrie))\b", low):
+        patched.annex_iii_domain = "none"
+    if delta.annex_i_product_safety:
+        patched.annex_i_product_safety = True
+    if delta.art6_3_preparatory_cue:
+        patched.art6_3_preparatory_cue = True
+    if delta.prohibited_cues != "none":
+        patched.prohibited_cues = delta.prohibited_cues
+
+    _add_unique(patched.requested_frameworks, delta.requested_frameworks)
+    _add_unique(patched.unloaded_paid_norms, delta.unloaded_paid_norms)
+    _add_unique(patched.out_of_base_regulations, delta.out_of_base_regulations)
+    _add_unique(patched.secondary_signals, delta.secondary_signals)
+    if delta.asks_sanctions_or_dates:
+        patched.asks_sanctions_or_dates = True
+
+    return patched

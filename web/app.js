@@ -367,6 +367,7 @@ async function sendFollowup(question, forceRecalculate = false) {
             body: JSON.stringify({
                 base_text: activeBaseText,
                 refinement: question,
+                current_fact_sheet: currentAnalysis?.reasoning_report?.fact_sheet || null,
                 force_recalculate: forceRecalculate,
                 options: reqOptions,
             }),

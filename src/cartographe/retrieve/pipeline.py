@@ -18,7 +18,12 @@ from cartographe.models import AnalyzeRequest, AnalyzeResponse
 from cartographe.nlu.anchor import anchor_entities
 from cartographe.nlu.situation import extract_situation
 from cartographe.reasoning.engine import run_reasoning_engine
-from cartographe.reasoning.facts import extract_fact_sheet_semantic
+from cartographe.reasoning.facts import (
+    SystemFactSheet,
+    extract_fact_sheet,
+    extract_fact_sheet_semantic,
+    patch_fact_sheet,
+)
 from cartographe.repo.base import GraphRepo
 from cartographe.retrieve.assemble import _truncate_words, assemble_response
 from cartographe.retrieve.traverse import traverse_graph
@@ -157,13 +162,14 @@ async def analyze_text(
     request: AnalyzeRequest,
     repo: GraphRepo,
     llm_client: LLMClient | None = None,
+    precomputed_facts: SystemFactSheet | None = None,
 ) -> AnalyzeResponse:
     """Exécute le pipeline rapide : situation (0 ms) -> ancrage -> traversée -> score -> assemblage -> brief optionnel."""
     # 1. Extraction déterministe instantanée (0 ms) + Moteur de raisonnement conditionnel (Couches 1 & 2)
     situation, warnings = await extract_situation(request.text, llm_client=None)
     reasoning = None
     if not situation.contexte.get("out_of_scope"):
-        facts = await extract_fact_sheet_semantic(request.text, llm_client=llm_client)
+        facts = precomputed_facts if precomputed_facts is not None else await extract_fact_sheet_semantic(request.text, llm_client=llm_client)
         reasoning = run_reasoning_engine(request.text, facts=facts)
         # Synchroniser rôle, qualification et purger les inconnues déjà résolues (zéro contradiction)
         role_map = {"provider": "Fournisseur", "deployer": "Deployeur", "importer": "Importateur", "distributor": "Distributeur"}
@@ -643,16 +649,36 @@ async def refine_analysis_live(
     repo: GraphRepo,
     llm_client: LLMClient | None = None,
     force_recalculate: bool = False,
+    current_fact_sheet: dict | None = None,
 ) -> dict:
-    """Recalcule en direct (< 150 ms) l'analyse complète et le delta Avant/Après lorsque le message de suivi
-    modifie l'architecture ou les hypothèses."""
+    """Recalcule en direct (< 150 ms) l'analyse complète et le delta Avant/Après par mutation structurée
+    de `SystemFactSheet` lorsque le message de suivi modifie l'architecture ou les hypothèses."""
     if not is_refinement_architecture_update(refinement, force=force_recalculate):
         return {"is_architecture_update": False, "updated_text": base_text, "delta_headline": "", "changes": {}, "analysis": None}
 
     fast_opts = options.model_copy(update={"include_brief": False})
-    before_resp = await analyze_text(AnalyzeRequest(text=base_text, options=fast_opts), repo, llm_client=None)
+    if current_fact_sheet:
+        try:
+            base_facts = SystemFactSheet.model_validate(current_fact_sheet)
+        except Exception:
+            base_facts = extract_fact_sheet(base_text)
+    else:
+        base_facts = extract_fact_sheet(base_text)
+
+    patched_facts = patch_fact_sheet(base_facts, refinement)
+    before_resp = await analyze_text(
+        AnalyzeRequest(text=base_text, options=fast_opts),
+        repo,
+        llm_client=None,
+        precomputed_facts=base_facts,
+    )
     updated_text = await merge_architecture_refinement(base_text, refinement, llm_client=None)
-    after_resp = await analyze_text(AnalyzeRequest(text=updated_text, options=fast_opts), repo, llm_client=None)
+    after_resp = await analyze_text(
+        AnalyzeRequest(text=updated_text, options=fast_opts),
+        repo,
+        llm_client=None,
+        precomputed_facts=patched_facts,
+    )
 
     sc_b = {s["title"] for s in (before_resp.risk_scenarios or [])}
     sc_a = {s["title"] for s in (after_resp.risk_scenarios or [])}

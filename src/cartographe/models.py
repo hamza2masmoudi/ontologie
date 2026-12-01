@@ -523,6 +523,7 @@ class NarrateScenariosResponse(BaseModel):
 class RefineRequest(BaseModel):
     base_text: str = Field(..., min_length=1, max_length=8000)
     refinement: str = Field(..., min_length=1, max_length=2000)
+    current_fact_sheet: Optional[dict] = None
     force_recalculate: bool = False
     options: "AnalyzeOptions" = Field(default_factory=lambda: AnalyzeOptions())
 
