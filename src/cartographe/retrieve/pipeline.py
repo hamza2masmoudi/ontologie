@@ -429,31 +429,30 @@ async def generate_referentiel_summaries(
     if llm_client is None or llm_client.provider in ("none", "off", "disabled", ""):
         return fallback, "déterministe"
 
-    payload = {
-        "projet": user_text.strip()[:260],
-        "role": (resp.executive_summary or {}).get("role") or "Non précisé",
-        "posture_ai_act": rr.get("compliance_posture") or "",
-        "referentiels": facts_by_ref,
-    }
+    lines_for_llm = [
+        f"Projet : {user_text.strip()[:220]}",
+        f"Rôle : {(resp.executive_summary or {}).get('role') or 'Non précisé'}",
+        "Référentiels à résumer (1 phrase simple en français courant par clé) :",
+    ]
+    for rid, items in facts_by_ref.items():
+        lines_for_llm.append(f"- {rid}: {' ; '.join(items[:3])}")
+
     system_prompt = (
-        "Tu résumes pour un manager non spécialiste ce que chaque référentiel implique concrètement pour son projet.\n"
-        "Réponds UNIQUEMENT en JSON valide : chaque clé = exactement un identifiant de \"referentiels\", "
-        "chaque valeur = UNE phrase simple, fluide et actionnable en français courant (14 à 24 mots).\n"
-        "INTERDICTIONS STRICTES :\n"
-        "- N'écris JAMAIS « Prendre en compte les... ».\n"
-        "- Ne cite AUCUN code brut (interdit : AML.T..., ASI01, LLM01, MEASURE 1.1) — traduis toujours l'idée en français concret.\n"
-        "- Traduis tout terme anglais en français naturel, sans avis juridique définitif.\n"
-        "Exemple de ton attendu : {\"ai-act\": \"Former vos équipes aux risques IA et informer les utilisateurs lors d'interactions directes avec l'IA.\", "
-        "\"owasp-agentic-2026\": \"Empêcher le détournement d'objectif de l'agent en limitant strictement les droits de ses outils et APIs.\"}"
+        "Tu es un conseiller cybersécurité qui explique en langage simple et non juridique ce que chaque référentiel demande pour ce projet.\n"
+        "Réponds UNIQUEMENT par un objet JSON PLAT où chaque clé est un identifiant de la liste (ex: \"ai-act\", \"mitre-atlas\") "
+        "et chaque valeur est UNE seule phrase claire en français naturel (14 à 24 mots, jamais un tableau ni une recopie de la liste).\n"
+        "Règles : traduis l'anglais en français naturel, n'écris pas de codes techniques secs, n'invente rien, pas d'avis juridique définitif."
     )
     out = await llm_client.generate_json(
         system_prompt=system_prompt,
-        user_data=json.dumps(payload, ensure_ascii=False),
+        user_data="\n".join(lines_for_llm),
         max_tokens=760,
         use_strict_schema=False,
     )
     if not isinstance(out, dict):
         return fallback, "déterministe"
+    if isinstance(out.get("referentiels"), dict):
+        out = out["referentiels"]
 
     merged: dict[str, str] = {}
     for rid, fb in fallback.items():
