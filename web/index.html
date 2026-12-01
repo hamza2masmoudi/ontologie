@@ -42,12 +42,22 @@
                 <div class="composer composer-hero">
                     <textarea
                         id="input-text"
-                        placeholder="Ex. Nous sommes une banque déployant un agent IA qui lit les emails clients et appelle l'ERP via MCP. Quels sont nos risques et obligations ?"
+                        placeholder="Décrivez votre architecture IA, votre besoin d'analyse de risque ou votre question de conformité (ou joignez un PowerPoint, PDF ou schéma SVG)…"
                         aria-label="Décrivez votre situation en langage naturel"
                         rows="3"
                     ></textarea>
+                    <div id="attached-doc-pill" class="attached-doc-pill" hidden>
+                        <span id="attached-doc-label"></span>
+                        <button type="button" id="btn-remove-doc" class="doc-remove-btn" aria-label="Retirer le fichier">&times;</button>
+                    </div>
                     <div class="composer-bar">
-                        <span class="composer-hint">Langage naturel · Exécution locale, aucune saisie enregistrée</span>
+                        <div class="composer-bar-left">
+                            <input type="file" id="doc-file-input" accept=".pptx,.pdf,.svg,.drawio,.xml,.txt,.md,.yaml,.yml,.json" hidden />
+                            <button type="button" id="btn-attach-doc" class="doc-attach-btn" title="Importer un support d'architecture (.pptx, .pdf, .svg, .drawio, .md) — traité uniquement en RAM">
+                                + Joindre architecture (.pptx, .pdf, .svg)
+                            </button>
+                            <span class="composer-hint">Local · zéro saisie enregistrée</span>
+                        </div>
                         <button id="btn-analyze" class="btn-primary" disabled>
                             <span class="btn-text">Analyser</span>
                             <kbd class="kbd-hint">⌘↵</kbd>
@@ -56,10 +66,10 @@
                 </div>
 
                 <div class="examples-row" role="list" aria-label="Exemples rapides">
-                    <button type="button" class="example-btn" data-example="precise" role="listitem">Agent IA emails + RAG + ERP via MCP</button>
-                    <button type="button" class="example-btn" data-example="question" role="listitem">Outil RH de scoring de CV en Europe</button>
-                    <button type="button" class="example-btn" data-example="defense" role="listitem">Assistant LLM connecté au SIEM / SOC</button>
-                    <button type="button" class="example-btn" data-example="architecture" role="listitem">Chatbot RAG interne sur contrats</button>
+                    <button type="button" class="example-btn" data-example="precise" role="listitem">Risques : Agent IA emails + RAG + ERP (MCP)</button>
+                    <button type="button" class="example-btn" data-example="defense" role="listitem">Risques SOC : LLM sur alertes SIEM &amp; EDR</button>
+                    <button type="button" class="example-btn" data-example="mlops" role="listitem">Risques : Pipeline MLOps &amp; API d'inférence</button>
+                    <button type="button" class="example-btn" data-example="question" role="listitem">Conformité : Outil RH SaaS + fine-tuning (AI Act)</button>
                 </div>
 
                 <div id="input-error" class="error-banner" hidden></div>

@@ -375,8 +375,8 @@ def assemble_response(
         assumptions.append(f"Rôle détecté : {clean_ctx['role_detecte']}.")
 
     all_warnings = list(warnings)
-    if reasoning is not None and reasoning.r9_notices:
-        for notice in reasoning.r9_notices:
+    if reasoning is not None:
+        for notice in (reasoning.r9_notices + reasoning.scope_notices):
             if notice not in all_warnings:
                 all_warnings.append(notice)
     has_inferred_edges = any(
@@ -655,6 +655,7 @@ def assemble_response(
 
         reasoning_report = {
             "fact_sheet": reasoning.fact_sheet.model_dump(),
+            "display_mode": reasoning.display_mode,
             "qualification_code": reasoning.qualification_code,
             "qualification_label": reasoning.qualification_label,
             "compliance_posture": reasoning.compliance_posture,
@@ -664,7 +665,174 @@ def assemble_response(
             "blind_spots": reasoning.blind_spots,
             "recommended_actions": [a.model_dump() for a in reasoning.recommended_actions],
             "r9_notices": reasoning.r9_notices,
+            "scope_notices": reasoning.scope_notices,
         }
+
+    # 7b. PIPELINE INVERSÉ : Construire les Scénarios de Risque & Chemins d'Attaque compréhensibles
+    # directement ancrés sur les vrais nœuds (MITRE ATLAS / OWASP / NIST) et leurs arêtes MITIGATES du graphe.
+    intent = reasoning.fact_sheet.query_intent if reasoning is not None else "build_or_deploy_ai"
+    display_mode = reasoning.display_mode if reasoning is not None else "risk_direct"
+    risk_scenarios: list[dict] = []
+    covered_attack_nids: set[str] = set()
+
+    if intent != "regulatory_lookup":
+        actions_by_threat: dict[str, list] = defaultdict(list)
+        if reasoning is not None:
+            for act in reasoning.recommended_actions:
+                for lt in act.linked_threat_ids:
+                    actions_by_threat[lt].append(act)
+
+        # (a) Scénarios issus des menaces combinatoires + vraies arêtes MITIGATES du graphe
+        for idx_t, th in enumerate((reasoning.proven_threats if reasoning is not None else [])[:5], 1):
+            src_nodes: list[dict] = []
+            graph_mitigations: list[dict] = []
+            seen_mit_ids: set[str] = set()
+
+            for nid in th.node_ids:
+                covered_attack_nids.add(nid)
+                nd = traversal.nodes.get(nid)
+                if nd:
+                    disp, _ = _clean_title(nd, options.language, parent_label=parent_labels.get(nid))
+                    src_nodes.append({
+                        "id": nid,
+                        "referentiel": nd.provenance.source_id,
+                        "source_ref": nd.provenance.source_ref,
+                        "title": disp,
+                    })
+                    # Traverser les vraies arêtes MITIGATES du graphe pour ce nœud d'attaque
+                    for mid in mitigated_by_risk.get(nid, []):
+                        if mid in action_by_id and mid not in seen_mit_ids:
+                            ma = action_by_id[mid]
+                            seen_mit_ids.add(mid)
+                            graph_mitigations.append({
+                                "title": ma["title"],
+                                "priority": ma["priority"],
+                                "owner": ma["owner"],
+                                "referentiel": ma["referentiel"],
+                                "source_ref": ma["source_ref"],
+                                "node_id": ma["id"],
+                                "link_type": "mitigates_edge",
+                            })
+                        if len(graph_mitigations) >= 2:
+                            break
+
+            # Combiner l'action prioritaire contextualisée + les contre-mesures directes du graphe (MITIGATES)
+            direct_mits: list[dict] = []
+            for act in actions_by_threat.get(th.threat_id, [])[:2]:
+                direct_mits.append({
+                    "title": act.title_fr,
+                    "rationale": act.rationale_fr,
+                    "priority": act.priority,
+                    "owner": act.owner,
+                    "scope": act.scope,
+                    "referentiel": act.referentiel or "",
+                    "source_ref": ", ".join(act.sources_cited[:2]),
+                    "node_id": act.node_id,
+                    "link_type": "action",
+                })
+                if act.node_id:
+                    seen_mit_ids.add(act.node_id)
+            for gm in graph_mitigations:
+                if len(direct_mits) >= 3:
+                    break
+                direct_mits.append(gm)
+
+            # Garantir au moins 2 mesures issues de la couche technique si aucune arête MITIGATES directe
+            if not direct_mits:
+                target_layer = surface_to_layer.get(th.surface, "Accès, Identités & Supply Chain")
+                for pb in technical_playbook:
+                    if pb["layer"] == target_layer or target_layer not in {p["layer"] for p in technical_playbook}:
+                        for ma in pb["actions"][:2]:
+                            direct_mits.append({
+                                "title": ma["title"],
+                                "priority": ma["priority"],
+                                "owner": ma["owner"],
+                                "referentiel": ma["referentiel"],
+                                "source_ref": ma["source_ref"],
+                                "node_id": ma["id"],
+                                "link_type": "layer",
+                            })
+                        if direct_mits:
+                            break
+
+            codes_str = " · ".join(th.framework_codes[:3])
+            step_1 = th.entry_point_fr or f"Exploitation de la surface « {th.surface} » via les entrées exposées."
+            step_2 = th.trigger_logic + (f" ({codes_str})" if codes_str else "")
+            step_3 = th.impact_fr or "Compromission de la confidentialité, de l'intégrité des actions ou de la fiabilité du système."
+
+            risk_scenarios.append({
+                "id": f"SC-{idx_t:02d}",
+                "threat_id": th.threat_id,
+                "title": th.title_fr,
+                "severity": th.severity,
+                "surface": th.surface,
+                "step_1_entry": step_1,
+                "step_2_exploit": step_2,
+                "step_3_impact": step_3,
+                "blind_spot": th.blind_spot_note,
+                "framework_codes": th.framework_codes,
+                "source_nodes": src_nodes[:4],
+                "direct_mitigations": direct_mits[:3],
+                "origin": "graph_and_reasoning",
+            })
+
+        # (b) Découverte pure depuis le graphe (pipeline inversé) : garantit de vrais scénarios MITRE ATLAS / OWASP
+        # même sur un sujet technique inédit qui n'aurait déclenché aucune règle combinatoire.
+        if len(risk_scenarios) < 3:
+            for rk in top_risks_full:
+                if len(risk_scenarios) >= 4:
+                    break
+                rk_id = rk["id"]
+                if rk_id in covered_attack_nids:
+                    continue
+                covered_attack_nids.add(rk_id)
+                surf = _infer_surface(f"{rk['title']} {rk.get('source_ref', '')} {rk.get('short_summary', '')}")
+                mits: list[dict] = []
+                for mid in mitigated_by_risk.get(rk_id, [])[:3]:
+                    if mid in action_by_id:
+                        ma = action_by_id[mid]
+                        mits.append({
+                            "title": ma["title"],
+                            "priority": ma["priority"],
+                            "owner": ma["owner"],
+                            "referentiel": ma["referentiel"],
+                            "source_ref": ma["source_ref"],
+                            "node_id": ma["id"],
+                            "link_type": "mitigates_edge",
+                        })
+                if not mits:
+                    target_layer = surface_to_layer.get(surf, "Gouvernance, Tests & Résilience")
+                    for pb in technical_playbook:
+                        if pb["layer"] == target_layer:
+                            for ma in pb["actions"][:2]:
+                                mits.append({
+                                    "title": ma["title"],
+                                    "priority": ma["priority"],
+                                    "owner": ma["owner"],
+                                    "referentiel": ma["referentiel"],
+                                    "source_ref": ma["source_ref"],
+                                    "node_id": ma["id"],
+                                    "link_type": "layer",
+                                })
+                            break
+
+                sc_idx = len(risk_scenarios) + 1
+                ref_tag = f"{rk['referentiel']} {rk.get('source_ref', '')}".strip()
+                risk_scenarios.append({
+                    "id": f"SC-{sc_idx:02d}",
+                    "threat_id": f"G-{sc_idx:02d}",
+                    "title": rk["title"],
+                    "severity": "elevee",
+                    "surface": surf,
+                    "step_1_entry": f"Surface exposée : {surf}.",
+                    "step_2_exploit": f"{rk.get('short_summary') or rk['title']} ({ref_tag}).",
+                    "step_3_impact": "Risque opérationnel ou de sécurité identifié directement dans le graphe officiel.",
+                    "blind_spot": None,
+                    "framework_codes": [rk.get("source_ref") or rk["referentiel"]],
+                    "source_nodes": [{"id": rk_id, "referentiel": rk["referentiel"], "source_ref": rk.get("source_ref", ""), "title": rk["title"]}],
+                    "direct_mitigations": mits[:3],
+                    "origin": "graph_discovery",
+                })
 
     # Graphe décisionnel prouvé (8-12 nœuds CONCRETS en français, reliés aux sources officielles)
     dg_nodes: list[dict] = []
@@ -686,7 +854,6 @@ def assemble_response(
     def _add_dg_edge(src: str, tgt: str, label: str, kind: str) -> None:
         dg_edges.append({"source": src, "target": tgt, "label": label, "kind": kind})
 
-    intent = reasoning.fact_sheet.query_intent if reasoning is not None else "build_or_deploy_ai"
     role_name = executive_summary.get("role") or "Système IA"
     root_ctx_id = "dg:context"
     if intent == "regulatory_lookup":
@@ -706,12 +873,11 @@ def assemble_response(
         referentiel="saisie",
     )
 
-    if reasoning is not None and (reasoning.proven_threats or reasoning.applicable_rules):
+    if reasoning is not None and (risk_scenarios or reasoning.applicable_rules):
         surface_ids: dict[str, str] = {}
         threat_dg_ids: dict[str, str] = {}
 
         if intent == "regulatory_lookup":
-            # Afficher les nœuds Pilotage officiels (sanctions & jalons d'application) en colonne 1
             pilotage_nodes = [
                 n for n in ref_nodes
                 if n.family == Family.PILOTAGE and (
@@ -719,7 +885,6 @@ def assemble_response(
                     or any(yr in n.label_fr for yr in ("2025", "2026", "2027"))
                 )
             ]
-            # Prioriser 2 sanctions + 2 jalons majeurs (2025/2026/2027)
             sanc_nodes = [n for n in pilotage_nodes if n.kind == "Sanction"][:2]
             mile_nodes = [n for n in pilotage_nodes if n.kind == "Milestone"][:2]
             for pn in sanc_nodes + mile_nodes:
@@ -736,8 +901,8 @@ def assemble_response(
                 )
                 _add_dg_edge(root_ctx_id, pid, "encadre", "legal")
         else:
-            for th in reasoning.proven_threats[:4]:
-                surf = th.surface
+            for sc in risk_scenarios[:4]:
+                surf = sc["surface"]
                 if surf not in surface_ids:
                     sid = f"dg:surf:{len(surface_ids)}"
                     surface_ids[surf] = sid
@@ -745,41 +910,59 @@ def assemble_response(
                     _add_dg_edge(root_ctx_id, sid, "expose", "context")
                 sid = surface_ids[surf]
 
-                tid = f"dg:threat:{th.threat_id}"
-                threat_dg_ids[th.threat_id] = tid
-                linked_nid = th.node_ids[0] if th.node_ids else None
-                ref_src = traversal.nodes[linked_nid].provenance.source_id if (linked_nid and linked_nid in traversal.nodes) else ""
+                tid = f"dg:threat:{sc['threat_id']}"
+                threat_dg_ids[sc["threat_id"]] = tid
+                first_sn = (sc.get("source_nodes") or [{}])[0]
                 _add_dg_node(
                     tid,
-                    th.title_fr,
+                    sc["title"],
                     col=1,
                     role_kind="threat",
-                    item_id=linked_nid,
-                    referentiel=ref_src,
-                    source_ref=", ".join(th.framework_codes[:2]),
+                    item_id=first_sn.get("id"),
+                    referentiel=first_sn.get("referentiel", ""),
+                    source_ref=", ".join((sc.get("framework_codes") or [])[:2]),
                 )
                 _add_dg_edge(sid, tid, "menace", "attack")
 
-        for act in reasoning.recommended_actions[:4]:
-            aid = f"dg:act:{act.code}"
-            _add_dg_node(
-                aid,
-                f"{act.code} · {act.title_fr}",
-                col=2,
-                role_kind="barrier",
-                item_id=act.node_id,
-                referentiel=act.referentiel or "",
-                source_ref=", ".join(act.sources_cited[:2]),
-                priority=act.priority,
-                owner=act.owner,
-            )
-            linked_any = False
-            for lt in act.linked_threat_ids:
-                if lt in threat_dg_ids:
-                    _add_dg_edge(aid, threat_dg_ids[lt], "atténue", "defense")
-                    linked_any = True
-            if not linked_any:
-                _add_dg_edge(aid, root_ctx_id, "encadre", "defense")
+        if reasoning.recommended_actions:
+            for act in reasoning.recommended_actions[:4]:
+                aid = f"dg:act:{act.code}"
+                _add_dg_node(
+                    aid,
+                    f"{act.code} · {act.title_fr}",
+                    col=2,
+                    role_kind="barrier",
+                    item_id=act.node_id,
+                    referentiel=act.referentiel or "",
+                    source_ref=", ".join(act.sources_cited[:2]),
+                    priority=act.priority,
+                    owner=act.owner,
+                )
+                linked_any = False
+                for lt in act.linked_threat_ids:
+                    if lt in threat_dg_ids:
+                        _add_dg_edge(aid, threat_dg_ids[lt], "atténue", "defense")
+                        linked_any = True
+                if not linked_any:
+                    _add_dg_edge(aid, root_ctx_id, "encadre", "defense")
+        else:
+            # Si actions vides (sujet inédit découvert dans le graphe), afficher directement les mitigations MITIGATES
+            for idx_s, sc in enumerate(risk_scenarios[:3]):
+                for m in (sc.get("direct_mitigations") or [])[:1]:
+                    aid = f"dg:gmit:{idx_s}"
+                    _add_dg_node(
+                        aid,
+                        m["title"],
+                        col=2,
+                        role_kind="barrier",
+                        item_id=m.get("node_id"),
+                        referentiel=m.get("referentiel", ""),
+                        source_ref=m.get("source_ref", ""),
+                        priority=m.get("priority", "P1"),
+                        owner=m.get("owner", ""),
+                    )
+                    if sc["threat_id"] in threat_dg_ids:
+                        _add_dg_edge(aid, threat_dg_ids[sc["threat_id"]], "atténue", "defense")
 
         obl_anchor = list(surface_ids.values())[:1] or [root_ctx_id]
         for rule in reasoning.applicable_rules[:3]:
@@ -795,7 +978,6 @@ def assemble_response(
             )
             _add_dg_edge(rid, obl_anchor[0], "impose", "legal")
     else:
-        # Fallback si aucun résultat du moteur de raisonnement
         for m in (executive_summary.get("top_measures") or [])[:3]:
             _add_dg_node(m["id"], m.get("title") or "Mesure", col=2, role_kind="barrier", item_id=m["id"], referentiel=m.get("referentiel", ""))
             _add_dg_edge(root_ctx_id, m["id"], "recommande", "defense")
@@ -809,10 +991,10 @@ def assemble_response(
         ]
     else:
         dg_cols = [
-            {"index": 0, "title": "Votre système"},
-            {"index": 1, "title": "Risques prouvés"},
-            {"index": 2, "title": "Actions A · B · C · D"},
-            {"index": 3, "title": "Obligations applicables"},
+            {"index": 0, "title": "Votre architecture"},
+            {"index": 1, "title": "Scénarios de risque"},
+            {"index": 2, "title": "Sécurisation directe"},
+            {"index": 3, "title": "Obligations AI Act"},
         ]
 
     decision_graph = {
@@ -824,8 +1006,10 @@ def assemble_response(
     return AnalyzeResponse(
         situation=clean_situation,
         coverage=coverage,
+        display_mode=display_mode,
         executive_summary=executive_summary,
         reasoning_report=reasoning_report,
+        risk_scenarios=risk_scenarios,
         technical_playbook=technical_playbook,
         attack_chains=attack_chains,
         decision_graph=decision_graph,

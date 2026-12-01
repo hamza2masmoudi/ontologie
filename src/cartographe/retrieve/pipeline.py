@@ -165,10 +165,19 @@ async def analyze_text(
     if not situation.contexte.get("out_of_scope"):
         facts = await extract_fact_sheet_semantic(request.text, llm_client=llm_client)
         reasoning = run_reasoning_engine(request.text, facts=facts)
-        # Synchroniser rôle et qualification avec la Fiche de Faits (cohérence absolue)
+        # Synchroniser rôle, qualification et purger les inconnues déjà résolues (zéro contradiction)
         role_map = {"provider": "Fournisseur", "deployer": "Deployeur", "importer": "Importateur", "distributor": "Distributeur"}
+        inconnues = list(situation.inconnues or [])
         if reasoning.fact_sheet.actor_role in role_map:
             situation.contexte["role_detecte"] = role_map[reasoning.fact_sheet.actor_role]
+            inconnues = [x for x in inconnues if x != "role_acteur"]
+        if reasoning.fact_sheet.annex_iii_domain != "none" or reasoning.fact_sheet.org_type != "unknown" or reasoning.fact_sheet.components:
+            inconnues = [x for x in inconnues if x != "secteur_finalite"]
+        if reasoning.fact_sheet.jurisdiction != "unknown":
+            inconnues = [x for x in inconnues if x != "juridiction"]
+        if reasoning.fact_sheet.query_intent in ("regulatory_lookup", "defend_against_ai_attack", "shadow_ai_governance"):
+            inconnues = []
+        situation = situation.model_copy(update={"inconnues": inconnues})
         situation.contexte["qualification_hint"] = reasoning.qualification_code
 
     anchors, coverage = await anchor_entities(request.text, situation, repo, llm_client=None)
@@ -463,5 +472,85 @@ async def generate_referentiel_summaries(
             val = "; ".join(str(x).strip() for x in val if str(x).strip())
         clean = _truncate_words(str(val or "").strip(), 240)
         merged[rid] = clean if len(clean) >= 18 else fb
+
+    return merged, llm_client.resolved_model_name
+
+
+async def generate_risk_scenario_narratives(
+    user_text: str,
+    resp: AnalyzeResponse,
+    llm_client: LLMClient | None,
+) -> tuple[dict[str, dict[str, str]], str]:
+    """Reformule en 1 appel groupé chaque scénario de risque / chemin d'attaque en français
+    immédiatement compréhensible (RSSI, DSI, consultant, ingénieur), strictement ancré sur les nœuds du graphe.
+    """
+    scenarios = resp.risk_scenarios or []
+    if resp.situation.contexte.get("out_of_scope") or not scenarios:
+        return {}, "déterministe"
+
+    # Repli déterministe propre toujours disponible en 0 ms
+    fallback: dict[str, dict[str, str]] = {}
+    for sc in scenarios:
+        first_mit = (sc.get("direct_mitigations") or [{}])[0]
+        fallback[sc["id"]] = {
+            "plain_title": sc["title"],
+            "step_1_entry": sc.get("step_1_entry") or "",
+            "step_2_exploit": sc.get("step_2_exploit") or "",
+            "step_3_impact": sc.get("step_3_impact") or "",
+            "direct_fix": first_mit.get("title") or "",
+        }
+
+    if llm_client is None or llm_client.provider in ("none", "off", "disabled", ""):
+        return fallback, "déterministe"
+
+    payload_lines = [
+        f"Architecture décrite : {user_text.strip()[:550]}",
+        "Scénarios de risque issus du graphe officiel à reformuler en français clair et concret :",
+    ]
+    for sc in scenarios[:5]:
+        codes = ", ".join((sc.get("framework_codes") or [])[:3])
+        mits = " ; ".join(m.get("title", "")[:75] for m in (sc.get("direct_mitigations") or [])[:2])
+        payload_lines.append(
+            f"- {sc['id']} | Titre: {sc['title']} | Codes: {codes} | "
+            f"Entrée: {sc.get('step_1_entry', '')[:110]} | Impact: {sc.get('step_3_impact', '')[:110]} | "
+            f"Barrières: {mits}"
+        )
+
+    system_prompt = (
+        "Tu es un expert en analyse de risque IA × Cyber (EBIOS RM / MITRE ATLAS) qui explique des chemins d'attaque "
+        "à un RSSI, un DSI ou un ingénieur qui n'a pas le temps de lire de longs textes.\n"
+        "Réponds UNIQUEMENT en JSON : un objet où chaque clé est un identifiant de scénario (ex: \"SC-01\", \"SC-02\") "
+        "et chaque valeur est un objet JSON avec ces 5 clés exactement :\n"
+        "- \"plain_title\" : titre concret et percutant adapté à l'architecture décrite (8 à 14 mots)\n"
+        "- \"step_1_entry\" : comment l'attaquant entre concrètement (12 à 22 mots)\n"
+        "- \"step_2_exploit\" : comment il exploite la faille étape par étape en français clair, sans jargon anglais brut (12 à 24 mots)\n"
+        "- \"step_3_impact\" : conséquence métier concrète si rien n'est fait (10 à 20 mots)\n"
+        "- \"direct_fix\" : l'action de sécurisation directe la plus efficace à poser immédiatement (10 à 20 mots)\n"
+        "Règles strictes : adapte le vocabulaire aux vrais composants décrits par l'utilisateur, n'invente aucun code ou composant absent, "
+        "n'emploie jamais les mots « 100 % », « certifié », « vérifié » ou « industriel »."
+    )
+    out = await llm_client.generate_json(
+        system_prompt=system_prompt,
+        user_data="\n".join(payload_lines),
+        max_tokens=820,
+        use_strict_schema=False,
+    )
+    if not isinstance(out, dict):
+        return fallback, "déterministe"
+    if isinstance(out.get("scenarios"), dict):
+        out = out["scenarios"]
+
+    merged: dict[str, dict[str, str]] = {}
+    for sid, fb in fallback.items():
+        val = out.get(sid)
+        if not isinstance(val, dict):
+            merged[sid] = fb
+            continue
+        item: dict[str, str] = {}
+        for k in ("plain_title", "step_1_entry", "step_2_exploit", "step_3_impact", "direct_fix"):
+            raw_v = str(val.get(k) or "").strip()
+            clean_v = _truncate_words(raw_v, 220)
+            item[k] = clean_v if len(clean_v) >= 14 else fb[k]
+        merged[sid] = item
 
     return merged, llm_client.resolved_model_name

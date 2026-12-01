@@ -1,15 +1,15 @@
-"""src/cartographe/reasoning/engine.py — Couches 2 & 3 : Moteur d'Applicabilité & Menaces Combinatoires.
+"""src/cartographe/reasoning/engine.py — Couches 2 & 3 : Moteur d'Applicabilité, Analyse d'Écarts & Risques.
 
-Évalue des règles logiques explicites (SI conditions vraies sur la SystemFactSheet ALORS…) :
-1. Routage par intention réelle (système IA, question réglementaire amendes/dates, défense contre
-   une attaque externe assistée par IA, gouvernance Shadow AI) — zéro scénario codé en dur.
-2. Arbre de décision AI Act conditionnel : active UNIQUEMENT les articles/alinéas applicables
-   au (rôle × type d'organisation × domaine Annexe III × modalités) et produit la liste
-   d'exclusions explicites (ex: Art. 50(5) deepfake, Art. 50(6) presse, Art. 26(11) autorité publique).
-3. Moteur de menaces combinatoires (Threat Modeling sur les flux) : détecte les combinaisons
-   à risque et filtre les mesures hors périmètre (ex: entraînement modèle pour un déployeur d'API).
-4. Plan d'action concret A, B, C, D en français impératif, relié aux nœuds officiels du graphe,
-   plus transparence R9 pour les normes ISO payantes non chargées.
+Évalue les règles logiques explicites sur la SystemFactSheet (Couche 1 universelle) :
+1. Arbre réglementaire AI Act complet : chaîne de valeur (Fournisseur, Déployeur, Importateur Art. 23,
+   Distributeur Art. 24, Mandataire Art. 22, requalification Art. 25 marque blanche / fine-tuning),
+   Art. 26(7) CSE en RH, Art. 26(11) autorité publique, Art. 27 FRIA, échéances 2025–2027 et livrables DPO.
+2. Analyse d'écarts (Gap) et angles morts sur les contrôles déjà en place (SSO sans ACL RAG,
+   validation sur seuil contournable par fractionnement, WAF face à l'injection sémantique).
+3. Menaces combinatoires contextualisées (MLOps, API d'inférence, Edge/IoT, multi-agents, SOC/SIEM,
+   RAG, agents/MCP, Shadow AI, attaques externes) — complétées en Couche 3 par la découverte
+   directe dans le graphe officiel (4 802 nœuds / 5 225 arêtes MITIGATES).
+4. Notices transparentes R9 (ISO payantes) et frontières réglementaires hors base (RGPD, DORA, NIS2).
 """
 
 from __future__ import annotations
@@ -32,6 +32,8 @@ class ApplicableRule(BaseModel):
     condition_matched: str
     compliance_status: Literal["non_couvert", "partiel", "a_verifier"] = "a_verifier"
     gap_note: str
+    effective_date: str | None = None
+    deliverable_fr: str | None = None
     node_id: str | None = None
     source_url: str | None = None
 
@@ -42,17 +44,20 @@ class ProvenThreat(BaseModel):
     surface: str
     severity: Literal["critique", "elevee", "moyenne"] = "elevee"
     trigger_logic: str
+    entry_point_fr: str | None = None
+    impact_fr: str | None = None
     blind_spot_note: str | None = None
     framework_codes: list[str] = Field(default_factory=list)
     node_ids: list[str] = Field(default_factory=list)
 
 
 class RecommendedAction(BaseModel):
-    code: str  # "A", "B", "C", "D", "E"
+    code: str  # "A", "B", "C", "D", "E", "F"
     title_fr: str
     rationale_fr: str
     priority: Literal["P0", "P1", "P2"]
     owner: str
+    scope: Literal["interne", "fournisseur_contrat", "gouvernance"] = "interne"
     status: Literal["non_couvert", "partiel"] = "non_couvert"
     sources_cited: list[str] = Field(default_factory=list)
     linked_threat_ids: list[str] = Field(default_factory=list)
@@ -63,7 +68,8 @@ class RecommendedAction(BaseModel):
 
 class ReasoningResult(BaseModel):
     fact_sheet: SystemFactSheet
-    qualification_code: str  # prohibited | high_risk_annex_iii | gpai | limited_transparency | minimal | regulatory_lookup | external_threat | shadow_ai
+    display_mode: Literal["risk_direct", "compliance_audit"] = "risk_direct"
+    qualification_code: str
     qualification_label: str
     compliance_posture: str
     applicable_rules: list[ApplicableRule] = Field(default_factory=list)
@@ -76,17 +82,18 @@ class ReasoningResult(BaseModel):
     recommended_actions: list[RecommendedAction] = Field(default_factory=list)
     target_queries: list[str] = Field(default_factory=list)
     r9_notices: list[str] = Field(default_factory=list)
+    scope_notices: list[str] = Field(default_factory=list)
     focused_referentiels: set[str] = Field(default_factory=set)
 
 
 def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[ApplicableRule], list[str], set[int], set[str]]:
-    """Arbre de décision conditionnel AI Act : zéro article hors sujet."""
+    """Arbre de décision conditionnel AI Act complet (rôles Art. 22–25, Annexe III, GPAI, Art. 50, calendrier)."""
     rules: list[ApplicableRule] = []
     excluded_reasons: list[str] = []
     excluded_nums: set[int] = set()
     excluded_refs: set[str] = set()
 
-    # Cas 1 : Question réglementaire pure (ex. amendes / sanctions / calendrier d'application AI Act)
+    # Cas 1 : Question réglementaire pure (amendes / sanctions / calendrier AI Act)
     if f.query_intent == "regulatory_lookup":
         excluded_nums.update(range(1, 99))
         excluded_nums.add(100)
@@ -103,6 +110,8 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="alerte_critique",
                 condition_matched="Consultation des sanctions pécuniaires AI Act",
                 compliance_status="a_verifier",
+                effective_date="Applicable · 2 août 2025",
+                deliverable_fr="Cartographie d'exposition aux plafonds Art. 99",
                 gap_note="Jusqu'à 35 M€ ou 7 % du CA mondial pour non-respect de l'Art. 5 ; 15 M€ ou 3 % pour obligations haut risque / transparence ; 7,5 M€ ou 1 % pour informations inexactes.",
             ),
             ApplicableRule(
@@ -113,6 +122,8 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="applicable",
                 condition_matched="Régime de sanctions propre aux modèles d'IA à usage général",
                 compliance_status="a_verifier",
+                effective_date="Applicable · 2 août 2026 (amendes GPAI)",
+                deliverable_fr="Suivi conformité fournisseurs GPAI",
                 gap_note="La Commission européenne peut infliger aux fournisseurs de modèles GPAI des amendes allant jusqu'à 3 % du CA mondial annuel ou 15 M€.",
             ),
             ApplicableRule(
@@ -123,7 +134,9 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="applicable",
                 condition_matched="Échéances légales d'application du règlement (UE) 2024/1689",
                 compliance_status="a_verifier",
-                gap_note="2 fév. 2025 : Art. 4 (maîtrise IA) et Art. 5 (interdictions) · 2 août 2025 : GPAI (Art. 53–55) et sanctions · 2 août 2026 : application générale dont Annexe III · 2 août 2027 : systèmes embarqués Annexe I.",
+                effective_date="Jalons 2025 · 2026 · 2027",
+                deliverable_fr="Feuille de route de mise en conformité datée",
+                gap_note="2 fév. 2025 : Art. 4 (maîtrise IA) et Art. 5 (interdictions) · 2 août 2025 : GPAI (Art. 53–55) · 2 août 2026 : application générale dont Annexe III · 2 août 2027 : systèmes embarqués Annexe I.",
             ),
         ])
         return (
@@ -152,17 +165,28 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             excluded_refs,
         )
 
-    # Toujours exclure les articles institutionnels / organismes notifiés / procédures administratives
+    # Articles institutionnels / organismes notifiés toujours exclus
     excluded_nums.update(range(1, 4))
-    excluded_nums.update((22, 23, 24, 25))
     excluded_nums.update(range(28, 50))
     excluded_nums.update(range(56, 72))
     excluded_nums.update(range(74, 113))
 
-    # Exclusions conditionnelles explicites sur Art. 50, Art. 26(11) & Art. 53–55
+    # Chaîne de valeur Art. 22–25 : n'exclure que les rôles absents
+    has_art25 = bool(f.art25_requalification_cues)
+    has_non_eu = "non_eu_vendor" in f.secondary_signals
+    if not (f.actor_role == "importer" or (has_non_eu and f.annex_iii_domain != "none")):
+        excluded_nums.add(22)
+    if f.actor_role != "importer":
+        excluded_nums.add(23)
+    if f.actor_role != "distributor":
+        excluded_nums.add(24)
+    if not has_art25:
+        excluded_nums.add(25)
+
+    # Exclusions conditionnelles explicites sur Art. 50 (incluant Art. 50(3) !) & Art. 26(11) & GPAI
     if not f.generates_synthetic_media:
-        excluded_refs.update({"Art. 50(2)", "Art. 50(5)"})
-        excluded_reasons.append("Art. 50(2) et 50(5) écartés : aucune génération d'images, d'audio, de vidéo ou de deepfake détectée.")
+        excluded_refs.update({"Art. 50(2)", "Art. 50(3)", "Art. 50(5)"})
+        excluded_reasons.append("Art. 50(2), 50(3) et 50(5) écartés : aucune génération d'images, d'audio, de vidéo ou de deepfake détectée.")
     if f.prohibited_cues != "emotion_workplace" and "biometrics" not in f.components:
         excluded_refs.add("Art. 50(4)")
         excluded_reasons.append("Art. 50(4) écarté : aucun système de reconnaissance des émotions ou de catégorisation biométrique.")
@@ -177,7 +201,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
         excluded_nums.update((53, 54, 55))
         excluded_reasons.append("Art. 53–55 (GPAI) écartés : vous n'entraînez pas un modèle d'IA à usage général mis sur le marché.")
 
-    # Cas 3 : Gouvernance Shadow AI (usage non encadré d'outils IA publics par les collaborateurs)
+    # Cas 3 : Gouvernance Shadow AI pure
     if f.query_intent == "shadow_ai_governance":
         excluded_nums.update(range(8, 28))
         excluded_reasons.append("Art. 8–27 (Haut risque Annexe III) écartés : il s'agit d'un enjeu de gouvernance Shadow AI et de fuite de données.")
@@ -187,8 +211,10 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             article_num=4,
             title_fr="Art. 4 — Maîtrise de l'IA (formation et encadrement des usages collaborateurs)",
             severity="applicable",
-            condition_matched="Usage effectif d'outils IA par les collaborateurs (en vigueur depuis février 2025)",
+            condition_matched="Usage effectif d'outils IA par les collaborateurs",
             compliance_status="non_couvert",
+            effective_date="En vigueur · 2 fév. 2025",
+            deliverable_fr="Charte d'usage IA signée + attestation de sensibilisation",
             gap_note="Encadrer l'usage par une charte claire, former les collaborateurs aux données interdites sur les LLM publics et déployer une alternative interne maîtrisée.",
         ))
         return (
@@ -201,8 +227,8 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             excluded_refs,
         )
 
-    # Cas 4 : Construction ou déploiement d'un système IA
-    # 1. Alerte critique Art. 5 (Pratiques potentiellement interdites)
+    # Cas 4 : Construction, importation ou déploiement d'un système IA
+    # 1. Alerte critique Art. 5
     if f.prohibited_cues != "none":
         rules.append(ApplicableRule(
             rule_id="R-AI-01",
@@ -212,10 +238,12 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             severity="alerte_critique",
             condition_matched=f"Indice détecté : {f.prohibited_cues}",
             compliance_status="non_couvert",
-            gap_note="Revue juridique bloquante indispensable avant toute poursuite du projet (en vigueur depuis février 2025).",
+            effective_date="En vigueur · 2 fév. 2025",
+            deliverable_fr="Note de qualification juridique bloquante (Go / No-Go)",
+            gap_note="Revue juridique bloquante indispensable avant toute poursuite du projet (plafond de sanction maximal Art. 99(3)).",
         ))
 
-    # 2. Art. 4 (Maîtrise de l'IA) — applicable à tout fournisseur ou déployeur en UE
+    # 2. Art. 4 (Maîtrise de l'IA)
     if f.actor_role in ("provider", "deployer", "unknown"):
         rules.append(ApplicableRule(
             rule_id="R-AI-02",
@@ -223,12 +251,14 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             article_num=4,
             title_fr="Art. 4 — Maîtrise de l'IA (formation des équipes)",
             severity="applicable",
-            condition_matched=f"Rôle = {f.actor_role} (obligation générale en vigueur depuis février 2025)",
+            condition_matched=f"Rôle = {f.actor_role} (obligation générale transversale)",
             compliance_status="non_couvert",
+            effective_date="En vigueur · 2 fév. 2025",
+            deliverable_fr="Plan de formation IA + preuves de sensibilisation",
             gap_note="Former les équipes utilisatrices et techniques aux limites, risques d'injection et usages autorisés du système.",
         ))
 
-    # 3. Annexe III — Systèmes potentiellement à haut risque
+    # 3. Annexe III — Systèmes potentiellement à haut risque + Chaîne de valeur Art. 22–27
     if f.annex_iii_domain != "none":
         domain_labels = {
             "employment_hr": "Emploi et gestion RH (Annexe III, point 4)",
@@ -241,9 +271,66 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
         }
         dom_txt = domain_labels.get(f.annex_iii_domain, f.annex_iii_domain)
 
-        if f.actor_role == "deployer":
+        # Alerte requalification Art. 25 (marque blanche ou modification substantielle par fine-tuning)
+        if has_art25:
+            motif_25 = (
+                "revente sous votre marque blanche (Art. 25(1)(a))"
+                if "white_label_rebrand" in f.art25_requalification_cues
+                else "modification substantielle par fine-tuning d'un outil tiers (Art. 25(1)(b))"
+            )
+            rules.append(ApplicableRule(
+                rule_id="R-AI-25",
+                article_ref="Art. 25",
+                article_num=25,
+                title_fr="Art. 25 — Requalification en Fournisseur (marque blanche / modification substantielle)",
+                severity="alerte_critique",
+                condition_matched=f"Risque de requalification détecté : {motif_25}",
+                compliance_status="non_couvert",
+                effective_date="Échéance · 2 août 2026",
+                deliverable_fr="Analyse juridique de chaîne de valeur + répartition contractuelle Art. 25",
+                gap_note="Apposer sa marque ou modifier substantiellement un système à haut risque transfère l'ensemble des obligations Fournisseur (Art. 9–17) sur votre organisation.",
+            ))
+
+        # Importateur (Art. 23) + Mandataire hors UE (Art. 22)
+        if f.actor_role == "importer":
+            rules.append(ApplicableRule(
+                rule_id="R-AI-23",
+                article_ref="Art. 23",
+                article_num=23,
+                title_fr="Art. 23 — Obligations de l'importateur d'un système haut risque hors UE",
+                severity="applicable",
+                condition_matched=f"Importation dans l'UE sur domaine {dom_txt}",
+                compliance_status="non_couvert",
+                effective_date="Échéance · 2 août 2026",
+                deliverable_fr="Check-list importateur (marquage CE, déclaration UE, mandataire Art. 22, doc technique)",
+                gap_note="Avant mise sur le marché UE, s'assurer que le fournisseur hors UE a réalisé l'évaluation de conformité, établi la documentation technique (Annexe IV) et désigné un mandataire dans l'UE (Art. 22).",
+            ))
+            if not has_art25:
+                excluded_nums.update(range(8, 22))
+                excluded_nums.update((26, 27))
+                excluded_reasons.append("Art. 8–21 (Fournisseur) et Art. 26–27 (Déployeur) écartés au profit de l'Art. 23 (Importateur), sous réserve de non-requalification Art. 25.")
+
+        elif f.actor_role == "distributor" and not has_art25:
+            rules.append(ApplicableRule(
+                rule_id="R-AI-24",
+                article_ref="Art. 24",
+                article_num=24,
+                title_fr="Art. 24 — Obligations du distributeur d'un système haut risque",
+                severity="applicable",
+                condition_matched=f"Distribution sur domaine {dom_txt}",
+                compliance_status="non_couvert",
+                effective_date="Échéance · 2 août 2026",
+                deliverable_fr="Contrôle de conformité formelle (marquage CE, notice Art. 13)",
+                gap_note="S'assurer de la présence du marquage CE, de la notice d'utilisation et de l'absence d'altération des conditions de stockage/transport.",
+            ))
             excluded_nums.update(range(8, 22))
-            excluded_reasons.append("Art. 8–21 (obligations Fournisseur) écartés au profit de l'Art. 26 (Déployeur haut risque).")
+            excluded_nums.update((26, 27))
+
+        # Déployeur (même en cas de cumul avec Art. 25 fine-tuning interne !)
+        if f.actor_role == "deployer":
+            if not has_art25:
+                excluded_nums.update(range(8, 22))
+                excluded_reasons.append("Art. 8–21 (obligations Fournisseur) écartés au profit de l'Art. 26 (Déployeur haut risque).")
             has_partial = f.human_oversight == "threshold_partial"
             has_full = f.human_oversight == "full_before_action"
             rules.append(ApplicableRule(
@@ -254,8 +341,23 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="applicable",
                 condition_matched=f"Déployeur sur domaine {dom_txt}",
                 compliance_status="partiel" if (has_partial or has_full) else "non_couvert",
+                effective_date="Échéance · 2 août 2026",
+                deliverable_fr="Notice fournisseur archivée + désignation supervision humaine + rétention logs ≥ 6 mois",
                 gap_note="Appliquer la notice fournisseur, désigner une supervision humaine compétente, surveiller les entrées et conserver les journaux 6 mois minimum.",
             ))
+            if f.annex_iii_domain == "employment_hr":
+                rules.append(ApplicableRule(
+                    rule_id="R-AI-26-7",
+                    article_ref="Art. 26(7)",
+                    article_num=26,
+                    title_fr="Art. 26(7) — Information préalable des travailleurs et représentants (CSE)",
+                    severity="applicable",
+                    condition_matched="Déploiement d'un système IA à haut risque sur le lieu de travail / RH",
+                    compliance_status="non_couvert",
+                    effective_date="Échéance · 2 août 2026",
+                    deliverable_fr="Note & PV d'information du CSE / représentants des travailleurs",
+                    gap_note="Informer formellement les représentants des travailleurs (CSE) et les salariés concernés avant la mise en service du système RH.",
+                ))
             if f.org_type == "public_authority":
                 rules.append(ApplicableRule(
                     rule_id="R-AI-04B",
@@ -265,6 +367,8 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched=f"Autorité publique déployant un système à haut risque ({dom_txt})",
                     compliance_status="non_couvert",
+                    effective_date="Échéance · 2 août 2026",
+                    deliverable_fr="Fiche d'enregistrement dans la base de données de l'UE",
                     gap_note="Enregistrer le déploiement dans la base de données de l'UE (Art. 49(3)) et informer les personnes physiques concernées par la décision.",
                 ))
             if f.org_type in ("public_authority", "bank_insurance") or f.annex_iii_domain == "credit_scoring":
@@ -276,12 +380,16 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched=f"Déployeur ({f.org_type}) sur système à haut risque ({dom_txt})",
                     compliance_status="non_couvert",
+                    effective_date="Échéance · 2 août 2026",
+                    deliverable_fr="Dossier FRIA (Art. 27) articulé avec l'AIPD RGPD (Art. 35)",
                     gap_note="Réaliser et documenter une FRIA avant la première mise en service (obligatoire pour organismes publics et banques/assurances sur scoring crédit).",
                 ))
-        else:
-            # Fournisseur (ou rôle non précisé) sur Annexe III
-            excluded_nums.update((26, 27))
-            excluded_reasons.append("Art. 26–27 (Déployeur) écartés car vous agissez comme fournisseur du système.")
+
+        # Fournisseur OU requalification Art. 25 (marque blanche / modification substantielle)
+        if f.actor_role in ("provider", "unknown") or has_art25:
+            if f.actor_role != "deployer":
+                excluded_nums.update((26, 27))
+                excluded_reasons.append("Art. 26–27 (Déployeur) écartés car les obligations relèvent du rôle Fournisseur.")
             rules.extend([
                 ApplicableRule(
                     rule_id="R-AI-03A",
@@ -289,8 +397,10 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     article_num=9,
                     title_fr="Art. 9 — Système continu de gestion des risques",
                     severity="applicable",
-                    condition_matched=f"Fournisseur sur domaine {dom_txt}",
+                    condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="non_couvert",
+                    effective_date="Échéance · 2 août 2026",
+                    deliverable_fr="Registre continu des risques IA & tests d'atténuation",
                     gap_note="Formaliser l'analyse des risques connus et prévisibles (biais, erreurs, cybersécurité) sur tout le cycle de vie.",
                 ),
                 ApplicableRule(
@@ -299,9 +409,11 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     article_num=10,
                     title_fr="Art. 10 — Gouvernance et qualité des données",
                     severity="applicable",
-                    condition_matched=f"Fournisseur sur domaine {dom_txt}",
+                    condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="non_couvert",
-                    gap_note="Vérifier la représentativité, l'absence de biais préjudiciables et la conformité RGPD des jeux d'entraînement, validation et test.",
+                    effective_date="Échéance · 2 août 2026",
+                    deliverable_fr="Rapport d'audit des jeux de données & mesure de biais",
+                    gap_note="Vérifier la représentativité, l'absence de biais préjudiciables (notamment historiques) et la conformité RGPD des jeux d'entraînement/validation.",
                 ),
                 ApplicableRule(
                     rule_id="R-AI-03C",
@@ -309,8 +421,10 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     article_num=13,
                     title_fr="Art. 13 — Transparence et notice d'utilisation",
                     severity="applicable",
-                    condition_matched=f"Fournisseur sur domaine {dom_txt}",
+                    condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="non_couvert",
+                    effective_date="Échéance · 2 août 2026",
+                    deliverable_fr="Notice d'utilisation déployeur (performances, limites, interprétation)",
                     gap_note="Fournir une notice claire aux déployeurs détaillant les performances, limites connues et modalités d'interprétation des scores.",
                 ),
                 ApplicableRule(
@@ -319,8 +433,10 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     article_num=14,
                     title_fr="Art. 14 — Conception du contrôle humain",
                     severity="applicable",
-                    condition_matched=f"Fournisseur sur domaine {dom_txt}",
+                    condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="partiel" if f.human_oversight in ("full_before_action", "threshold_partial") else "non_couvert",
+                    effective_date="Échéance · 2 août 2026",
+                    deliverable_fr="Spécifications d'interface de supervision humaine & arrêt d'urgence",
                     gap_note="Intégrer des mécanismes permettant à l'opérateur humain de comprendre, contester ou interrompre une décision (anti-biais d'automatisation).",
                 ),
                 ApplicableRule(
@@ -329,27 +445,30 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     article_num=15,
                     title_fr="Art. 15 — Exactitude, robustesse et cybersécurité",
                     severity="applicable",
-                    condition_matched=f"Fournisseur sur domaine {dom_txt}",
+                    condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="non_couvert",
+                    effective_date="Échéance · 2 août 2026",
+                    deliverable_fr="Rapports de tests adversariaux, robustesse et résilience cyber",
                     gap_note="Garantir la résilience contre les erreurs, manipulations adversariales et empoisonnements de données/modèles.",
                 ),
                 ApplicableRule(
                     rule_id="R-AI-03F",
                     article_ref="Art. 16",
                     article_num=16,
-                    title_fr="Art. 16 & 17 — Obligations fournisseur & gestion de la qualité",
+                    title_fr="Art. 16 & 17 — Obligations fournisseur, documentation Annexe IV & SMQ",
                     severity="applicable",
-                    condition_matched=f"Fournisseur sur domaine {dom_txt}",
+                    condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="non_couvert",
+                    effective_date="Échéance · 2 août 2026",
+                    deliverable_fr="Dossier technique Annexe IV + Déclaration UE de conformité + SMQ Art. 17",
                     gap_note="Tenir la documentation technique (Art. 11), la journalisation (Art. 12), l'évaluation de conformité et le système de gestion de la qualité (Art. 17).",
                 ),
             ])
     else:
-        # Hors Annexe III : ne PAS remonter les obligations Haut Risque Art. 8–27
         excluded_nums.update(range(8, 28))
         excluded_reasons.append("Art. 8–27 (Haut risque Annexe III) écartés : aucun cas d'usage de l'Annexe III (RH, crédit, biométrie, santé, infra critique) n'est présent.")
 
-    # 3b. Modèle GPAI entraîné from scratch et mis sur le marché (Art. 53 & Art. 55)
+    # 3b. Modèle GPAI entraîné from scratch (Art. 53 & Art. 55)
     if is_gpai_provider:
         rules.extend([
             ApplicableRule(
@@ -360,6 +479,8 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="applicable",
                 condition_matched="Fournisseur entraînant un modèle d'IA à usage général mis sur le marché UE",
                 compliance_status="non_couvert",
+                effective_date="En vigueur · 2 août 2025",
+                deliverable_fr="Documentation Annexe XI + politique droit d'auteur + résumé d'entraînement",
                 gap_note="Tenir la documentation technique (Annexe XI), fournir les infos aux intégrateurs aval, respecter la directive droit d'auteur et publier un résumé détaillé des données d'entraînement.",
             ),
             ApplicableRule(
@@ -370,21 +491,27 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="conditionnel",
                 condition_matched="À vérifier selon la puissance de calcul d'entraînement ou désignation par la Commission",
                 compliance_status="a_verifier",
-                gap_note="Si le modèle atteint le seuil de risque systémique : conduire des évaluations adversariales (red teaming), atténuer les risques systémiques, notifier les incidents graves et renforcer la cybersécurité.",
+                effective_date="En vigueur · 2 août 2025",
+                deliverable_fr="Rapport d'évaluation adversariale (red teaming) & notification incidents graves",
+                gap_note="Si le modèle atteint le seuil de risque systémique : conduire des évaluations adversariales, atténuer les risques systémiques, notifier les incidents graves et renforcer la cybersécurité.",
             ),
         ])
 
-    # 4. Art. 50(1) — Transparence interaction directe avec des personnes physiques
-    if f.public_facing == "customer_facing" or "chatbot" in f.components or "external_emails" in f.untrusted_inputs:
+    # 4. Art. 50(1) — Transparence interaction directe (uniquement si chatbot / échange direct)
+    if "chatbot" in f.components or "external_emails" in f.untrusted_inputs or (
+        f.public_facing == "customer_facing" and any(c in f.components for c in ("llm", "agent_autonomous", "media_generation"))
+    ):
         rules.append(ApplicableRule(
             rule_id="R-AI-06",
             article_ref="Art. 50(1)",
             article_num=50,
             title_fr="Art. 50(1) — Transparence sur l'interaction avec une IA",
             severity="conditionnel",
-            condition_matched="Interaction avec des utilisateurs ou traitement d'échanges clients",
+            condition_matched="Interaction directe avec des personnes physiques",
             compliance_status="a_verifier",
-            gap_note="Si le système interagit directement avec des personnes physiques (clients/utilisateurs), les informer clairement qu'elles échangent avec une IA.",
+            effective_date="Échéance · 2 août 2026",
+            deliverable_fr="Mention claire d'interaction IA dans l'interface utilisateur",
+            gap_note="Informer clairement les personnes physiques qu'elles interagissent avec un système d'IA, sauf si cela est évident au vu du contexte.",
         ))
 
     if f.generates_synthetic_media:
@@ -396,7 +523,9 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             severity="applicable",
             condition_matched="Génération de contenus audio, image, vidéo synthétique ou deepfake détectée",
             compliance_status="non_couvert",
-            gap_note="Intégrer un marquage lisible par machine et détectable sur les sorties synthétiques (Art. 50(2)) et signaler explicitement les contenus manipulés / deepfakes (Art. 50(5)).",
+            effective_date="Échéance · 2 août 2026",
+            deliverable_fr="Filigrane lisible par machine (C2PA / watermark) + mention deepfake",
+            gap_note="Intégrer un marquage lisible par machine sur les sorties synthétiques (Art. 50(2)) et signaler explicitement les contenus manipulés / deepfakes (Art. 50(5)).",
         ))
 
     # 5. Synthèse de qualification indicative (R7 : jamais de verdict juridique définitif)
@@ -406,29 +535,41 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
         posture = "Blocage réglementaire potentiel : vérifiez l'applicabilité de l'Art. 5 avec votre direction juridique avant tout déploiement."
     elif f.annex_iii_domain != "none":
         q_code = "high_risk_annex_iii"
-        q_label = "Système potentiellement à haut risque (Annexe III — à qualifier juridiquement)"
-        posture = (
-            "Exposition réglementaire élevée (Annexe III) : des obligations structurantes "
-            f"({'Art. 26–27 Déployeur' if f.actor_role == 'deployer' else 'Art. 9–17 Fournisseur'}) sont à anticiper avant mise en service."
-        )
+        if has_art25:
+            q_label = "Haut risque Annexe III + Alerte requalification Fournisseur (Art. 25 — à qualifier)"
+            posture = (
+                "Exposition réglementaire majeure : l'usage relève de l'Annexe III ET un indice de requalification Art. 25 "
+                "(marque blanche ou modification substantielle) peut vous soumettre aux obligations Fournisseur (Art. 9–17). "
+                "Vérifier aussi si une dérogation Art. 6(3) (tâche préparatoire hors profilage) est documentable."
+            )
+        elif f.actor_role == "importer":
+            q_label = "Importateur de système potentiellement à haut risque (Annexe III — Art. 23)"
+            posture = "Obligations spécifiques Importateur (Art. 23) et vérification du mandataire UE (Art. 22) avant mise sur le marché."
+        else:
+            q_label = "Système potentiellement à haut risque (Annexe III — à qualifier juridiquement)"
+            posture = (
+                "Exposition réglementaire élevée (Annexe III, échéance 2 août 2026) : des obligations structurantes "
+                f"({'Art. 26–27 Déployeur' if f.actor_role == 'deployer' else 'Art. 9–17 Fournisseur'}) sont à anticiper. "
+                "Vérifier avec votre DPO si la dérogation Art. 6(3) s'applique (tâche étroite, hors profilage)."
+            )
     elif is_gpai_provider:
         q_code = "gpai"
         q_label = "Modèle d'IA à usage général (GPAI — Art. 53 & Art. 55)"
-        posture = "Obligations spécifiques aux fournisseurs de modèles GPAI (documentation Annexe XI, politique droit d'auteur, résumé d'entraînement et red teaming si risque systémique)."
+        posture = "Obligations spécifiques aux fournisseurs de modèles GPAI en vigueur depuis août 2025 (documentation Annexe XI, droit d'auteur, red teaming si risque systémique)."
     elif any(r.article_num == 50 for r in rules):
         q_code = "limited_transparency"
         q_label = "Hors haut risque a priori — obligations générales & transparence (Art. 4 & Art. 50)"
-        posture = "Pas de critère Annexe III détecté : l'enjeu principal est la sécurité opérationnelle (risques cyber IA) complétée par la maîtrise IA (Art. 4) et la transparence (Art. 50)."
+        posture = "Pas de critère Annexe III détecté : l'enjeu prioritaire est la sécurisation cyber de votre architecture, complétée par la maîtrise IA (Art. 4) et la transparence (Art. 50)."
     else:
         q_code = "minimal"
         q_label = "Risque réglementaire limité a priori (hors Annexe III — Art. 4 applicable)"
-        posture = "Cadre réglementaire AI Act léger (Art. 4 maîtrise IA) : concentrez l'effort sur la sécurisation cyber de votre architecture."
+        posture = "Cadre réglementaire AI Act léger (Art. 4 maîtrise IA) : concentrez l'effort sur la sécurisation cyber opérationnelle."
 
     return q_code, q_label, posture, rules, excluded_reasons, excluded_nums, excluded_refs
 
 
 def _evaluate_threats(f: SystemFactSheet) -> tuple[list[ProvenThreat], list[str], bool]:
-    """Moteur de menaces combinatoires (Threat Modeling sur les flux réels)."""
+    """Moteur de menaces combinatoires contextualisées + détection d'angles morts sur les contrôles existants."""
     threats: list[ProvenThreat] = []
     blind_spots: list[str] = []
 
@@ -441,7 +582,9 @@ def _evaluate_threats(f: SystemFactSheet) -> tuple[list[ProvenThreat], list[str]
             title_fr="Attaques externes assistées par IA : spearphishing LLM et usurpation vocale / deepfake",
             surface="Identités, Messagerie & Ingénierie sociale",
             severity="critique",
-            trigger_logic="Menace adversariale externe ciblant les collaborateurs ou la direction par contenus générés (emails crédibles, clones vocaux / vidéo).",
+            entry_point_fr="Email ciblé généré par LLM ou appel téléphonique / visio à voix clonée imitant un dirigeant",
+            impact_fr="Virement frauduleux (fraude au président), vol d'identifiants ou compromission d'un compte privilégié",
+            trigger_logic="Menace adversariale externe ciblant les collaborateurs ou la direction financière par ingénierie sociale générative.",
             framework_codes=["AML.T0052", "AML.T0052.000", "AML.CS0034"],
         ))
         return threats, blind_spots, True
@@ -452,28 +595,46 @@ def _evaluate_threats(f: SystemFactSheet) -> tuple[list[ProvenThreat], list[str]
             title_fr="Shadow AI : fuite de contrats, code source et PII vers des services IA publics",
             surface="Postes de travail, Proxy & Données sensibles",
             severity="critique",
-            trigger_logic="Saisie non encadrée de données internes sensibles dans des LLM grand public hors périmètre contractuel et technique de l'entreprise.",
+            entry_point_fr="Copier-coller de documents internes ou de code par un collaborateur dans un LLM grand public",
+            impact_fr="Exposition irréversible de secrets d'affaires, propriété intellectuelle ou données clients hors périmètre contractuel",
+            trigger_logic="Saisie non encadrée de données internes sensibles dans des services IA publics sans gouvernance ni DLP.",
             framework_codes=["LLM02", "AML.T0057", "ID.AM-08"],
         ))
         return threats, blind_spots, True
 
     has_write = any(c in f.action_capabilities for c in ("write_erp_api", "financial_transactions", "code_execution", "edr_containment"))
     is_read_only = "read_only" in f.action_capabilities and not has_write
-    has_agent_tools = any(c in f.components for c in ("agent_autonomous", "mcp_tools")) or has_write
+    has_mcp_or_agent = any(c in f.components for c in ("agent_autonomous", "mcp_tools", "multi_agent"))
+    has_agent_tools = has_mcp_or_agent or has_write
     has_untrusted = bool(f.untrusted_inputs) or "chatbot" in f.components
     exclude_training = f.actor_role == "deployer" and f.model_origin in ("third_party_api", "unknown")
 
-    # T-01 : Trifecta Agentique (Entrées non fiables + Outils / Écriture)
-    if has_agent_tools and (has_untrusted or has_write):
+    # Angles morts sur les contrôles existants (Gap awareness)
+    if "sso_auth" in f.existing_controls and "rag_vector_db" in f.components and (
+        "no_rag_acl" in f.missing_controls or bool(f.sensitive_data)
+    ):
+        blind_spots.append(
+            "Angle mort détecté sur votre contrôle existant (SSO) : le SSO authentifie qui accède à l'application, "
+            "mais ne filtre pas les documents récupérés dans l'index vectoriel (RAG) — un utilisateur peu habilité peut exfiltrer des contrats ou données confidentielles."
+        )
+    if "waf_gateway" in f.existing_controls and any(c in f.components for c in ("llm", "chatbot", "agent_autonomous", "rag_vector_db")):
+        blind_spots.append(
+            "Angle mort détecté sur votre contrôle existant (WAF / API Gateway) : un WAF classique filtre les signatures HTTP/SQL/XSS "
+            "mais laisse passer les injections de prompt en langage naturel."
+        )
+
+    # T-01 : Trifecta Agentique (libellé adapté au vrai contexte : MCP/API vs EDR/SOC)
+    if has_agent_tools and (has_untrusted or has_write) and not ("siem_soc" in f.components and not has_mcp_or_agent):
+        ent_lbl = "emails clients entrants" if "external_emails" in f.untrusted_inputs else "entrées utilisateur ou documents externes"
+        tool_lbl = "serveur MCP / API ERP" if ("mcp_tools" in f.components or "write_erp_api" in f.action_capabilities or "financial_transactions" in f.action_capabilities) else "outils et APIs connectés"
         threats.append(ProvenThreat(
             threat_id="T-01",
-            title_fr="Injection indirecte & détournement d'outils (MCP / API)",
-            surface="Agents, Outils & APIs (MCP)",
+            title_fr=f"Injection indirecte & détournement d'actions ({tool_lbl})",
+            surface=f"Agents & {tool_lbl}",
             severity="critique",
-            trigger_logic=(
-                f"Combinaison détectée : entrées non fiables ({', '.join(f.untrusted_inputs) or 'prompts'}) "
-                f"+ capacité d'action/outils ({', '.join(f.action_capabilities) or 'agent/MCP'})."
-            ),
+            entry_point_fr=f"Instructions malveillantes dissimulées dans les {ent_lbl}",
+            impact_fr=f"Détournement de l'objectif de l'agent conduisant à des appels non autorisés sur le {tool_lbl}",
+            trigger_logic=f"Combinaison détectée : entrées non fiables ({', '.join(f.untrusted_inputs) or 'prompts'}) + capacité d'action ({', '.join(f.action_capabilities) or 'agent/outils'}).",
             framework_codes=["ASI01", "ASI02", "LLM01", "AML.T0051.001"],
         ))
 
@@ -484,41 +645,129 @@ def _evaluate_threats(f: SystemFactSheet) -> tuple[list[ProvenThreat], list[str]
             detail = f.oversight_detail or "validation sur seuil"
             bs_note = (
                 f"Angle mort détecté sur votre contrôle existant (« {detail} ») : "
-                "il protège les montants au-dessus du seuil, mais ne bloque ni les opérations fractionnées sous le seuil (smurfing), "
-                "ni les modifications ERP non financières (ex. changement de RIB, droits), ni l'exfiltration de données."
+                "il protège les opérations au-dessus du seuil, mais ne bloque ni les opérations fractionnées sous le seuil (smurfing), "
+                "ni les modifications non financières (ex. changement de RIB, droits), ni l'exfiltration de données."
             )
             blind_spots.append(bs_note)
         elif f.human_oversight in ("none", "unknown", "monitoring_only"):
-            bs_note = "Aucune validation humaine bloquante n'est précisée avant l'exécution d'actions en écriture."
+            bs_note = "Aucune validation humaine bloquante n'est précisée avant l'exécution d'actions en écriture ou de confinement."
             blind_spots.append(bs_note)
 
+        is_soc_edr = "edr_containment" in f.action_capabilities and not ("financial_transactions" in f.action_capabilities or "write_erp_api" in f.action_capabilities)
         threats.append(ProvenThreat(
             threat_id="T-02",
-            title_fr="Abus d'identité, privilèges excessifs et contournement du seuil humain",
-            surface="Agents, Outils & APIs (MCP)",
+            title_fr=(
+                "Confinement EDR abusif / déni de service par privilèges excessifs"
+                if is_soc_edr
+                else "Abus d'identité, privilèges excessifs et contournement du seuil humain"
+            ),
+            surface="Détection SOC & Confinement EDR" if is_soc_edr else "Agents, Identités & APIs",
             severity="critique",
+            entry_point_fr="Déclenchement d'une action privilégiée avec un compte de service trop large ou sous le seuil de contrôle",
+            impact_fr=(
+                "Isolation intempestive de serveurs critiques (contrôleur de domaine, production) provoquant un arrêt de service"
+                if is_soc_edr
+                else "Exécution d'actions critiques sans blocage (virements fractionnés, modification de bénéficiaire ou de droits)"
+            ),
             trigger_logic=f"Actions en écriture ({', '.join(f.action_capabilities)}) avec supervision humaine = {f.human_oversight}.",
             blind_spot_note=bs_note,
             framework_codes=["ASI03", "LLM06"],
         ))
 
-    # T-03 : Fuite / Exfiltration de données sensibles via RAG ou LLM (évite les faux positifs sur un pur générateur média marketing)
-    has_internal_sensitive = any(d in f.sensitive_data for d in ("internal_contracts", "hr_data", "financial_data", "security_logs"))
+    # T-03 : Fuite / Exfiltration de données sensibles (libellé adapté : RAG vs LLM sans RAG)
+    has_internal_sensitive = any(d in f.sensitive_data for d in ("internal_contracts", "hr_data", "financial_data"))
     has_pii_data = "personal_data_pii" in f.sensitive_data
-    has_rag_or_text_gen = any(c in f.components for c in ("rag_vector_db", "llm", "chatbot", "agent_autonomous"))
-    trigger_rag_leak = (
-        ("rag_vector_db" in f.components and (has_internal_sensitive or has_pii_data))
-        or (has_rag_or_text_gen and has_internal_sensitive)
-        or (has_rag_or_text_gen and has_pii_data and not f.generates_synthetic_media)
+    has_rag = "rag_vector_db" in f.components
+    has_text_gen = any(c in f.components for c in ("rag_vector_db", "llm", "chatbot", "agent_autonomous", "multi_agent"))
+    trigger_data_leak = (
+        (has_rag and (has_internal_sensitive or has_pii_data or "no_rag_acl" in f.missing_controls))
+        or (has_text_gen and has_internal_sensitive)
+        or (has_text_gen and has_pii_data and not f.generates_synthetic_media and "siem_soc" not in f.components)
     )
-    if trigger_rag_leak:
+    if trigger_data_leak:
         threats.append(ProvenThreat(
             threat_id="T-03",
-            title_fr="Exfiltration de données sensibles & cloisonnement RAG insuffisant",
-            surface="Données, RAG & Confidentialité",
-            severity="elevee" if is_read_only else "critique",
-            trigger_logic=f"Accès à des données sensibles ({', '.join(f.sensitive_data)}) via un composant IA génératif / vectoriel.",
-            framework_codes=["LLM02", "LLM08", "AML.T0057"],
+            title_fr=(
+                "Exfiltration de données sensibles & cloisonnement RAG insuffisant"
+                if has_rag
+                else "Fuite de données sensibles via les prompts ou sorties du modèle"
+            ),
+            surface="Données, RAG & Confidentialité" if has_rag else "Données & Confidentialité",
+            severity="critique" if (not is_read_only or "no_rag_acl" in f.missing_controls) else "elevee",
+            entry_point_fr=(
+                "Requête utilisateur ou prompt injecté interrogeant l'index vectoriel sans filtrage par habilitation"
+                if has_rag
+                else "Extraction par prompt malveillant ou exposition accidentelle de données sensibles en contexte"
+            ),
+            impact_fr="Divulgation de contrats confidentiels, données personnelles (PII) ou informations financières hors périmètre autorisé",
+            trigger_logic=f"Accès à des données sensibles ({', '.join(f.sensitive_data) or 'base documentaire'}) via un composant génératif.",
+            blind_spot_note=blind_spots[0] if ("sso_auth" in f.existing_controls and has_rag and blind_spots) else None,
+            framework_codes=["LLM02", "LLM08", "AML.T0057"] if has_rag else ["LLM02", "AML.T0057"],
+        ))
+
+    # T-05 : Empoisonnement de logs SIEM, évasion & DoS triage SOC
+    if "siem_soc" in f.components or "siem_alerts" in f.untrusted_inputs or "edr_containment" in f.action_capabilities:
+        threats.append(ProvenThreat(
+            threat_id="T-05",
+            title_fr="Empoisonnement d'alertes SIEM (injection via logs), faux négatifs et saturation du triage IA",
+            surface="Détection SOC, SIEM & EDR",
+            severity="critique",
+            entry_point_fr="Champ de log contrôlé par l'attaquant (User-Agent, nom d'hôte, DNS) ou rafale massive d'alertes leurres",
+            impact_fr="Masquage d'une intrusion réelle (faux négatif), saturation GPU du LLM de triage (LLM10) ou faux playbook EDR",
+            trigger_logic="Un attaquant peut injecter des instructions dans les logs collectés par le SIEM ou noyer le LLM local sous un volume d'alertes.",
+            framework_codes=["LLM01", "AML.T0043", "AML.T0018", "LLM10"],
+        ))
+
+    # T-12 : Pipeline MLOps / Registre de modèles / Artefacts (Pickle, HuggingFace, CI/CD)
+    if "mlops_pipeline" in f.components or (f.model_origin == "open_weights_self_hosted" and not has_mcp_or_agent):
+        threats.append(ProvenThreat(
+            threat_id="T-12",
+            title_fr="Compromission de la chaîne d'approvisionnement ML : poids piégés, empoisonnement & pipeline CI/CD",
+            surface="Pipeline MLOps, Poids & Infrastructure",
+            severity="critique" if "mlops_pipeline" in f.components else "elevee",
+            entry_point_fr="Téléchargement d'un modèle open-weights altéré (format pickle/backdoor) ou injection dans le dataset / registre MLOps",
+            impact_fr="Exécution de code arbitraire au chargement du modèle ou porte dérobée (backdoor) silencieuse en production",
+            trigger_logic="Exposition du pipeline d'entraînement, du registre de modèles ou des artefacts open-weights auto-hébergés.",
+            framework_codes=["AML.T0010", "AML.T0020", "LLM03", "LLM04"],
+        ))
+
+    # T-13 : API d'inférence publique / Extraction de modèle / Inférence d'appartenance / DoS
+    if "inference_api" in f.components:
+        threats.append(ProvenThreat(
+            threat_id="T-13",
+            title_fr="Vol de modèle (extraction), inférence d'appartenance (PII) et saturation de l'API d'inférence",
+            surface="API d'Inférence & Exposition externe",
+            severity="critique",
+            entry_point_fr="Requêtes API répétées et ciblées exploitant les scores de confiance ou l'absence de quotas",
+            impact_fr="Reconstruction clandestine du modèle propriétaire, fuite de présence d'individus dans les données d'entraînement ou coût/DoS GPU",
+            trigger_logic="Exposition d'un endpoint d'inférence / scoring sans limitation fine ni masquage des probabilités.",
+            framework_codes=["AML.T0024.000", "AML.T0024.002", "LLM10"],
+        ))
+
+    # T-14 : Edge AI / IA embarquée / Capteurs & IoT
+    if "edge_iot" in f.components:
+        threats.append(ProvenThreat(
+            threat_id="T-14",
+            title_fr="Attaque d'évasion sur capteurs et extraction locale des poids embarqués (Edge / IoT)",
+            surface="Équipements Edge, Capteurs & Modèle embarqué",
+            severity="critique",
+            entry_point_fr="Manipulation physique/optique du capteur (patch adversarial) ou accès physique à l'appareil embarqué",
+            impact_fr="Erreur de détection/décision en temps réel (sûreté physique) ou copie complète du modèle embarqué",
+            trigger_logic="Déploiement de modèle sur terminal Edge / capteur exposé physiquement ou à un environnement non contrôlé.",
+            framework_codes=["AML.T0015", "AML.T0044", "AML.T0035"],
+        ))
+
+    # T-15 : Multi-agents & Mémoire persistante
+    if "multi_agent" in f.components:
+        threats.append(ProvenThreat(
+            threat_id="T-15",
+            title_fr="Empoisonnement de la mémoire persistante et propagation malveillante inter-agents",
+            surface="Orchestration Multi-Agents & Mémoire",
+            severity="critique",
+            entry_point_fr="Instruction malveillante enregistrée dans la mémoire partagée ou relayée d'un agent faiblement privilégié vers un agent critique",
+            impact_fr="Persistance de l'attaque sur les sessions futures et escalade de privilèges en cascade entre agents",
+            trigger_logic="Architecture multi-agents ou mémoire persistante sans cloisonnement ni vérification mutuelle.",
+            framework_codes=["ASI06", "ASI07", "AML.T0080"],
         ))
 
     # T-04 : Biais préjudiciables, discrimination & confabulation (Annexe III : RH, crédit, santé)
@@ -528,19 +777,10 @@ def _evaluate_threats(f: SystemFactSheet) -> tuple[list[ProvenThreat], list[str]
             title_fr="Biais discriminatoires, erreurs de scoring et atteinte à la vie privée",
             surface="Modèle, Décision & Supervision humaine",
             severity="critique",
+            entry_point_fr="Données historiques biaisées ou sur-confiance humaine dans un score automatisé",
+            impact_fr="Décision injustifiée ou discriminatoire (refus de crédit, tri CV, erreur médicale) exposant à des sanctions légales",
             trigger_logic=f"Usage décisionnel sensible détecté (domaine = {f.annex_iii_domain}).",
             framework_codes=["Harmful Bias", "Data Privacy", "Confabulation"],
-        ))
-
-    # T-05 : Empoisonnement de logs SIEM, évasion & faux négatifs (SOC)
-    if "siem_soc" in f.components or "siem_alerts" in f.untrusted_inputs or "edr_containment" in f.action_capabilities:
-        threats.append(ProvenThreat(
-            threat_id="T-05",
-            title_fr="Empoisonnement d'alertes SIEM (injection via logs) & faux négatifs SOC",
-            surface="Détection SOC, SIEM & EDR",
-            severity="critique",
-            trigger_logic="Un attaquant peut injecter des instructions malveillantes dans les logs collectés par le SIEM pour masquer une intrusion ou provoquer un confinement EDR abusif.",
-            framework_codes=["LLM01", "AML.T0043", "AML.T0018", "LLM06"],
         ))
 
     # T-10 : Contenus synthétiques / deepfakes non marqués
@@ -550,40 +790,62 @@ def _evaluate_threats(f: SystemFactSheet) -> tuple[list[ProvenThreat], list[str]
             title_fr="Contenus synthétiques / deepfakes non marqués : usurpation et tromperie",
             surface="Génération média & Transparence",
             severity="elevee",
-            trigger_logic="Production de vidéos, voix ou médias synthétiques exposés à des clients ou au public sans filigrane détectable ni mention explicite.",
+            entry_point_fr="Diffusion de médias audio/vidéo synthétiques sans filigrane ni mention explicite",
+            impact_fr="Atteinte à la réputation, détournement frauduleux et non-conformité Art. 50(2)/50(5)",
+            trigger_logic="Production de vidéos, voix ou médias synthétiques exposés à des clients ou au public.",
             framework_codes=["AML.CS0034", "LLM09"],
         ))
 
-    # T-11 : Risques d'entraînement GPAI (empoisonnement corpus, extraction poids, jailbreak)
+    # T-11 : Risques d'entraînement GPAI
     if f.actor_role == "provider" and f.model_origin == "trained_from_scratch" and "llm" in f.components:
         threats.append(ProvenThreat(
             threat_id="T-11",
             title_fr="Empoisonnement du corpus d'entraînement, extraction de modèle et contournement d'alignement",
             surface="Entraînement & Sécurité modèle GPAI",
             severity="critique",
-            trigger_logic="Entraînement d'un modèle de fondation / GPAI exposé à des attaques sur le pipeline de données, les poids et le red teaming adversarial.",
+            entry_point_fr="Sources web contaminées lors du pré-entraînement ou requêtes adversariales post-déploiement",
+            impact_fr="Comportements dangereux, vulnérabilités systémiques et non-conformité Art. 53/55",
+            trigger_logic="Entraînement d'un modèle de fondation / GPAI mis sur le marché.",
             framework_codes=["AML.T0020", "LLM04", "LLM01"],
         ))
 
-    # T-06 : Chaîne d'approvisionnement (serveurs MCP / modèles tiers)
-    if "mcp_tools" in f.components or (f.model_origin in ("third_party_api", "open_weights_self_hosted") and not f.generates_synthetic_media):
+    # T-09 secondaire : Shadow AI détecté en parallèle d'un projet IA (multi-sujets !)
+    if "shadow_ai" in f.secondary_signals:
         threats.append(ProvenThreat(
-            threat_id="T-06",
-            title_fr="Compromission de la chaîne d'approvisionnement IA (serveur MCP / modèle tiers)",
-            surface="Accès, Identités & Supply Chain",
-            severity="moyenne" if is_read_only else "elevee",
-            trigger_logic="Dépendance à un modèle externe ou un serveur d'outils MCP tiers.",
-            framework_codes=["ASI04", "LLM03"],
+            threat_id="T-09",
+            title_fr="Shadow AI en parallèle : fuite de code et données vers des outils IA publics non encadrés",
+            surface="Postes de travail & Usages tiers",
+            severity="elevee",
+            entry_point_fr="Collaborateurs utilisant des outils IA grand public (Copilot/ChatGPT) hors cadre contractuel",
+            impact_fr="Fuite continue de code source, prompts métier ou contrats en parallèle du projet officiel",
+            trigger_logic="Usage non encadré d'outils IA tiers détecté simultanément au projet décrit.",
+            framework_codes=["LLM02", "AML.T0057", "ID.AM-08"],
         ))
 
-    # T-07 : Cas général LLM/Chatbot sans autre menace spécifique
+    # T-06 : Chaîne d'approvisionnement MCP / API tiers (uniquement si pertinent et non déjà couvert par T-12)
+    if ("mcp_tools" in f.components or "third_party_saas" in f.components or f.model_origin == "third_party_api") and not f.generates_synthetic_media:
+        sup_lbl = "serveur MCP et dépendances outils" if "mcp_tools" in f.components else "fournisseur IA / SaaS tiers"
+        threats.append(ProvenThreat(
+            threat_id="T-06",
+            title_fr=f"Dépendance et compromission de la chaîne d'approvisionnement ({sup_lbl})",
+            surface="Accès, Identités & Supply Chain",
+            severity="moyenne" if is_read_only else "elevee",
+            entry_point_fr=f"Mise à jour non contrôlée, fuite côté {sup_lbl} ou détournement d'un connecteur tiers",
+            impact_fr="Réutilisation non autorisée de vos données, rupture de service ou compromission indirecte",
+            trigger_logic=f"Dépendance opérationnelle détectée vis-à-vis d'un {sup_lbl}.",
+            framework_codes=["ASI04", "LLM03"] if "mcp_tools" in f.components else ["LLM03"],
+        ))
+
+    # T-07 : Cas général LLM/Chatbot uniquement si aucune menace plus spécifique
     if not threats and any(c in f.components for c in ("llm", "chatbot")):
         threats.append(ProvenThreat(
             threat_id="T-07",
             title_fr="Injection de prompt, contournement des consignes et hallucinations en sortie",
             surface="Entrées utilisateur & Prompts",
             severity="elevee",
-            trigger_logic="Usage conversationnel d'un LLM exposé aux entrées utilisateur pouvant détourner le prompt système ou produire des sorties erronées.",
+            entry_point_fr="Saisie utilisateur contenant des consignes contradictoires visant à contourner le prompt système",
+            impact_fr="Réponses non fiables, divulgation du prompt système ou exécution d'instructions non prévues",
+            trigger_logic="Usage conversationnel d'un LLM exposé aux entrées utilisateur.",
             framework_codes=["LLM01", "LLM05", "LLM09"],
         ))
 
@@ -591,7 +853,7 @@ def _evaluate_threats(f: SystemFactSheet) -> tuple[list[ProvenThreat], list[str]
 
 
 def _derive_actions(f: SystemFactSheet, rules: list[ApplicableRule], threats: list[ProvenThreat]) -> list[RecommendedAction]:
-    """Construit la liste claire, impérative et entièrement en français des actions A, B, C, D, E sourcées."""
+    """Construit les actions prioritaires contextualisées (séparant interne, contrat fournisseur et gouvernance)."""
     actions: list[RecommendedAction] = []
     threat_ids = {t.threat_id for t in threats}
 
@@ -603,6 +865,7 @@ def _derive_actions(f: SystemFactSheet, rules: list[ApplicableRule], threats: li
         sources: list[str],
         t_ids: list[str],
         status: Literal["non_couvert", "partiel"] = "non_couvert",
+        scope: Literal["interne", "fournisseur_contrat", "gouvernance"] = "interne",
     ) -> None:
         code = chr(ord("A") + len(actions))
         actions.append(RecommendedAction(
@@ -611,197 +874,276 @@ def _derive_actions(f: SystemFactSheet, rules: list[ApplicableRule], threats: li
             rationale_fr=rationale,
             priority=prio,
             owner=owner,
+            scope=scope,
             status=status,
             sources_cited=sources,
             linked_threat_ids=t_ids,
         ))
 
-    # Branche 1 : Question réglementaire pure (sanctions & calendrier AI Act)
+    # Branche 1 : Question réglementaire pure
     if f.query_intent == "regulatory_lookup":
         _add(
-            "Cartographier immédiatement vos systèmes IA selon les échéances 2025–2027 (Art. 113)",
-            "Identifier les cas d'usage soumis dès février 2025 (Art. 4 & 5), août 2025 (GPAI) et août 2026 (Annexe III haut risque).",
-            "P0", "DPO / Gouvernance IA", ["AI Act Art. 113(3)", "AI Act Art. 4"], [],
+            "Cartographier vos systèmes IA selon les échéances 2025–2027 (Art. 113)",
+            "Recenser les cas d'usage soumis dès fév. 2025 (Art. 4 & 5), août 2025 (GPAI) et août 2026 (Annexe III haut risque).",
+            "P0", "DPO / Gouvernance IA", ["AI Act Art. 113(3)", "AI Act Art. 4"], [], scope="gouvernance",
         )
         _add(
-            "Vérifier l'absence de pratique Art. 5 exposée au plafond maximal de sanction (35 M€ / 7 %)",
-            "Sécuriser en priorité les cas d'usage les plus exposés aux amendes Art. 99(3) et documenter la qualification juridique des systèmes critiques.",
-            "P0", "DPO / Juridique", ["AI Act Art. 99(3)", "AI Act Art. 101(2)"], [],
+            "Écarter toute pratique Art. 5 exposée au plafond maximal de sanction (35 M€ / 7 %)",
+            "Sécuriser en priorité les cas d'usage exposés à l'Art. 99(3) et documenter la qualification juridique des systèmes critiques.",
+            "P0", "DPO / Juridique", ["AI Act Art. 99(3)", "AI Act Art. 101(2)"], [], scope="gouvernance",
         )
         return actions
 
-    # Branche 2 : Défense contre attaques externes assistées par IA (phishing / deepfake vocal)
+    # Branche 2 : Défense contre attaques externes assistées par IA
     if f.query_intent == "defend_against_ai_attack":
         _add(
             "Imposer une double validation hors-bande pour tout virement, changement de RIB ou ordre urgent",
-            "Contre-rappel obligatoire sur numéro interne pré-enregistré ou validation signée dans l'ERP : neutralise les deepfakes vocaux et la fraude au président.",
+            "Contre-rappel obligatoire sur numéro enregistré ou workflow ERP signé : neutralise les deepfakes vocaux et la fraude au président.",
             "P0", "RSSI / Direction Financière", ["MITRE ATLAS AML.CS0034", "MITRE ATLAS AML.T0052"], ["T-08"],
         )
         _add(
             "Durcir le filtrage anti-phishing entrant, DMARC/DKIM strict et la détection d'anomalies messagerie",
-            "Réduire l'exposition aux campagnes de spearphishing personnalisées par LLM et alerter rapidement le SOC.",
+            "Réduire l'exposition aux campagnes de spearphishing générées par LLM et alerter rapidement le SOC.",
             "P0", "RSSI / SecOps", ["MITRE D3FEND D3-ITF", "MITRE D3FEND D3-NTA", "NIST 800-53 SI-4"], ["T-08"],
         )
         _add(
             "Sensibiliser la direction financière et les équipes aux scénarios de deepfake vocal et phishing IA",
-            "Organiser des exercices réalistes sur l'usurpation de voix/vidéo et définir un mot de passe ou canal de vérification d'urgence.",
-            "P1", "RSSI / RH", ["MITRE ATLAS AML.T0052.000", "NIST CSF 2.0 PR.AT"], ["T-08"],
+            "Organiser des exercices réalistes sur l'usurpation de voix/vidéo et définir un canal de vérification d'urgence.",
+            "P1", "RSSI / RH", ["MITRE ATLAS AML.T0052.000", "NIST CSF 2.0 PR.AT"], ["T-08"], scope="gouvernance",
         )
         return actions
 
-    # Branche 3 : Gouvernance Shadow AI
+    # Branche 3 : Gouvernance Shadow AI pure
     if f.query_intent == "shadow_ai_governance":
         _add(
             "Filtrer les flux vers les LLM publics (proxy / CASB / DLP) pour bloquer contrats, code source et PII",
-            "Empêcher techniquement l'envoi de secrets d'affaires et de données clients vers des comptes IA grand public sans clause de confidentialité.",
+            "Empêcher techniquement l'envoi de secrets d'affaires et de données clients vers des comptes IA grand public.",
             "P0", "RSSI / Infra", ["OWASP LLM02", "MITRE D3FEND D3-NTA", "NIST 800-53 SC-7"], ["T-09"],
         )
         _add(
             "Offrir une alternative IA d'entreprise cloisonnée et tenir un registre des services IA autorisés",
-            "Répondre au besoin métier avec un tenant entreprise sans ré-entraînement sur vos données pour assécher durablement le Shadow AI.",
+            "Répondre au besoin métier avec un tenant entreprise sans ré-entraînement sur vos données pour résorber le Shadow AI.",
             "P0", "DSI / Dev IA", ["NIST CSF 2.0 ID.AM-08", "MITRE ATLAS AML.M0021", "ISO/IEC 42001"], ["T-09"],
         )
         _add(
             "Diffuser une charte d'usage IA et former les collaborateurs aux données interdites (Art. 4)",
-            "Clarifier immédiatement ce qui peut ou non être saisi dans un outil génératif et tracer la sensibilisation des équipes.",
-            "P1", "DPO / Gouvernance IA", ["AI Act Art. 4", "OWASP LLM02"], ["T-09"],
+            "Clarifier immédiatement ce qui peut ou non être saisi dans un outil génératif et tracer la sensibilisation.",
+            "P1", "DPO / Gouvernance IA", ["AI Act Art. 4", "OWASP LLM02"], ["T-09"], scope="gouvernance",
         )
         return actions
 
-    # Branche 4 : Construction ou déploiement d'un système IA
-    # A. Alerte Art. 5 si présente
+    # Branche 4 : Système IA (contextualisé aux vrais composants détectés)
     if f.prohibited_cues != "none":
         _add(
             "Suspendre la mise en production et statuer juridiquement sur l'interdiction Art. 5",
-            "Des indices de pratique potentiellement interdite par l'AI Act sont présents ; un arbitrage juridique formel est préalable à tout développement.",
-            "P0", "DPO / Juridique", ["AI Act Art. 5"], [], "non_couvert",
+            "Des indices de pratique potentiellement interdite par l'AI Act sont présents ; un arbitrage juridique formel est préalable.",
+            "P0", "DPO / Juridique", ["AI Act Art. 5"], [], scope="gouvernance",
         )
 
-    # B. Agents / MCP / Écriture
-    if "T-01" in threat_ids or "T-02" in threat_ids:
-        status_mcp: Literal["non_couvert", "partiel"] = "partiel" if f.human_oversight == "threshold_partial" else "non_couvert"
+    if f.art25_requalification_cues:
         _add(
-            "Appliquer le moindre privilège strict et une liste blanche d'actions sur le serveur MCP / APIs",
-            "Séparer les comptes lecture/écriture, bloquer toute modification sensible non autorisée (RIB, droits, virements fractionnés sous seuil) et verrouiller les schémas d'appel d'outils.",
+            "Arbitrer la requalification Fournisseur (Art. 25) et sécuriser la répartition contractuelle avec l'éditeur",
+            "Clarifier si la marque blanche ou le fine-tuning vous transfère les obligations Art. 9–17 et exiger la documentation technique de l'éditeur d'origine.",
+            "P0", "DPO / Juridique & Achats", ["AI Act Art. 25", "AI Act Art. 13"], ["T-04", "T-06"], scope="fournisseur_contrat",
+        )
+
+    # Agents / MCP / Écriture (uniquement quand MCP/agent/API hors SOC pur)
+    if "T-01" in threat_ids or ("T-02" in threat_ids and "T-05" not in threat_ids):
+        status_mcp: Literal["non_couvert", "partiel"] = "partiel" if f.human_oversight == "threshold_partial" else "non_couvert"
+        target_lbl = "le serveur MCP et les APIs ERP" if ("mcp_tools" in f.components or "write_erp_api" in f.action_capabilities or "financial_transactions" in f.action_capabilities) else "les outils et APIs connectés"
+        input_lbl = "emails clients entrants" if "external_emails" in f.untrusted_inputs else "entrées externes non fiables"
+        _add(
+            f"Appliquer le moindre privilège strict et une liste blanche d'actions sur {target_lbl}",
+            "Séparer les comptes lecture/écriture, bloquer toute opération sensible non autorisée (changement de RIB, droits, opérations fractionnées sous seuil) et verrouiller les schémas d'appels.",
             "P0", "Dev IA / Architecte", ["OWASP ASI02", "OWASP ASI03", "MITRE ATLAS AML.M0028"], ["T-01", "T-02"], status_mcp,
         )
         _add(
-            "Isoler les contenus externes non fiables (emails/prompts) des instructions système et valider entrées/sorties",
-            "Empêcher qu'un email piégé ne détourne l'objectif de l'agent ; exécuter des tests d'injection indirecte avant chaque mise en production.",
+            f"Isoler les {input_lbl} des instructions système et filtrer entrées/sorties",
+            "Empêcher qu'un contenu externe piégé ne détourne l'agent ; exécuter des tests d'injection indirecte avant chaque mise en production.",
             "P0", "Dev IA / Architecte", ["OWASP LLM01", "OWASP ASI01", "MITRE ATLAS AML.M0033"], ["T-01"],
         )
 
-    # C. Données sensibles / RAG
-    if "T-03" in threat_ids:
-        _add(
-            "Cloisonner les droits d'accès par utilisateur sur l'index vectoriel (RAG) et filtrer les sorties sensibles",
-            "Garantir qu'un utilisateur ou un email entrant ne puisse jamais exfiltrer un contrat ou une donnée personnelle hors de son habilitation.",
-            "P0" if "T-01" in threat_ids else "P1", "Data / Dev IA", ["OWASP LLM02", "OWASP LLM08", "MITRE ATLAS AML.M0022"], ["T-03"],
-        )
-
-    # D. SOC / SIEM / EDR
+    # SOC / SIEM / EDR
     if "T-05" in threat_ids:
         _add(
-            "Maintenir une validation humaine avant confinement EDR et corréler la télémétrie réseau/OS hors LLM",
-            "Ne jamais laisser un LLM déclencher seul un confinement sur la base de logs potentiellement piégés ; doubler par des détections déterministes D3FEND / NIST 800-53.",
-            "P0", "RSSI / SecOps", ["MITRE D3FEND D3-NTA", "MITRE D3FEND D3-OSM", "NIST 800-53 SI-4", "NIST 800-53 AU-6"], ["T-05"],
+            "Maintenir une validation humaine avant confinement EDR, liste d'exclusion d'actifs critiques et télémétrie hors LLM",
+            "Exclure contrôleurs de domaine/hyperviseurs de tout confinement auto, doubler par des détections déterministes D3FEND / NIST 800-53 et plafonner le débit GPU (anti-DoS LLM10).",
+            "P0", "RSSI / SecOps", ["MITRE D3FEND D3-NTA", "MITRE D3FEND D3-OSM", "NIST 800-53 SI-4", "OWASP LLM10"], ["T-05", "T-02"],
         )
 
-    # E. Annexe III (RH / Crédit / Haut risque)
+    # Multi-agents & mémoire
+    if "T-15" in threat_ids:
+        _add(
+            "Cloisonner la mémoire persistante par session/utilisateur et authentifier les échanges inter-agents",
+            "Appliquer une durée d'expiration, une validation de schéma entre agents et un principe de moindre privilège par agent spécialisé.",
+            "P0", "Dev IA / Architecte", ["OWASP ASI06", "OWASP ASI07", "MITRE ATLAS AML.M0031"], ["T-15"],
+        )
+
+    # MLOps / Modèles open-weights
+    if "T-12" in threat_ids:
+        _add(
+            "Exiger des poids signés (safetensors, zéro pickle) et durcir le pipeline MLOps / registre de modèles",
+            "Vérifier l'empreinte cryptographique des modèles open-weights, scanner les artefacts en CI/CD et cloisonner l'accès aux jeux d'entraînement.",
+            "P0", "MLOps / Dev IA & SecOps", ["MITRE ATLAS AML.T0010", "OWASP LLM03", "OWASP LLM04", "NIST 800-53 SI-7"], ["T-12"],
+        )
+
+    # API d'inférence publique
+    if "T-13" in threat_ids:
+        _add(
+            "Protéger l'API d'inférence : rate-limiting, masquage des probabilités/logits et détection d'extraction",
+            "Limiter les requêtes par clé/client, arrondir ou masquer les scores bruts et alerter sur les rafales systématiques d'extraction de modèle.",
+            "P0", "Dev IA / Infra", ["MITRE ATLAS AML.T0024.000", "OWASP LLM10", "NIST 800-53 SC-7"], ["T-13"],
+        )
+
+    # Edge / IoT
+    if "T-14" in threat_ids:
+        _add(
+            "Chiffrer/signer les poids embarqués et ajouter une détection d'anomalies sur les entrées capteurs",
+            "Empêcher l'extraction physique du modèle sur l'équipement Edge et durcir la résilience contre les perturbations adversariales.",
+            "P0", "Architecte Embarqué / SecOps", ["MITRE ATLAS AML.T0015", "MITRE ATLAS AML.T0044", "NIST 800-53 SI-7"], ["T-14"],
+        )
+
+    # Données sensibles / RAG (contextualisé : RAG vs sans RAG)
+    if "T-03" in threat_ids:
+        has_rag = "rag_vector_db" in f.components
+        _add(
+            (
+                "Cloisonner les droits d'accès (ACL) par utilisateur dans l'index vectoriel RAG et filtrer les sorties sensibles"
+                if has_rag
+                else "Filtrer les données sensibles (PII / secrets) en entrée et sortie du modèle (DLP / masquage)"
+            ),
+            (
+                "Propager les habilitations métier jusqu'aux chunks vectoriels (le SSO seul ne suffit pas) et bloquer l'exfiltration de contrats ou PII."
+                if has_rag
+                else "Empêcher la fuite de données confidentielles via les prompts ou les réponses générées."
+            ),
+            "P0" if ("T-01" in threat_ids or "no_rag_acl" in f.missing_controls) else "P1",
+            "Data / Dev IA",
+            ["OWASP LLM02", "OWASP LLM08", "MITRE ATLAS AML.M0022"] if has_rag else ["OWASP LLM02", "MITRE ATLAS AML.M0022"],
+            ["T-03"],
+        )
+
+    # Shadow AI en parallèle d'un projet
+    if "T-09" in threat_ids:
+        _add(
+            "Encadrer en parallèle le Shadow AI (filtrage proxy/DLP + alternative entreprise autorisée)",
+            "Bloquer le copier-coller de code et contrats vers les LLM grand public tout en proposant un environnement IA interne maîtrisé.",
+            "P0", "RSSI / DSI", ["OWASP LLM02", "NIST CSF 2.0 ID.AM-08", "AI Act Art. 4"], ["T-09"],
+        )
+
+    # Exigences contractuelles fournisseur tiers (séparation explicite DSI / Achats)
+    if "third_party_saas" in f.components or "non_eu_vendor" in f.secondary_signals:
+        _add(
+            "Exiger contractuellement du fournisseur IA : non-réentraînement, localisation UE, AI-BOM et notice Art. 13",
+            "Sécuriser la chaîne de responsabilité tiers (SLA incident, journalisation exportable, réversibilité et encadrement des transferts hors UE).",
+            "P1", "DSI / Achats & DPO", ["OWASP LLM03", "AI Act Art. 13", "ISO/IEC 42001"], ["T-06"], scope="fournisseur_contrat",
+        )
+
+    # Annexe III (RH / Crédit / Haut risque)
     if f.annex_iii_domain != "none":
-        if f.actor_role == "deployer":
+        if f.actor_role == "importer" and not f.art25_requalification_cues:
+            _add(
+                "Vérifier le dossier de conformité importateur (Art. 23) et le mandataire UE (Art. 22)",
+                "Contrôler marquage CE, déclaration UE, documentation technique Annexe IV et notice Art. 13 avant toute mise sur le marché.",
+                "P0", "DPO / Juridique", ["AI Act Art. 23", "AI Act Art. 22"], ["T-04"], scope="gouvernance",
+            )
+        elif f.actor_role == "deployer":
             cites = ["AI Act Art. 26"]
+            if any(r.article_ref == "Art. 26(7)" for r in rules):
+                cites.append("AI Act Art. 26(7)")
             if any(r.article_ref == "Art. 26(11)" for r in rules):
                 cites.append("AI Act Art. 26(11)")
             if any(r.article_num == 27 for r in rules):
                 cites.append("AI Act Art. 27")
-            suffix = ""
+            extras = []
+            if any(r.article_ref == "Art. 26(7)" for r in rules):
+                extras.append("info CSE Art. 26(7)")
             if any(r.article_ref == "Art. 26(11)" for r in rules):
-                suffix = ", enregistrement UE et FRIA Art. 27"
-            elif any(r.article_num == 27 for r in rules):
-                suffix = " et FRIA Art. 27"
+                extras.append("enregistrement UE")
+            if any(r.article_num == 27 for r in rules):
+                extras.append("FRIA Art. 27")
+            suffix = (", " + ", ".join(extras)) if extras else ""
             _add(
                 f"Encadrer le déploiement haut risque (notice fournisseur, supervision humaine, logs 6 mois{suffix})",
-                "Désigner des opérateurs humains formés, vérifier la pertinence des données d'entrée et documenter l'analyse d'impact droits fondamentaux avant mise en service.",
-                "P0", "DPO / Gouvernance IA", cites, ["T-04"],
+                "Désigner des opérateurs formés, contrôler la pertinence des données d'entrée et documenter les livrables DPO avant mise en service.",
+                "P0", "DPO / Gouvernance IA", cites, ["T-04"], scope="gouvernance",
             )
         else:
             _add(
-                "Mettre en place le dossier fournisseur haut risque : audits de biais, documentation technique et SMQ",
-                "Documenter la gestion des risques (Art. 9), la qualité des données (Art. 10), la notice d'utilisation (Art. 13), la supervision humaine (Art. 14) et la robustesse (Art. 15).",
-                "P0", "DPO / Gouvernance IA", ["AI Act Art. 9", "AI Act Art. 10", "AI Act Art. 13", "AI Act Art. 14", "AI Act Art. 15"], ["T-04"],
+                "Constituer le dossier fournisseur haut risque : audits de biais, documentation Annexe IV et SMQ",
+                "Documenter gestion des risques (Art. 9), qualité des données (Art. 10), notice (Art. 13), contrôle humain (Art. 14) et robustesse (Art. 15).",
+                "P0", "DPO / Gouvernance IA", ["AI Act Art. 9", "AI Act Art. 10", "AI Act Art. 13", "AI Act Art. 14", "AI Act Art. 15"], ["T-04"], scope="gouvernance",
             )
             _add(
-                "Tester systématiquement les biais discriminatoires, la confidentialité PII et la fiabilité des scores",
-                "Mesurer les écarts de traitement sur les groupes protégés et limiter l'exposition des données personnelles des candidats ou clients.",
+                "Auditer les biais discriminatoires, la confidentialité PII et la fiabilité des scores",
+                "Mesurer les écarts sur groupes protégés (en particulier sur données historiques) et limiter l'exposition des données personnelles.",
                 "P0", "Data / Dev IA", ["NIST AI 600-1", "ISO/IEC 42001"], ["T-04"],
             )
 
-    # E2. Modèle GPAI entraîné from scratch (Art. 53 / 55)
+    # Modèle GPAI
     if "T-11" in threat_ids:
         _add(
             "Constituer le dossier fournisseur GPAI (documentation Annexe XI, droit d'auteur, résumé d'entraînement)",
-            "Répondre aux obligations Art. 53 avant mise sur le marché UE et évaluer l'éligibilité au régime risque systémique Art. 55 (red teaming adversarial).",
-            "P0", "DPO / Juridique & Data", ["AI Act Art. 53", "AI Act Art. 55", "NIST AI 600-1"], ["T-11"],
+            "Répondre aux obligations Art. 53 et évaluer le régime risque systémique Art. 55 (red teaming adversarial).",
+            "P0", "DPO / Juridique & Data", ["AI Act Art. 53", "AI Act Art. 55", "NIST AI 600-1"], ["T-11"], scope="gouvernance",
         )
         _add(
-            "Sécuriser le pipeline d'entraînement (intégrité corpus, anti-empoisonnement) et conduire un red teaming modèle",
-            "Contrôler la provenance des jeux de données, protéger les poids contre l'extraction et tester la résistance aux jailbreaks avant publication.",
+            "Sécuriser le pipeline d'entraînement (intégrité corpus, anti-empoisonnement) et conduire un red teaming",
+            "Contrôler la provenance des corpus, protéger les poids et tester la résistance aux jailbreaks avant publication.",
             "P0", "Data / Dev IA", ["MITRE ATLAS AML.T0020", "OWASP LLM04", "MITRE ATLAS AML.M0020"], ["T-11"],
         )
 
-    # E3. Médias synthétiques / Deepfakes (Art. 50(2) / 50(5))
+    # Médias synthétiques / Deepfakes
     if "T-10" in threat_ids:
         _add(
             "Intégrer un tatouage numérique lisible par machine (watermark / C2PA) et mentionner le contenu synthétique",
-            "Assurer la traçabilité technique des médias générés (Art. 50(2)) et prévenir toute tromperie ou usurpation auprès des destinataires (Art. 50(5)).",
+            "Assurer la traçabilité technique des médias générés (Art. 50(2)) et prévenir toute tromperie (Art. 50(5)).",
             "P0", "Dev IA / Marketing & DPO", ["AI Act Art. 50(2)", "AI Act Art. 50(5)", "MITRE ATLAS AML.CS0034"], ["T-10"],
         )
 
-    # E4. Chatbot / LLM général (T-07)
+    # Chatbot / LLM général
     if "T-07" in threat_ids:
         _add(
             "Mettre en place des garde-fous d'entrée/sortie contre l'injection de prompt et les hallucinations",
-            "Séparer strictement prompt système et saisie utilisateur, valider et encoder les sorties et définir des tests de contournement (jailbreak) avant mise en ligne.",
+            "Séparer strictement prompt système et saisie utilisateur, valider/encoder les sorties et exécuter des tests de jailbreak.",
             "P1", "Dev IA / Architecte", ["OWASP LLM01", "OWASP LLM05", "MITRE ATLAS AML.M0020"], ["T-07"],
         )
 
-    # F. Journalisation & Monitoring (si agent ou écriture et pas déjà couvert par SOC)
-    if ("T-01" in threat_ids or "T-02" in threat_ids) and "T-05" not in threat_ids:
+    # Journalisation & Monitoring SIEM
+    if ("T-01" in threat_ids or "T-02" in threat_ids or "T-13" in threat_ids) and "T-05" not in threat_ids:
         _add(
-            "Journaliser chaque appel d'outil MCP, prompt et réponse dans le SIEM avec alertes d'anomalie",
-            "Permettre la détection rapide d'un détournement d'agent, d'un fractionnement de paiements sous seuil ou d'une tentative d'exfiltration.",
-            "P1", "RSSI / SecOps", ["MITRE ATLAS AML.M0042", "OWASP LLM06", "NIST 800-53 AU-6"], ["T-01", "T-02"],
+            "Journaliser chaque appel d'outil, prompt masqué, identité et latence dans le SIEM avec alertes d'anomalie",
+            "Détecter rapidement un détournement d'agent, un fractionnement sous seuil, une extraction de modèle ou une exfiltration.",
+            "P1", "RSSI / SecOps", ["MITRE ATLAS AML.M0042", "OWASP LLM06", "NIST 800-53 AU-6"], [t for t in ("T-01", "T-02", "T-13") if t in threat_ids],
         )
 
-    # G. Gouvernance AI Act Art. 4 / 50 (si hors Annexe III et hors GPAI déjà couvert)
-    if f.annex_iii_domain == "none" and not ("T-11" in threat_ids):
+    # Gouvernance Art. 4 / 50
+    if f.annex_iii_domain == "none" and "T-11" not in threat_ids and "T-09" not in threat_ids:
         cites = ["AI Act Art. 4"]
         if any(r.article_ref == "Art. 50(1)" for r in rules):
             cites.append("AI Act Art. 50(1)")
         _add(
             "Formaliser la formation des équipes (maîtrise IA) et l'information des utilisateurs",
-            "Sensibiliser aux risques de fuite et d'injection de prompt (Art. 4) et signaler clairement toute interaction directe avec une IA (Art. 50(1) si applicable).",
-            "P2", "DPO / Gouvernance IA", cites, [],
+            "Sensibiliser aux risques de fuite et d'injection (Art. 4) et signaler clairement toute interaction directe avec une IA (Art. 50(1) si applicable).",
+            "P2", "DPO / Gouvernance IA", cites, [], scope="gouvernance",
         )
 
     return actions[:6]
 
 
 def run_reasoning_engine(text: str, facts: SystemFactSheet | None = None) -> ReasoningResult:
-    """Point d'entrée complet des Couches 1 & 2 (accepte une SystemFactSheet pré-extraite ou l'extrait)."""
+    """Point d'entrée complet des Couches 1 & 2."""
     facts = facts if facts is not None else extract_fact_sheet(text)
     q_code, q_label, posture, rules, excluded_reasons, excluded_nums, excluded_refs = _evaluate_ai_act(facts)
     threats, blind_spots, exclude_training = _evaluate_threats(facts)
     actions = _derive_actions(facts, rules, threats)
 
-    # Notices de transparence R6/R9 (normes ISO payantes jamais reproduites)
+    # Notices de transparence R9 (normes ISO payantes) + frontières réglementaires hors base
     r9_notices: list[str] = []
     for norm in facts.unloaded_paid_norms:
         r9_notices.append(
             f"Transparence sources (R9) : la norme payante {norm} n'est pas chargée dans la base locale "
-            "(aucun texte sous licence commerciale n'est reproduit) ; l'analyse s'appuie sur les référentiels publics ouverts "
-            "(NIST 800-53, NIST CSF 2.0, MITRE ATLAS, OWASP)."
+            "(aucun texte sous licence commerciale n'est reproduit) ; les mesures s'appuient sur les référentiels publics ouverts."
         )
     if "iso-42001" in facts.requested_frameworks:
         r9_notices.append(
@@ -809,8 +1151,23 @@ def run_reasoning_engine(text: str, facts: SystemFactSheet | None = None) -> Rea
             "(aucun texte normatif payant ISO n'est reproduit)."
         )
 
-    # Construire les requêtes ciblées exactes à injecter dans la traversée du graphe (Couche 3)
-    queries: list[str] = []
+    scope_notices: list[str] = []
+    if facts.out_of_base_regulations:
+        regs_str = ", ".join(facts.out_of_base_regulations)
+        hints = []
+        if "RGPD" in facts.out_of_base_regulations:
+            hints.append("RGPD (Art. 22 décision automatisée, AIPD Art. 35, transferts hors UE)")
+        if "DORA" in facts.out_of_base_regulations:
+            hints.append("DORA (résilience opérationnelle & prestataires TIC critiques)")
+        if "NIS2" in facts.out_of_base_regulations:
+            hints.append("NIS2 (gestion des risques et notification d'incidents)")
+        scope_notices.append(
+            f"Frontière de périmètre ({regs_str}) : ces textes ne sont pas ingérés dans la base actuelle (AI Act + 12 référentiels cyber) ; "
+            f"articuler cette analyse avec : {' · '.join(hints)}."
+        )
+
+    # Construire les requêtes ciblées pour la traversée du graphe (Couche 3)
+    queries: list[str] = list(facts.search_keywords_en)
     focused_refs: set[str] = set()
 
     if facts.query_intent == "regulatory_lookup":
@@ -831,7 +1188,15 @@ def run_reasoning_engine(text: str, facts: SystemFactSheet | None = None) -> Rea
         for t in threats:
             queries.extend(t.framework_codes)
         if "siem_soc" in facts.components or "mitre-d3fend" in facts.requested_frameworks:
-            queries.extend(["D3-NTA", "D3-OSM", "SI-4", "AU-6", "AC-6", "IR-4"])
+            queries.extend(["D3-NTA", "D3-OSM", "SI-4", "AU-6", "AC-6", "IR-4", "LLM10"])
+        if "mlops_pipeline" in facts.components:
+            queries.extend(["AML.T0010", "AML.T0020", "LLM03", "LLM04", "SI-7", "Supply Chain"])
+        if "inference_api" in facts.components:
+            queries.extend(["AML.T0024", "Model Extraction", "Membership Inference", "LLM10", "SC-7"])
+        if "edge_iot" in facts.components:
+            queries.extend(["AML.T0015", "AML.T0044", "Evasion", "Edge", "SI-7"])
+        if "multi_agent" in facts.components:
+            queries.extend(["ASI06", "ASI07", "AML.T0080", "Memory"])
         if "iso-42001" in facts.requested_frameworks or facts.annex_iii_domain != "none":
             queries.append("ISO/IEC 42001")
         if "T-07" in {t.threat_id for t in threats}:
@@ -839,6 +1204,7 @@ def run_reasoning_engine(text: str, facts: SystemFactSheet | None = None) -> Rea
 
     return ReasoningResult(
         fact_sheet=facts,
+        display_mode=facts.display_mode,
         qualification_code=q_code,
         qualification_label=q_label,
         compliance_posture=posture,
@@ -852,6 +1218,7 @@ def run_reasoning_engine(text: str, facts: SystemFactSheet | None = None) -> Rea
         recommended_actions=actions,
         target_queries=list(dict.fromkeys(queries)),
         r9_notices=r9_notices,
+        scope_notices=scope_notices,
         focused_referentiels=focused_refs,
     )
 
@@ -860,33 +1227,36 @@ _TRAINING_DEV_MEASURE_RE = re.compile(
     r"\b(collaborative\s+model\s+development|training\s+data\s+sanit|model\s+training|pre-?training|fine-?tuning\s+pipeline)\b",
     re.I,
 )
+_DNS_PLUMBING_RE = re.compile(r"^(?:SC-20|SC-21|SC-22)\b", re.I)
 
 
 def is_node_excluded_by_reasoning(node: NodeBase, reasoning: ReasoningResult | None) -> bool:
-    """Filtre dur Couche 3 : écarte les articles AI Act hors conditions, les référentiels hors sujet
-    sur une question réglementaire pure et les mesures d'entraînement pour un déployeur."""
+    """Filtre dur Couche 3 : écarte les articles AI Act hors conditions, le bruit DNSSEC hors sujet,
+    les référentiels hors sujet sur question réglementaire pure et les mesures d'entraînement pour un déployeur."""
     if reasoning is None:
         return False
     src = node.provenance.source_id
     sref = (node.provenance.source_ref or "").strip()
 
-    # 0. Sur une question purement réglementaire (ex. amendes/dates AI Act), écarter le bruit cyber hors sujet
+    # 0. Question réglementaire pure : écarter le bruit cyber hors sujet
     if reasoning.focused_referentiels and not node.id.startswith("concept:") and src not in reasoning.focused_referentiels:
         return True
 
+    # 0b. Écarter les contrôles réseau DNSSEC (SC-20/21/22) hors sujet IA (faux positif MAPS_TO fréquent)
+    if src == "nist-800-53-r5" and _DNS_PLUMBING_RE.match(sref):
+        return True
+
     if src == "ai-act":
-        # 1. Exclusions explicites d'alinéas (ex: Art. 50(5) deepfake, Art. 50(6) presse, Art. 26(11) autorité publique)
         for ex_ref in reasoning.excluded_article_refs:
             if sref.startswith(ex_ref):
                 return True
-        # 2. Exclusions par numéro d'article (ex: Art. 8-27 hors Annexe III, Art. 53-55 hors GPAI)
         m = re.search(r"Art\.\s*(\d+)", sref)
         if m:
             art_num = int(m.group(1))
             if art_num in reasoning.excluded_article_nums:
                 return True
 
-    # 3. Exclure les mesures d'entraînement / développement collaboratif de modèle pour un déployeur d'API
+    # 3. Exclure les mesures d'entraînement pour un déployeur d'API
     if reasoning.exclude_model_training_measures and node.family.value == "VoletDefense":
         blob = f"{node.label_fr} {node.label_en or ''} {node.definition or ''}"
         if _TRAINING_DEV_MEASURE_RE.search(blob):

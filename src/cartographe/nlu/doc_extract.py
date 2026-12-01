@@ -1,0 +1,177 @@
+"""src/cartographe/nlu/doc_extract.py — Extraction en RAM de supports d'architecture (.pptx, .pdf, .svg, .drawio, .md, .txt).
+
+Règle R8 (confidentialité) : les octets envoyés par l'utilisateur ne sont JAMAIS écrits sur disque
+ni journalisés ; toute l'extraction s'effectue strictement en mémoire vive (io.BytesIO).
+"""
+
+from __future__ import annotations
+
+import base64
+import html
+import io
+import re
+import xml.etree.ElementTree as ET
+import zipfile
+from dataclasses import dataclass
+
+MAX_FILE_BYTES = 12 * 1024 * 1024  # 12 Mo
+MAX_EXTRACTED_CHARS = 7500
+
+
+@dataclass
+class ExtractedDoc:
+    filename: str
+    kind: str
+    pages_or_slides: int
+    extracted_text: str
+    truncated: bool = False
+
+
+def _clean_block(text: str) -> str:
+    text = html.unescape(text or "")
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def _extract_pptx_bytes(raw: bytes) -> tuple[str, int]:
+    """Extrait les textes des diapositives, notes présentateur et schémas SmartArt d'un .pptx en RAM."""
+    parts: list[str] = []
+    slide_count = 0
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        names = zf.namelist()
+
+        def _slide_num(p: str) -> int:
+            m = re.search(r"(\d+)\.xml$", p)
+            return int(m.group(1)) if m else 0
+
+        slides = sorted([n for n in names if re.match(r"^ppt/slides/slide\d+\.xml$", n)], key=_slide_num)
+        notes = sorted([n for n in names if re.match(r"^ppt/notesSlides/notesSlide\d+\.xml$", n)], key=_slide_num)
+        diagrams = sorted([n for n in names if re.match(r"^ppt/diagrams/data\d+\.xml$", n)], key=_slide_num)
+
+        def _xml_texts(xml_bytes: bytes) -> list[str]:
+            root = ET.fromstring(xml_bytes)
+            lines: list[str] = []
+            for elem in root.iter():
+                tag = elem.tag.rsplit("}", 1)[-1]
+                if tag == "t" and elem.text and elem.text.strip():
+                    lines.append(elem.text.strip())
+            return lines
+
+        slide_count = len(slides)
+        for idx, sp in enumerate(slides, 1):
+            txts = _xml_texts(zf.read(sp))
+            if txts:
+                parts.append(f"[Slide {idx}] " + " · ".join(txts))
+
+        for idx, np in enumerate(notes, 1):
+            txts = _xml_texts(zf.read(np))
+            cleaned = [t for t in txts if not t.isdigit()]
+            if cleaned:
+                parts.append(f"[Notes slide {idx}] " + " ".join(cleaned))
+
+        for idx, dp in enumerate(diagrams, 1):
+            txts = _xml_texts(zf.read(dp))
+            if txts:
+                parts.append(f"[Schéma {idx}] " + " → ".join(txts))
+
+    return _clean_block("\n".join(parts)), slide_count
+
+
+def _extract_pdf_bytes(raw: bytes) -> tuple[str, int]:
+    """Extrait le texte d'un PDF en RAM via pypdf."""
+    from pypdf import PdfReader
+
+    reader = PdfReader(io.BytesIO(raw))
+    pages_txt: list[str] = []
+    for idx, page in enumerate(reader.pages[:40], 1):
+        txt = (page.extract_text() or "").strip()
+        if txt:
+            pages_txt.append(f"[Page {idx}] {txt}")
+    return _clean_block("\n\n".join(pages_txt)), len(reader.pages)
+
+
+def _extract_svg_bytes(raw: bytes) -> tuple[str, int]:
+    """Extrait les libellés d'un schéma d'architecture SVG (<text>, <tspan>, <title>, <desc>)."""
+    root = ET.fromstring(raw)
+    labels: list[str] = []
+    seen: set[str] = set()
+    for elem in root.iter():
+        tag = elem.tag.rsplit("}", 1)[-1].lower()
+        if tag in ("text", "tspan", "title", "desc"):
+            txt = "".join(elem.itertext()).strip()
+            txt = re.sub(r"\s+", " ", txt)
+            if txt and len(txt) >= 2 and txt not in seen:
+                seen.add(txt)
+                labels.append(txt)
+    return _clean_block("Schéma d'architecture SVG — composants et flux détectés : " + " · ".join(labels)), 1
+
+
+def _extract_drawio_bytes(raw: bytes) -> tuple[str, int]:
+    """Extrait les boîtes et libellés d'un diagramme .drawio / XML."""
+    root = ET.fromstring(raw)
+    labels: list[str] = []
+    seen: set[str] = set()
+    for elem in root.iter():
+        val = elem.attrib.get("value") or elem.attrib.get("label") or ""
+        if val:
+            val_clean = re.sub(r"<[^>]+>", " ", html.unescape(val))
+            val_clean = re.sub(r"\s+", " ", val_clean).strip()
+            if val_clean and len(val_clean) >= 2 and val_clean not in seen:
+                seen.add(val_clean)
+                labels.append(val_clean)
+    return _clean_block("Diagramme d'architecture — éléments extraits : " + " · ".join(labels)), 1
+
+
+def extract_document_from_base64(filename: str, content_base64: str) -> ExtractedDoc:
+    """Décode un document en RAM et retourne un texte d'architecture prêt pour l'analyse."""
+    clean_name = (filename or "document").strip().split("/")[-1].split("\\")[-1]
+    ext = ("." + clean_name.rsplit(".", 1)[-1].lower()) if "." in clean_name else ".txt"
+
+    try:
+        raw = base64.b64decode(content_base64, validate=True)
+    except Exception as exc:
+        raise ValueError("Contenu base64 invalide.") from exc
+
+    if len(raw) == 0:
+        raise ValueError("Fichier vide.")
+    if len(raw) > MAX_FILE_BYTES:
+        raise ValueError("Fichier trop volumineux (limite 12 Mo).")
+
+    if ext == ".pptx":
+        text, count = _extract_pptx_bytes(raw)
+        kind = "PowerPoint (.pptx)"
+    elif ext == ".pdf":
+        text, count = _extract_pdf_bytes(raw)
+        kind = "PDF (.pdf)"
+    elif ext == ".svg":
+        text, count = _extract_svg_bytes(raw)
+        kind = "Schéma SVG (.svg)"
+    elif ext in (".drawio", ".xml"):
+        text, count = _extract_drawio_bytes(raw)
+        kind = "Diagramme (.drawio/.xml)"
+    elif ext in (".txt", ".md", ".yaml", ".yml", ".json", ".csv"):
+        text = _clean_block(raw.decode("utf-8", errors="replace"))
+        count = 1
+        kind = f"Document texte ({ext})"
+    else:
+        raise ValueError(
+            f"Format non pris en charge ({ext}). Formats acceptés : .pptx, .pdf, .svg, .drawio, .md, .txt, .yaml, .json."
+        )
+
+    if not text:
+        raise ValueError(
+            f"Aucun texte exploitable extrait de « {clean_name} » (s'il s'agit d'un PDF scanné en image, ajoutez une courte description textuelle)."
+        )
+
+    truncated = len(text) > MAX_EXTRACTED_CHARS
+    if truncated:
+        text = text[:MAX_EXTRACTED_CHARS].rsplit(" ", 1)[0] + "…"
+
+    return ExtractedDoc(
+        filename=clean_name,
+        kind=kind,
+        pages_or_slides=count,
+        extracted_text=text,
+        truncated=truncated,
+    )

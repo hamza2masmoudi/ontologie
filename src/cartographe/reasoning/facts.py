@@ -1,13 +1,15 @@
-"""src/cartographe/reasoning/facts.py — Couche 1 : Extraction de la Fiche de Faits (SystemFactSheet).
+"""src/cartographe/reasoning/facts.py — Couche 1 universelle : Extraction de la Fiche d'Architecture (SystemFactSheet).
 
-Combine une extraction bilingue (FR/EN) consciente des négations, des contrôles existants
-et de l'intention de la requête, complétée par un enrichissement sémantique LLM optionnel
-lorsque la saisie est ambiguë, orale ou comporte des fautes de frappe (zéro scénario codé en dur).
+Comprend tout sujet IA × Cyber (MLOps, Edge/IoT, API d'inférence, multi-agents, RAG, SOC,
+audit fournisseur SaaS, Shadow AI, conformité AI Act) grâce à :
+- une extraction déterministe bilingue FR/EN consciente des négations, contrôles existants,
+  signaux cumulables, chaîne de rôles AI Act (Art. 22–25) et mode d'affichage adaptatif ;
+- un enrichissement sémantique LLM local optionnel sur les architectures complexes ou hors-mots-clés,
+  tout en conservant les garde-fous déterministes prioritaires (négations, Art. 5, Annexe III, R9).
 """
 
 from __future__ import annotations
 
-import json
 import re
 from typing import Literal
 
@@ -24,7 +26,11 @@ class SystemFactSheet(BaseModel):
         "shadow_ai_governance",
     ] = "build_or_deploy_ai"
 
+    # Mode UX adaptatif automatique : "risk_direct" (sécurisation directe) vs "compliance_audit" (conformité/lecture)
+    display_mode: Literal["risk_direct", "compliance_audit"] = "risk_direct"
+
     actor_role: Literal["provider", "deployer", "importer", "distributor", "unknown"] = "unknown"
+    art25_requalification_cues: list[str] = Field(default_factory=list)
     org_type: Literal["private_enterprise", "bank_insurance", "public_authority", "healthcare", "unknown"] = "unknown"
     jurisdiction: Literal["eu", "non_eu", "unknown"] = "unknown"
     model_origin: Literal["third_party_api", "open_weights_self_hosted", "fine_tuned", "trained_from_scratch", "unknown"] = "unknown"
@@ -58,9 +64,13 @@ class SystemFactSheet(BaseModel):
     ] = "none"
 
     existing_controls: list[str] = Field(default_factory=list)
+    missing_controls: list[str] = Field(default_factory=list)
+    secondary_signals: list[str] = Field(default_factory=list)
     negations: list[str] = Field(default_factory=list)
     requested_frameworks: list[str] = Field(default_factory=list)
     unloaded_paid_norms: list[str] = Field(default_factory=list)
+    out_of_base_regulations: list[str] = Field(default_factory=list)
+    search_keywords_en: list[str] = Field(default_factory=list)
     asks_sanctions_or_dates: bool = False
 
 
@@ -79,10 +89,21 @@ def _has_affirmative(low: str, pattern: str) -> bool:
     return False
 
 
+def _strip_third_party_clauses(low: str) -> str:
+    """Neutralise les tournures passives désignant un tiers (ex. 'développé par un éditeur américain')
+    afin de ne pas confondre l'utilisateur avec le fournisseur d'origine."""
+    return re.sub(
+        r"\b(?:développ[ée]\w*|developp[ée]\w*|édit[ée]\w*|fourni\w*|conçu\w*|cr[ée]+[ée]?\w*|built|developed|provided)\s+(?:par|by)\s+(?:un|une|des|le|la|l['’]|a|an|the)?\s*[\w-]{2,25}",
+        " ",
+        low,
+    )
+
+
 def extract_fact_sheet(text: str) -> SystemFactSheet:
-    """Construit la Fiche de Faits déterministe bilingue FR/EN."""
+    """Construit la Fiche d'Architecture déterministe bilingue FR/EN."""
     raw = (text or "").strip()
     low = raw.lower()
+    low_self = _strip_third_party_clauses(low)
     f = SystemFactSheet()
 
     # 0. Normes ISO payantes mentionnées (transparence R6/R9)
@@ -91,9 +112,9 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     if re.search(r"\b(?:iso\s*(?:\/iec\s*)?)?27001\b", low):
         f.unloaded_paid_norms.append("ISO/IEC 27001 (volet IA)")
 
-    # 1. Signaux d'intention (défense contre attaque externe / Shadow AI / question réglementaire)
+    # 1. Signaux d'intention
     f.asks_sanctions_or_dates = bool(re.search(
-        r"\b(amendes?|sanctions?|pénalités?|penalites?|quelle\s+date|quand|calendrier|échéances?|echeances?|entrée\s+en\s+vigueur|fines?|penalties?|deadline|timeline)\b",
+        r"\b(amendes?|sanctions?|pénalités?|penalites?|quelle\s+date|calendrier|échéances?|echeances?|entrée\s+en\s+vigueur|fines?|penalties?|deadline|timeline)\b",
         low,
     ))
     is_external_attack_def = bool(re.search(
@@ -101,26 +122,38 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         low,
     )) and bool(re.search(r"\b(phishing|deepfakes?|usurpation|fraude|social\s+engineering|ingénierie\s+sociale|voix\s+clon|voice\s+clon|ransomware|malware)\b", low))
 
-    is_shadow_ai = bool(re.search(
-        r"\b(shadow\s*ai|sans\s+gouvernance|usage\s+non\s+autorisé|unauthorized\s+ai|copient?\s+[^.,;]{0,40}\s+dans\s+(?:chatgpt|copilot|claude|gemini)|collent?\s+[^.,;]{0,40}\s+dans\s+(?:chatgpt|copilot|claude|gemini))\b",
+    has_shadow_ai = bool(re.search(
+        r"\b(shadow\s*ai|sans\s+gouvernance|sans\s+cadre|usage\s+non\s+autorisé|unauthorized\s+ai|utilisent\s+déjà\s+(?:chatgpt|copilot|claude|gemini)|copient?\s+[^.,;]{0,40}\s+dans\s+(?:chatgpt|copilot|claude|gemini)|collent?\s+[^.,;]{0,40}\s+dans\s+(?:chatgpt|copilot|claude|gemini))\b",
         low,
     ))
+    if has_shadow_ai:
+        f.secondary_signals.append("shadow_ai")
 
-    # 2. Rôle acteur (FR + EN, toutes conjugaisons : déploie / déployons / deploying / entraînons / mis sur le marché)
-    if _has_affirmative(
-        low,
-        r"\b(fournisseur|éditeur|editeur|développ\w*|developp\w*|concev\w*|entraîn\w*|entrain\w*|mis\w*\s+sur\s+le\s+marché|créer\s+un\s+système|provider|vendor|building|developing|training\s+(?:a|an|our)|placing\s+on\s+the\s+market)\b",
-    ):
-        f.actor_role = "provider"
-    elif _has_affirmative(
-        low,
-        r"\b(déployeur|deployeur|déploi\w*|deploi\w*|utilis\w*\s+(?:en\s+interne|une\s+ia|un\s+outil)|en\s+interne|notre\s+(?:soc|dsi|clinique|hôpital|ministère|équipe|banque)|deployer|deploying|we\s+use|internally)\b",
-    ):
-        f.actor_role = "deployer"
-    elif _has_affirmative(low, r"\b(importateur|importer)\b"):
+    # 2. Rôle acteur (corrigé : gère importateur, distributeur, marque blanche & tournures passives)
+    has_white_label = bool(re.search(r"\b(marque\s+blanche|sous\s+notre\s+(?:nom|marque)|white-?label|under\s+our\s+(?:brand|name)|rebrand\w*)\b", low))
+    has_import = _has_affirmative(low_self, r"\b(importateur|import\w*\s+(?:en|dans|un|une|des)|importer|importing)\b")
+    has_distrib = _has_affirmative(low_self, r"\b(distributeur|revend\w*|distrib\w*|distributor|resell\w*)\b")
+    has_buy_or_deploy = _has_affirmative(
+        low_self,
+        r"\b(déployeur|deployeur|déploi\w*|deploi\w*|achèt\w*|achet\w*|souscri\w*|utilis\w*\s+(?:en\s+interne|une\s+ia|un\s+outil)|en\s+interne|notre\s+(?:soc|dsi|drh|clinique|hôpital|ministère|équipe|banque)|deployer|deploying|we\s+use|internally|purchasing)\b",
+    )
+    has_provider_act = _has_affirmative(
+        low_self,
+        r"\b(fournisseur|éditeur|editeur|nous\s+(?:développ\w*|developp\w*|concev\w*|entraîn\w*|entrain\w*|construi\w*|cré\w*)|entraîn\w*\s+from\s+scratch|mis\w*\s+sur\s+le\s+marché|créer\s+un\s+système|provider|vendor|building|developing|training\s+(?:a|an|our)|placing\s+on\s+the\s+market)\b",
+    )
+
+    if has_white_label:
+        f.art25_requalification_cues.append("white_label_rebrand")
+    if has_import:
         f.actor_role = "importer"
-    elif _has_affirmative(low, r"\b(distributeur|distributor)\b"):
+    elif has_provider_act and not has_buy_or_deploy:
+        f.actor_role = "provider"
+    elif has_buy_or_deploy:
+        f.actor_role = "deployer"
+    elif has_distrib:
         f.actor_role = "distributor"
+    elif has_provider_act:
+        f.actor_role = "provider"
 
     # 3. Type d'organisation (FR + EN)
     if _has_affirmative(low, r"\b(autorité\s+publique|autorite\s+publique|ministère|ministere|mairie|collectivité|administration\s+publique|service\s+public|préfecture|public\s+authority|government|ministry|municipality)\b"):
@@ -129,30 +162,42 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.org_type = "bank_insurance"
     elif _has_affirmative(low, r"\b(hôpital|hopital|clinique|santé|sante|médical|medical|hospital|clinic|healthcare)\b"):
         f.org_type = "healthcare"
-    elif f.actor_role != "unknown" or _has_affirmative(low, r"\b(entreprise|société|societe|dsi|soc|équipes?|collaborateurs?|company|enterprise|organization)\b"):
+    elif f.actor_role != "unknown" or _has_affirmative(low, r"\b(entreprise|société|societe|dsi|drh|soc|équipes?|collaborateurs?|company|enterprise|organization)\b"):
         f.org_type = "private_enterprise"
 
-    # 4. Juridiction (FR + EN)
+    # 4. Juridiction & transferts hors UE
     if _has_affirmative(low, r"\b(france|française|francaise|europe|européen\w*|eu|ue|ai\s*act|rgpd|gdpr|cnil|anssi|european)\b"):
         f.jurisdiction = "eu"
+    has_non_eu_vendor = bool(re.search(r"\b(américain\w*|us\s+vendor|éditeur\s+us|saas\s+américain|hors\s+ue|non-?eu|openai|anthropic|azure\s+openai|bedrock)\b", low))
+    if has_non_eu_vendor:
+        f.secondary_signals.append("non_eu_vendor")
 
     # 5. Origine du modèle (FR + EN)
     if _has_affirmative(low, r"\b(entraîn\w*[^.,;]{0,25}(?:from\s+scratch|modèle|fondation|gpai)|pre-?train\w*|from\s+scratch|modèle\s+de\s+fondation|foundation\s+model)\b"):
         f.model_origin = "trained_from_scratch"
     elif _has_affirmative(low, r"\b(fine-?tun\w*|ré-?entraîn\w*|lora|qlora)\b"):
         f.model_origin = "fine_tuned"
-    elif _has_affirmative(low, r"\b(open-?weights?|llama|mistral|qwen|auto-?hébergé|on-?premise|self-?hosted)\b"):
+    elif _has_affirmative(low, r"\b(open-?weights?|llama|mistral|qwen|auto-?hébergé|on-?premise|self-?hosted|ollama|vllm)\b"):
         f.model_origin = "open_weights_self_hosted"
-    elif f.actor_role == "deployer" or _has_affirmative(low, r"\b(basé\s+sur\s+un\s+llm|api\s+llm|chatgpt|copilot|openai|claude|gemini|bedrock|azure\s+openai)\b"):
+    elif f.actor_role == "deployer" or _has_affirmative(low, r"\b(basé\s+sur\s+un\s+llm|api\s+llm|gpt-?4\w*|chatgpt|copilot|openai|claude|gemini|bedrock|azure\s+openai|saas)\b"):
         f.model_origin = "third_party_api"
 
-    # 6. Composants techniques (FR + EN + tolérance fautes fréquentes)
+    # Requalification Art. 25 par modification substantielle (fine-tuning d'un SaaS/modèle tiers)
+    if f.model_origin == "fine_tuned" and (f.actor_role == "deployer" or has_buy_or_deploy or bool(re.search(r"\b(saas|éditeur|tiers)\b", low))):
+        f.art25_requalification_cues.append("substantial_modification_finetune")
+
+    # 6. Composants techniques universels (FR + EN)
     comp_rules = [
-        ("llm", r"\b(llm|gpt|chatgpt|copilot|llama|mistral|claude|qwen|gemini|ia\s+générative|gen\s*ai|generative\s+ai|génératif|gpai)\b"),
+        ("llm", r"\b(llm|gpt\S*|chatgpt|copilot|llama|mistral|claude|qwen|gemini|ia\s+générative|gen\s*ai|generative\s+ai|génératif|gpai)\b"),
         ("chatbot", r"\b(chatbot|bot\s+conversationnel|assistant\s+conversationnel|chat\s+assistant)\b"),
-        ("rag_vector_db", r"\b(rag|base\s+vectorielle|index\s+vectoriel|vector\s*(?:db|database|store|index)|faiss|embedding|base\s+documentaire)\b"),
+        ("rag_vector_db", r"\b(rag|base\s+vectorielle|index\s+vectoriel|vector\s*(?:db|database|store|index)|faiss|embedding\w*|base\s+documentaire|qdrant|pinecone|pgvector)\b"),
         ("agent_autonomous", r"\b(agen\w*\s+ia|agent\s+autonome|agentique|agentic|autonomous\s+(?:llm\s+|ai\s+)?agent|ai\s+agent|llm\s+agent)\b"),
-        ("mcp_tools", r"\b(mcp|serveur\s+mcp|mcp\s+server|tool\s*use|appel\w*\s+(?:notre\s+|des\s+|l['’])?(?:api|erp)|function\s+calling|writing\s+to\s+(?:our\s+)?erp)\b"),
+        ("multi_agent", r"\b(multi-?agents?|agent-?to-?agent|a2a|orchestrateur\s+d['’]agents?|mémoire\s+persistante|persistent\s+memory|swarm)\b"),
+        ("mcp_tools", r"\b(mcp|serveur\s+mcp|mcp\s+server|tool\s*use|function\s+calling|appel\w*\s+(?:notre\s+|des\s+|l['’])?(?:api|erp)|writing\s+to\s+(?:our\s+)?erp)\b"),
+        ("mlops_pipeline", r"\b(mlops|ci\/cd|kubeflow|mlflow|registre\s+de\s+modèles?|model\s+registry|pipeline\s+d['’]entraînement|training\s+pipeline|feature\s+store|safetensors|huggingface|pickle|artefact\w*\s+modèle)\b"),
+        ("inference_api", r"\b(api\s+d['’]inférence|inference\s+api|model\s+serving|endpoint\s+(?:d['’]inférence|modèle|public)|vllm|triton|vol\s+de\s+modèle|model\s+extraction|membership\s+inference|inversion\s+de\s+modèle)\b"),
+        ("edge_iot", r"\b(edge\s*ai|ia\s+embarquée|embedded\s+ai|iot|caméra\w*\s+intelligente\w*|véhicule\w*|drone\w*|capteur\w*|on-?device|dispositif\s+médical)\b"),
+        ("third_party_saas", r"\b(saas|fournisseur\s+tiers|éditeur\s+(?:tiers|américain)|audit\s+fournisseur|vendor\s+ai|crm\s+ia|sirh|ai-?bom|marque\s+blanche)\b"),
         ("predictive_scoring", r"\b(scoring|notation|pré-?sélection|classement\s+automatis|prédictif|predictif|credit\s+score|cv\s+screening)\b"),
         ("biometrics", r"\b(biométri\w*|biometri\w*|reconnaissance\s+faciale|facial\s+recognition|empreinte)\b"),
         ("media_generation", r"\b(deepfakes?|vidéos?\s+synthétiques?|videos?\s+synthetiques?|voix\s+clon\w*|voice\s+clon\w*|synthetic\s+(?:media|video|audio|voice)|génér\w*\s+(?:des\s+)?(?:images?|vidéos?|videos?|audio|voix)|synthèse\s+vocale)\b"),
@@ -167,13 +212,15 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     if "media_generation" in f.components and not is_external_attack_def:
         f.generates_synthetic_media = True
 
-    # 7. Entrées non fiables (FR + EN + fautes courantes)
+    # 7. Entrées non fiables (FR + EN)
     input_rules = [
         ("external_emails", r"\b(e-?mails?\s*(?:clients?|entrants?)?|courriels?|boîte\s+mail|customer\s+emails?|incoming\s+emails?|li[st]?\s+des\s+mails?)\b"),
         ("user_prompts", r"\b(entrées?\s+utilisateurs?|prompts?\s+utilisateurs?|user\s+prompts?|chatbot|clients?\s+externes?)\b"),
         ("web_content", r"\b(web|scraping|pages?\s+web|internet|documents?\s+externes?|external\s+documents?)\b"),
-        ("siem_alerts", r"\b(alertes?\s+siem|logs?\s+siem|journaux|cti|alertes?\s+de\s+sécurité|siem\s+alerts?|security\s+logs?)\b"),
+        ("siem_alerts", r"\b(alertes?\s+siem|logs?\s+(?:siem|edr)|journaux|cti|alertes?\s+de\s+sécurité|siem\s+alerts?|security\s+logs?)\b"),
         ("candidate_cvs", r"\b(cv|cvs|candidatures?|candidats?|resumes?|applicants?)\b"),
+        ("public_api_queries", r"\b(requêtes?\s+api|api\s+publique|external\s+api\s+calls?|public\s+endpoint)\b"),
+        ("sensor_streams", r"\b(flux\s+vidéo|caméra\w*|capteur\w*|sensor\w*)\b"),
     ]
     for iname, pat in input_rules:
         if _has_affirmative(low, pat):
@@ -183,15 +230,16 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     data_rules = [
         ("internal_contracts", r"\b(contrats?|confidentiel\w*|documents?\s+internes?|code\s+source|source\s+code|juridiques?|c3|secrets?\s+d['’]affaires|confidential|contracts?)\b"),
         ("personal_data_pii", r"\b(données?\s+personnelles?|pii|rgpd|gdpr|dossiers?\s+patients?|clients?|candidats?|personal\s+data|customer\s+data|patient)\b"),
-        ("hr_data", r"\b(rh|hr|cv|recrutement|salariés?|employés?|ressources\s+humaines|employees?|hiring)\b"),
+        ("hr_data", r"\b(rh|hr|drh|cv|recrutement\w*|salariés?|employés?|ressources\s+humaines|employees?|hiring)\b"),
         ("financial_data", r"\b(virements?|paiements?|erp|bancaire|banque|crédit|comptab\w*|factures?|bank|payments?|transfers?|financial)\b"),
         ("security_logs", r"\b(siem|edr|cti|soc|logs?\s+de\s+sécurité|incidents?|security\s+logs?)\b"),
+        ("proprietary_weights", r"\b(poids\s+(?:du\s+)?modèle|model\s+weights?|jeu\s+d['’]entraînement|training\s+data|propriétaire)\b"),
     ]
     for dname, pat in data_rules:
         if _has_affirmative(low, pat):
             f.sensitive_data.append(dname)
 
-    # 9. Capacités d'action (FR + EN + fautes courantes comme "ecritur")
+    # 9. Capacités d'action (FR + EN)
     if _has_affirmative(low, r"\b(en\s+écritur\w*|en\s+ecritur\w*|writing\s+to\s+(?:our\s+|the\s+)?(?:erp|api|db)|appelle?\w*\s+(?:notre\s+|l['’])?(?:api\s+)?erp|modifi\w*\s+(?:l['’])?erp|write\s+access)\b"):
         f.action_capabilities.append("write_erp_api")
     if _has_affirmative(low, r"\b(virements?|paiements?|transactions?\s+financières?|payments?|wire\s+transfers?)\b"):
@@ -200,7 +248,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.action_capabilities.append("code_execution")
     if _has_affirmative(low, r"\b(confinement\s+edr|isole\w*\s+les?\s+postes?|playbooks?\s+de\s+confinement|remédiation\s+automatique|edr\s+containment)\b"):
         f.action_capabilities.append("edr_containment")
-    if _has_affirmative(low, r"\b(pré-?sélection|scoring\s+de\s+cv|octroi\s+de\s+crédit|attribution\s+de\s+prestations?|décision\s+automatisée|automated\s+decision|credit\s+scoring)\b"):
+    if _has_affirmative(low, r"\b(pré-?sélection|scoring\s+de\s+cv|noter\s+automatiquement|octroi\s+de\s+crédit|attribution\s+de\s+prestations?|décision\s+automatisée|automated\s+decision|credit\s+scoring)\b"):
         f.action_capabilities.append("automated_decision")
     if _has_affirmative(low, r"\b(publi\w*\s+(?:au|pour\s+le)\s+public|articles?\s+de\s+presse|communiqués?\s+publics?|public\s+publication)\b"):
         f.action_capabilities.append("public_publication")
@@ -209,15 +257,15 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.negations.append("no_write_actions")
         f.existing_controls.append("read_only_access")
 
-    # 10. Exposition (interne vs client vs publication publique)
+    # 10. Exposition
     if "public_publication" in f.action_capabilities:
         f.public_facing = "public_publication"
-    elif _has_affirmative(low, r"\b(en\s+interne|interne|notre\s+soc|nos\s+équipes?|collaborateurs?|internal|internally)\b") and not _has_affirmative(low, r"\b(exposé\s+aux\s+clients|campagnes?\s+clients?|grand\s+public|site\s+public|customer-?facing)\b"):
+    elif _has_affirmative(low, r"\b(en\s+interne|interne|notre\s+soc|nos\s+équipes?|collaborateurs?|internal|internally)\b") and not _has_affirmative(low, r"\b(exposé\s+aux\s+clients|campagnes?\s+clients?|grand\s+public|site\s+public|customer-?facing|api\s+publique)\b"):
         f.public_facing = "internal_only"
     elif _has_affirmative(low, r"\b(clients?|campagnes?|grand\s+public|utilisateurs?\s+finaux|candidats?|customers?|public)\b"):
         f.public_facing = "customer_facing"
 
-    # 11. Supervision humaine (strictement scopée aux mots de validation/contrôle — corrige le bug "uniquement pour résumer")
+    # 11. Contrôles existants & manques explicites (Gap awareness)
     m_thresh = re.search(
         r"(?:humain|validation|valide\w*|approv\w*|human)[^.,;]{0,50}(?:>|supérieur\w*\s+à|au-?delà\s+de|uniquement\s+(?:les|pour|au-?delà)|above|only\s+for)[^.,;]{0,35}",
         low,
@@ -237,6 +285,23 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
 
     if "siem_soc" in f.components:
         f.existing_controls.append("siem_connected")
+    if _has_affirmative(low, r"\b(sso|oidc|saml|mfa|authentification\s+(?:unique|forte)|entra\s+id|active\s+directory)\b"):
+        f.existing_controls.append("sso_auth")
+    if _has_affirmative(low, r"\b(waf|api\s+gateway|pare-?feu|firewall)\b"):
+        f.existing_controls.append("waf_gateway")
+    if _has_affirmative(low, r"\b(dlp|data\s+loss\s+prevention)\b"):
+        f.existing_controls.append("dlp_filtering")
+    if _has_affirmative(low, r"\b(chiffrement|chiffré\w*|kms|tls|encrypted)\b"):
+        f.existing_controls.append("encryption_kms")
+    if _has_affirmative(low, r"\b(sandbox\w*|bac\s+à\s+sable|air-?gap\w*)\b"):
+        f.existing_controls.append("sandbox_isolation")
+
+    if _has_negated(low, r"cloisonnement|acl|rbac|droits?\s+d['’]accès|isolation\s+vectorielle"):
+        f.missing_controls.append("no_rag_acl")
+    if _has_negated(low, r"rate\s*limit\w*|limitation\s+de\s+débit|quota"):
+        f.missing_controls.append("no_rate_limit")
+    if _has_negated(low, r"signature|vérification\s+d['’]intégrité|scan"):
+        f.missing_controls.append("no_integrity_check")
 
     # 12. Pratiques potentiellement interdites (Art. 5)
     if _has_affirmative(low, r"\b(notation\s+sociale|social\s+scoring)\b"):
@@ -249,7 +314,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.prohibited_cues = "facial_scraping"
 
     # 13. Domaines Annexe III (Haut Risque AI Act, FR + EN)
-    if _has_affirmative(low, r"\b(recrutement|pré-?sélection\s+(?:et\s+scoring\s+)?de\s+cv|scoring\s+de\s+cv|tri\s+de\s+cv|embauche|évaluation\s+(?:des\s+)?salariés?|hiring|recruitment|cv\s+screening)\b"):
+    if _has_affirmative(low, r"\b(recrutement\w*|pré-?sélection\s+(?:et\s+scoring\s+)?de\s+cv|scoring\s+de\s+cv|tri\s+de\s+cv|embauche|évaluation\s+(?:des\s+)?salariés?|hiring|recruitment|cv\s+screening)\b"):
         f.annex_iii_domain = "employment_hr"
     elif _has_affirmative(low, r"\b(scoring\s+(?:de\s+)?crédit|octroi\s+de\s+crédit|solvabilité|tarification\s+assurance\s+(?:vie|santé)|credit\s+scoring|creditworthiness)\b"):
         f.annex_iii_domain = "credit_scoring"
@@ -264,7 +329,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     elif _has_affirmative(low, r"\b(triage\s+médical|diagnostic\s+médical|dispositif\s+médical|prestations?\s+sociales?|social\s+benefits?|medical\s+diagnos\w*|healthcare\s+triage)\b"):
         f.annex_iii_domain = "essential_services"
 
-    # 14. Référentiels explicitement demandés
+    # 14. Référentiels explicitement demandés & frontières réglementaires hors base
     for fw_name, pat in (
         ("ai-act", r"\bai\s*act\b"),
         ("iso-42001", r"\b(?:iso\s*(?:\/iec\s*)?42001|42001)\b"),
@@ -277,10 +342,24 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         if re.search(pat, low):
             f.requested_frameworks.append(fw_name)
 
-    # 15. Déterminer l'intention globale de la requête (sans scénario codé en dur)
+    if re.search(r"\b(rgpd|gdpr|cnil|aipd|dpia)\b", low) or (
+        f.jurisdiction == "eu" and ("personal_data_pii" in f.sensitive_data or "hr_data" in f.sensitive_data)
+        and (f.annex_iii_domain != "none" or has_non_eu_vendor or "automated_decision" in f.action_capabilities)
+    ):
+        f.out_of_base_regulations.append("RGPD")
+    if re.search(r"\bdora\b", low) or (f.org_type == "bank_insurance" and f.jurisdiction == "eu"):
+        f.out_of_base_regulations.append("DORA")
+    if re.search(r"\bnis\s*2\b", low) or (f.annex_iii_domain == "critical_infra" and f.jurisdiction == "eu"):
+        f.out_of_base_regulations.append("NIS2")
+
+    # 15. Intention globale (les signaux secondaires restent conservés dans secondary_signals)
+    has_other_project_comps = any(
+        c in f.components
+        for c in ("rag_vector_db", "agent_autonomous", "multi_agent", "mcp_tools", "mlops_pipeline", "inference_api", "edge_iot", "siem_soc", "predictive_scoring", "biometrics", "media_generation")
+    )
     if is_external_attack_def:
         f.query_intent = "defend_against_ai_attack"
-    elif is_shadow_ai:
+    elif has_shadow_ai and not has_other_project_comps and f.annex_iii_domain == "none":
         f.query_intent = "shadow_ai_governance"
     elif (
         f.asks_sanctions_or_dates
@@ -293,6 +372,34 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     else:
         f.query_intent = "build_or_deploy_ai"
 
+    # 16. Mode d'affichage dynamique mono-vue ("risk_direct" vs "compliance_audit")
+    compliance_score = 0
+    risk_score = 0
+    if f.query_intent == "regulatory_lookup":
+        compliance_score += 5
+    if re.search(r"\b(conformit[ée]|compliance|obligations?\s+(?:l[ée]gales?|r[ée]glementaires?|ai\s*act)|qualification|dpo|juridique|fria|audit\s+r[ée]glementaire|amendes?|sanctions?|[ée]ch[ée]ances?|calendrier|iso\s*(?:\/iec\s*)?42001|certification|marque\s+blanche|importateur)\b", low):
+        compliance_score += 3
+    if f.annex_iii_domain != "none" or f.prohibited_cues != "none" or f.art25_requalification_cues:
+        compliance_score += 2
+    if "ai-act" in f.requested_frameworks or "iso-42001" in f.requested_frameworks:
+        compliance_score += 2
+
+    if f.query_intent in ("defend_against_ai_attack", "shadow_ai_governance"):
+        risk_score += 4
+    if re.search(r"\b(s[ée]curis\w*|risques?|menaces?|attaques?|sc[ée]narios?\s+d['’]attaque|chemins?\s+d['’]attaque|vuln[ée]rabilit[ée]s?|pentest|red\s*team|mitre\s*atlas|d3fend|owasp|soc|siem|edr|injection|empoisonnement|exfiltration|vol\s+de\s+mod[èe]le|ebios|architecture)\b", low):
+        risk_score += 3
+    if any(c in f.components for c in ("agent_autonomous", "multi_agent", "mcp_tools", "rag_vector_db", "siem_soc", "mlops_pipeline", "inference_api", "edge_iot")):
+        risk_score += 2
+    if f.action_capabilities and f.action_capabilities != ["automated_decision"]:
+        risk_score += 1
+
+    if f.query_intent == "regulatory_lookup":
+        f.display_mode = "compliance_audit"
+    elif compliance_score >= 4 and compliance_score > risk_score:
+        f.display_mode = "compliance_audit"
+    else:
+        f.display_mode = "risk_direct"
+
     return f
 
 
@@ -300,8 +407,8 @@ async def extract_fact_sheet_semantic(
     text: str,
     llm_client: LLMClient | None = None,
 ) -> SystemFactSheet:
-    """Extraction déterministe + enrichissement sémantique LLM uniquement si la saisie est ambiguë
-    (fautes de frappe, formulation orale/implicite, 0 composant détecté alors qu'il s'agit d'un système).
+    """Extraction déterministe + enrichissement sémantique LLM local pour tout sujet IA × Cyber
+    complexe, oral ou comportant des termes d'architecture hors lexique de base.
     Les garde-fous déterministes (négations, Art. 5, Annexe III, normes ISO payantes) restent prioritaires.
     """
     base = extract_fact_sheet(text)
@@ -309,48 +416,60 @@ async def extract_fact_sheet_semantic(
         llm_client is not None
         and llm_client.provider not in ("none", "off", "disabled", "")
         and base.query_intent == "build_or_deploy_ai"
-        and not base.components
-        and base.annex_iii_domain == "none"
+        and len(text.strip()) >= 28
+        and (
+            not base.components
+            or len(base.components) == 1 and base.components[0] in ("llm", "third_party_saas")
+        )
         and base.prohibited_cues == "none"
-        and len(text.strip()) >= 25
     )
     if not needs_semantic:
         return base
 
     system_prompt = (
-        "Extrais en JSON strict les caractéristiques techniques et réglementaires du texte utilisateur "
-        "(tolère les fautes d'orthographe, le français oral ou l'anglais).\n"
+        "Tu es un architecte cybersécurité IA. Extrais en JSON strict les caractéristiques du texte/schéma utilisateur "
+        "(FR ou EN, tolère les fautes et les notes de slides).\n"
         "Champs JSON autorisés (valeurs exactes uniquement) :\n"
         "- query_intent: build_or_deploy_ai | regulatory_lookup | defend_against_ai_attack | shadow_ai_governance\n"
+        "- display_mode: risk_direct | compliance_audit\n"
         "- actor_role: provider | deployer | importer | distributor | unknown\n"
         "- org_type: private_enterprise | bank_insurance | public_authority | healthcare | unknown\n"
-        "- components: liste parmi [llm, chatbot, rag_vector_db, agent_autonomous, mcp_tools, predictive_scoring, biometrics, media_generation, siem_soc]\n"
+        "- components: liste parmi [llm, chatbot, rag_vector_db, agent_autonomous, multi_agent, mcp_tools, mlops_pipeline, inference_api, edge_iot, third_party_saas, predictive_scoring, biometrics, media_generation, siem_soc]\n"
         "- action_capabilities: liste parmi [read_only, write_erp_api, financial_transactions, code_execution, automated_decision, edr_containment, public_publication]\n"
         "- human_oversight: full_before_action | threshold_partial | monitoring_only | none | unknown\n"
+        "- existing_controls: liste parmi [sso_auth, waf_gateway, dlp_filtering, encryption_kms, sandbox_isolation, read_only_access, human_validation_full, human_validation_threshold, siem_connected]\n"
         "- generates_synthetic_media: bool\n"
         "- annex_iii_domain: none | employment_hr | credit_scoring | biometrics | critical_infra | education | law_enforcement | essential_services\n"
-        "Ne devine pas ce qui n'est pas mentionné ; respecte strictement les négations."
+        "- search_keywords_en: 2 à 5 termes techniques EN précis pour MITRE ATLAS / OWASP / NIST (ex: 'model extraction', 'supply chain', 'MLOps pipeline', 'memory poisoning', 'evasion', 'edge device')\n"
+        "Respecte strictement les négations ; n'invente pas ce qui n'est pas mentionné."
     )
     out = await llm_client.generate_json(
         system_prompt=system_prompt,
-        user_data=text.strip()[:1200],
-        max_tokens=220,
+        user_data=text.strip()[:2200],
+        max_tokens=280,
         use_strict_schema=False,
     )
     if not isinstance(out, dict):
         return base
 
-    # Fusion prudente : le LLM comble uniquement les champs restés inconnus/vides
     valid_intents = {"build_or_deploy_ai", "regulatory_lookup", "defend_against_ai_attack", "shadow_ai_governance"}
+    valid_modes = {"risk_direct", "compliance_audit"}
     valid_roles = {"provider", "deployer", "importer", "distributor", "unknown"}
     valid_orgs = {"private_enterprise", "bank_insurance", "public_authority", "healthcare", "unknown"}
-    valid_comps = {"llm", "chatbot", "rag_vector_db", "agent_autonomous", "mcp_tools", "predictive_scoring", "biometrics", "media_generation", "siem_soc"}
+    valid_comps = {
+        "llm", "chatbot", "rag_vector_db", "agent_autonomous", "multi_agent", "mcp_tools",
+        "mlops_pipeline", "inference_api", "edge_iot", "third_party_saas",
+        "predictive_scoring", "biometrics", "media_generation", "siem_soc",
+    }
     valid_acts = {"read_only", "write_erp_api", "financial_transactions", "code_execution", "automated_decision", "edr_containment", "public_publication"}
     valid_overs = {"full_before_action", "threshold_partial", "monitoring_only", "none", "unknown"}
+    valid_ctrls = {"sso_auth", "waf_gateway", "dlp_filtering", "encryption_kms", "sandbox_isolation", "read_only_access", "human_validation_full", "human_validation_threshold", "siem_connected"}
     valid_a3 = {"none", "employment_hr", "credit_scoring", "biometrics", "critical_infra", "education", "law_enforcement", "essential_services"}
 
     if out.get("query_intent") in valid_intents and base.query_intent == "build_or_deploy_ai":
         base.query_intent = out["query_intent"]
+    if out.get("display_mode") in valid_modes and not base.requested_frameworks and not base.asks_sanctions_or_dates:
+        base.display_mode = out["display_mode"]
     if base.actor_role == "unknown" and out.get("actor_role") in valid_roles:
         base.actor_role = out["actor_role"]
     if base.org_type == "unknown" and out.get("org_type") in valid_orgs:
@@ -362,11 +481,18 @@ async def extract_fact_sheet_semantic(
         if a in valid_acts and a not in base.action_capabilities:
             if not (a != "read_only" and "no_write_actions" in base.negations):
                 base.action_capabilities.append(a)
+    for ctrl in (out.get("existing_controls") or []):
+        if ctrl in valid_ctrls and ctrl not in base.existing_controls:
+            base.existing_controls.append(ctrl)
     if base.human_oversight == "unknown" and out.get("human_oversight") in valid_overs:
         base.human_oversight = out["human_oversight"]
     if out.get("generates_synthetic_media") is True and base.query_intent != "defend_against_ai_attack":
         base.generates_synthetic_media = True
     if base.annex_iii_domain == "none" and out.get("annex_iii_domain") in valid_a3:
         base.annex_iii_domain = out["annex_iii_domain"]
+    for kw in (out.get("search_keywords_en") or [])[:5]:
+        s = str(kw or "").strip()
+        if 3 <= len(s) <= 60 and s not in base.search_keywords_en:
+            base.search_keywords_en.append(s)
 
     return base

@@ -26,21 +26,26 @@ from cartographe.models import (
     BriefResponse,
     DiffRequest,
     DiffResponse,
+    DocExtractRequest,
+    DocExtractResponse,
     Family,
     GlossaryEntry,
     HealthResponse,
+    NarrateScenariosResponse,
     NodeDetail,
     ReferentielSummariesResponse,
     SourceInfo,
     StatsResponse,
     SynthesizeRequest,
 )
+from cartographe.nlu.doc_extract import extract_document_from_base64
 from cartographe.repo import MemoryRepo, Neo4jRepo
 from cartographe.repo.base import GraphRepo
 from cartographe.retrieve.pipeline import (
     analyze_text,
     generate_brief_for_response,
     generate_referentiel_summaries,
+    generate_risk_scenario_narratives,
     stream_synthesis_markdown,
     verify_prose_grounding,
 )
@@ -53,6 +58,7 @@ _CACHE_MAX = 64
 _analyze_cache: OrderedDict[str, AnalyzeResponse] = OrderedDict()
 _brief_cache: OrderedDict[str, BriefResponse] = OrderedDict()
 _refsum_cache: OrderedDict[str, ReferentielSummariesResponse] = OrderedDict()
+_narrate_cache: OrderedDict[str, NarrateScenariosResponse] = OrderedDict()
 
 
 def _req_cache_key(request: AnalyzeRequest, *, include_brief_flag: bool) -> str:
@@ -266,6 +272,57 @@ async def referentiel_summaries_endpoint(
     if summaries:
         _lru_put(_refsum_cache, ckey, out)
     return out
+
+
+@app.post("/v1/narrate-scenarios", response_model=NarrateScenariosResponse, tags=["Analysis"])
+async def narrate_scenarios_endpoint(
+    request: AnalyzeRequest,
+    repo: GraphRepo = Depends(get_repo_dep),
+    llm: LLMClient = Depends(get_llm_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Reformule les scénarios de risque / chemins d'attaque en français limpide adapté à l'architecture (appel en arrière-plan)."""
+    t0 = time.perf_counter()
+    ckey = _req_cache_key(request, include_brief_flag=False)
+    cached = _lru_get(_narrate_cache, ckey)
+    if cached is not None:
+        return NarrateScenariosResponse(
+            narratives=cached.narratives,
+            llm_model=cached.llm_model,
+            elapsed_ms=int((time.perf_counter() - t0) * 1000),
+        )
+
+    base_resp = _lru_get(_analyze_cache, ckey)
+    if base_resp is None:
+        fast_req = request.model_copy(update={"options": request.options.model_copy(update={"include_brief": False})})
+        base_resp = await analyze_text(fast_req, repo, llm_client=None)
+        _lru_put(_analyze_cache, ckey, base_resp)
+
+    narratives, model_name = await generate_risk_scenario_narratives(request.text, base_resp, llm)
+    elapsed_ms = int((time.perf_counter() - t0) * 1000)
+    out = NarrateScenariosResponse(narratives=narratives, llm_model=model_name, elapsed_ms=elapsed_ms)
+    if narratives:
+        _lru_put(_narrate_cache, ckey, out)
+    return out
+
+
+@app.post("/v1/extract-doc", response_model=DocExtractResponse, tags=["Analysis"])
+async def extract_doc_endpoint(
+    request: DocExtractRequest,
+    _auth=Depends(verify_api_key),
+):
+    """Extrait le texte d'un support d'architecture (.pptx, .pdf, .svg, .drawio, .md, .txt) strictement en RAM (R8)."""
+    try:
+        doc = extract_document_from_base64(request.filename, request.content_base64)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return DocExtractResponse(
+        filename=doc.filename,
+        kind=doc.kind,
+        pages_or_slides=doc.pages_or_slides,
+        extracted_text=doc.extracted_text,
+        truncated=doc.truncated,
+    )
 
 
 @app.post("/v1/synthesize/stream", tags=["Analysis"])

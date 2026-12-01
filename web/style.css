@@ -530,3 +530,144 @@ body {
 .ref-summary-body {
     padding: 0 1rem 1rem; border-top: 1px solid var(--border); background: var(--ground);
 }
+
+/* ===== IMPORT ARCHITECTURE EN RAM + UX ADAPTATIVE MONO-VUE (SCÉNARIOS D'ATTAQUE / CONFORMITÉ) ===== */
+.composer-bar-left { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+.doc-attach-btn {
+    font-family: var(--font-mono); font-size: 0.72rem; font-weight: 500;
+    color: var(--ink-1); background: var(--surface-subtle);
+    border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+    padding: 0.28rem 0.62rem; cursor: pointer;
+    transition: border-color 140ms var(--ease), background 140ms var(--ease);
+}
+.doc-attach-btn:hover { border-color: var(--obsidian); background: var(--surface); }
+.attached-doc-pill {
+    display: inline-flex; align-items: center; gap: 0.5rem; margin: 0.2rem 0 0.5rem;
+    padding: 0.28rem 0.65rem; border-radius: var(--r-sm);
+    background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A;
+    font-family: var(--font-mono); font-size: 0.73rem;
+}
+.doc-remove-btn {
+    background: none; border: none; color: inherit; cursor: pointer;
+    font-size: 0.95rem; line-height: 1; padding: 0 0.15rem;
+}
+
+.mode-badge-pill {
+    font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 0.16rem 0.5rem; border-radius: 3px;
+}
+.mode-risk { background: var(--p0-bg); color: var(--p0-ink); border: 1px solid var(--p0-border); }
+.mode-compliance { background: #EFF6FF; color: #1E3A8A; border: 1px solid #BFDBFE; }
+.mode-switch-btn {
+    font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500;
+    color: var(--ink-1); background: var(--surface);
+    border: 1px solid var(--border-strong); border-radius: 3px;
+    padding: 0.18rem 0.52rem; cursor: pointer;
+}
+.mode-switch-btn:hover { background: var(--obsidian); color: #FFFFFF; border-color: var(--obsidian); }
+
+/* CARTES SCÉNARIOS DE RISQUE & SÉCURISATION DIRECTE (2 COLONNES) */
+.scenarios-section, .compliance-section { display: flex; flex-direction: column; gap: 0.6rem; }
+.scenario-cards-list { display: flex; flex-direction: column; gap: 0.7rem; }
+.scenario-card {
+    display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+    overflow: hidden;
+}
+@media (max-width: 780px) { .scenario-card { grid-template-columns: 1fr; } }
+.scenario-attack-col {
+    padding: 0.95rem 1.05rem; border-left: 3px solid var(--p0-ink);
+    display: flex; flex-direction: column; gap: 0.5rem;
+}
+.scenario-top-meta { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.sc-id {
+    font-family: var(--font-mono); font-size: 0.69rem; font-weight: 700;
+    padding: 0.1rem 0.4rem; border-radius: 3px; background: var(--obsidian); color: #FFFFFF;
+}
+.sc-surface { font-family: var(--font-mono); font-size: 0.71rem; color: var(--ink-3); }
+.scenario-title { font-size: 0.94rem; font-weight: 600; color: var(--ink-1); line-height: 1.35; margin: 0; }
+.attack-path-steps {
+    list-style: none; padding: 0; margin: 0.1rem 0 0; display: flex; flex-direction: column; gap: 0.36rem;
+    font-size: 0.82rem; color: var(--ink-2); line-height: 1.45;
+}
+.attack-path-steps li { display: flex; gap: 0.5rem; align-items: baseline; }
+.step-label {
+    font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600;
+    color: var(--ink-1); background: var(--surface-subtle); border: 1px solid var(--border);
+    border-radius: 3px; padding: 0.06rem 0.38rem; flex-shrink: 0; white-space: nowrap;
+}
+.sc-source-chips { display: flex; flex-wrap: wrap; gap: 0.32rem; margin-top: 0.25rem; }
+.sc-src-chip {
+    font-family: var(--font-mono); font-size: 0.67rem; color: var(--ink-2);
+    background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 3px;
+    padding: 0.12rem 0.42rem; cursor: pointer;
+}
+.sc-src-chip:hover { border-color: var(--obsidian); color: var(--ink-1); }
+
+.scenario-defense-col {
+    padding: 0.95rem 1.05rem; background: var(--ground); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 0.45rem;
+}
+@media (max-width: 780px) { .scenario-defense-col { border-left: none; border-top: 1px solid var(--border); } }
+.sc-def-kicker {
+    font-family: var(--font-mono); font-size: 0.69rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--ok-ink);
+}
+.sc-mit-item {
+    display: flex; flex-direction: column; gap: 0.24rem; text-align: left; font-family: inherit;
+    background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--ok-ink);
+    border-radius: var(--r-sm); padding: 0.58rem 0.72rem; cursor: pointer;
+    transition: border-color 140ms var(--ease);
+}
+.sc-mit-item:hover { border-color: var(--obsidian); }
+.sc-mit-top { display: flex; gap: 0.32rem; flex-wrap: wrap; align-items: center; }
+.sc-mit-title { font-size: 0.81rem; font-weight: 600; color: var(--ink-1); line-height: 1.35; }
+.sc-mit-ref { font-family: var(--font-mono); font-size: 0.67rem; color: var(--ink-3); }
+.sc-empty-mit { font-size: 0.8rem; color: var(--ink-3); margin: 0; }
+
+/* VUE CONFORMITÉ : POSTURE + OBLIGATIONS AVEC ÉCHÉANCES & LIVRABLES */
+.compliance-posture-box {
+    padding: 0.8rem 1rem; border-radius: var(--r-sm);
+    background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    font-size: 0.84rem; color: var(--ink-1); line-height: 1.5;
+}
+.compliance-rules-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 0.6rem;
+}
+.compliance-rule-card {
+    display: flex; flex-direction: column; gap: 0.35rem; text-align: left; font-family: inherit;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm);
+    padding: 0.8rem 0.9rem; cursor: pointer; transition: border-color 140ms var(--ease);
+}
+.compliance-rule-card:hover { border-color: var(--obsidian); }
+.compliance-rule-card.rule-crit { border-left: 3px solid var(--p0-ink); }
+.rule-card-top { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+.rule-card-title { font-size: 0.85rem; font-weight: 600; color: var(--ink-1); line-height: 1.35; }
+.rule-card-gap { font-size: 0.79rem; color: var(--ink-2); line-height: 1.45; }
+.rule-card-deliv {
+    margin-top: 0.15rem; padding-top: 0.35rem; border-top: 1px dashed var(--border);
+    font-size: 0.76rem; color: var(--ink-1);
+}
+.excluded-compact {
+    background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--r-sm);
+    padding: 0.6rem 0.9rem; font-size: 0.8rem; color: var(--ink-2);
+}
+.excluded-compact summary { cursor: pointer; font-weight: 500; color: var(--ink-1); }
+.excluded-compact ul { margin: 0.45rem 0 0 1.1rem; line-height: 1.5; }
+
+/* VOLET COMPLÉMENTAIRE REPLIÉ */
+.secondary-lens {
+    background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--r-md);
+    overflow: hidden;
+}
+.secondary-lens-head {
+    list-style: none; cursor: pointer; padding: 0.75rem 1rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 0.6rem;
+    font-size: 0.84rem; font-weight: 600; color: var(--ink-1);
+}
+.secondary-lens-head::-webkit-details-marker { display: none; }
+.secondary-lens-body {
+    padding: 0.9rem 1rem 1rem; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 0.85rem; background: var(--ground);
+}

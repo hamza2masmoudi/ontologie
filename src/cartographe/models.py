@@ -485,8 +485,10 @@ class GraphResult(BaseModel):
 class AnalyzeResponse(BaseModel):
     situation: Situation
     coverage: CoverageStats
+    display_mode: Literal["risk_direct", "compliance_audit"] = "risk_direct"
     executive_summary: dict = Field(default_factory=dict)
     reasoning_report: dict = Field(default_factory=dict)
+    risk_scenarios: list[dict] = Field(default_factory=list)
     technical_playbook: list[dict] = Field(default_factory=list)
     attack_chains: list[dict] = Field(default_factory=list)
     decision_graph: dict = Field(default_factory=dict)
@@ -497,6 +499,25 @@ class AnalyzeResponse(BaseModel):
     trace: list[dict] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+
+
+class DocExtractRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=255)
+    content_base64: str = Field(..., min_length=4)
+
+
+class DocExtractResponse(BaseModel):
+    filename: str
+    kind: str
+    pages_or_slides: int
+    extracted_text: str
+    truncated: bool = False
+
+
+class NarrateScenariosResponse(BaseModel):
+    narratives: dict[str, dict[str, str]] = Field(default_factory=dict)
+    llm_model: Optional[str] = None
+    elapsed_ms: int = 0
 
 
 class DiffRequest(BaseModel):
