@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import time
 from collections import Counter, OrderedDict
 from contextlib import asynccontextmanager
@@ -12,7 +13,7 @@ import uvicorn
 import yaml
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from cartographe.config import settings
@@ -31,10 +32,16 @@ from cartographe.models import (
     NodeDetail,
     SourceInfo,
     StatsResponse,
+    SynthesizeRequest,
 )
 from cartographe.repo import MemoryRepo, Neo4jRepo
 from cartographe.repo.base import GraphRepo
-from cartographe.retrieve.pipeline import analyze_text, generate_brief_for_response
+from cartographe.retrieve.pipeline import (
+    analyze_text,
+    generate_brief_for_response,
+    stream_synthesis_markdown,
+    verify_prose_grounding,
+)
 
 _repo: GraphRepo | None = None
 _llm: LLMClient | None = None
@@ -224,6 +231,49 @@ async def brief_endpoint(
     if brief:
         _lru_put(_brief_cache, ckey, out)
     return out
+
+
+@app.post("/v1/synthesize/stream", tags=["Analysis"])
+async def synthesize_stream(
+    request: SynthesizeRequest,
+    repo: GraphRepo = Depends(get_repo_dep),
+    llm: LLMClient = Depends(get_llm_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Streame en SSE une synthèse rédigée façon assistant (ou réponse à une question de suivi), ancrée sur le graphe."""
+    fast_req = AnalyzeRequest(
+        text=request.text,
+        options=request.options.model_copy(update={"include_brief": False}),
+    )
+    ckey = _req_cache_key(fast_req, include_brief_flag=False)
+    base_resp = _lru_get(_analyze_cache, ckey)
+    if base_resp is None:
+        base_resp = await analyze_text(fast_req, repo, llm_client=None)
+        _lru_put(_analyze_cache, ckey, base_resp)
+
+    async def _event_gen():
+        t0 = time.perf_counter()
+        chunks: list[str] = []
+        used_model = "déterministe"
+        last_facts: dict = {}
+        async for delta, model_name, facts in stream_synthesis_markdown(
+            user_text=request.text,
+            resp=base_resp,
+            llm_client=llm,
+            followup_question=request.followup_question,
+            history=request.history,
+        ):
+            chunks.append(delta)
+            used_model = model_name
+            last_facts = facts
+            yield f"data: {json.dumps({'delta': delta, 'model': model_name}, ensure_ascii=False)}\n\n"
+
+        full_raw = "".join(chunks)
+        clean_text = verify_prose_grounding(full_raw, last_facts)
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        yield f"data: {json.dumps({'done': True, 'model': used_model, 'clean_text': clean_text, 'elapsed_ms': elapsed_ms}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(_event_gen(), media_type="text/event-stream")
 
 
 @app.post("/v1/diff", response_model=DiffResponse, tags=["Analysis"])

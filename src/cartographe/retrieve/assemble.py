@@ -599,12 +599,137 @@ def assemble_response(
             "obligation": obl_link,
         })
 
+    # 7. Graphe décisionnel utile (10-14 nœuds CONCRETS en 4 colonnes : Contexte -> Menaces -> Barrières -> Cadre)
+    dg_nodes: list[dict] = []
+    dg_edges: list[dict] = []
+    dg_seen: set[str] = set()
+
+    def _add_dg_node(nid: str, label: str, col: int, role_kind: str, **meta) -> None:
+        if nid in dg_seen:
+            return
+        dg_seen.add(nid)
+        dg_nodes.append({
+            "id": nid,
+            "label": _truncate_words(label, 52),
+            "col": col,
+            "role_kind": role_kind,  # 'context' | 'surface' | 'threat' | 'barrier' | 'obligation' | 'sanction'
+            **meta,
+        })
+
+    def _add_dg_edge(src: str, tgt: str, label: str, kind: str) -> None:
+        dg_edges.append({"source": src, "target": tgt, "label": label, "kind": kind})
+
+    role_name = executive_summary.get("role") or "Système IA"
+    root_ctx_id = "dg:context"
+    _add_dg_node(
+        root_ctx_id,
+        f"Votre système\n({role_name})" if role_name != "Non précisé" else "Votre système IA",
+        col=0,
+        role_kind="context",
+        referentiel="saisie",
+    )
+
+    # Surfaces + Menaces + Barrières depuis attack_chains (max 4 chaînes les plus critiques)
+    surface_ids: dict[str, str] = {}
+    barrier_count = 0
+    for c in attack_chains[:4]:
+        surf = c["surface"]
+        if surf not in surface_ids:
+            sid = f"dg:surf:{len(surface_ids)}"
+            surface_ids[surf] = sid
+            _add_dg_node(sid, surf, col=0, role_kind="surface", referentiel="saisie")
+            _add_dg_edge(root_ctx_id, sid, "expose", "context")
+        sid = surface_ids[surf]
+
+        th = c.get("threat") or {}
+        if th.get("id"):
+            _add_dg_node(
+                th["id"],
+                th.get("title") or th.get("source_ref") or "Menace",
+                col=1,
+                role_kind="threat",
+                item_id=th["id"],
+                referentiel=th.get("referentiel", ""),
+                source_ref=th.get("source_ref", ""),
+            )
+            _add_dg_edge(sid, th["id"], "menace", "attack")
+
+            for b in (c.get("barriers") or [])[:2]:
+                if b.get("id") and (b["id"] in dg_seen or barrier_count < 5):
+                    if b["id"] not in dg_seen:
+                        barrier_count += 1
+                    _add_dg_node(
+                        b["id"],
+                        b.get("title") or b.get("source_ref") or "Mesure",
+                        col=2,
+                        role_kind="barrier",
+                        item_id=b["id"],
+                        referentiel=b.get("referentiel", ""),
+                        source_ref=b.get("source_ref", ""),
+                        priority=b.get("priority", "P1"),
+                        owner=b.get("owner", ""),
+                    )
+                    _add_dg_edge(b["id"], th["id"], "atténue", "defense")
+
+    # Si aucune chaîne d'attaque (ex. question purement réglementaire), peupler col 2 depuis top_measures
+    if barrier_count == 0:
+        for m in (executive_summary.get("top_measures") or [])[:3]:
+            _add_dg_node(
+                m["id"],
+                m.get("title") or "Mesure",
+                col=2,
+                role_kind="barrier",
+                item_id=m["id"],
+                referentiel=m.get("referentiel", ""),
+                source_ref=m.get("source_ref", ""),
+            )
+            _add_dg_edge(root_ctx_id, m["id"], "recommande", "defense")
+
+    # Col 3 : Obligations clés + Sanction/Jalon clé
+    obl_targets = list(surface_ids.values())[:1] or [root_ctx_id]
+    for obl in (executive_summary.get("top_obligations") or [])[:3]:
+        _add_dg_node(
+            obl["id"],
+            obl.get("title") or obl.get("source_ref") or "Obligation",
+            col=3,
+            role_kind="obligation",
+            item_id=obl["id"],
+            referentiel=obl.get("referentiel", ""),
+            source_ref=obl.get("source_ref", ""),
+        )
+        _add_dg_edge(obl["id"], obl_targets[0], "encadre", "legal")
+
+    for sanc in (executive_summary.get("top_sanctions") or [])[:1]:
+        _add_dg_node(
+            sanc["id"],
+            sanc.get("title") or "Sanction / Jalon",
+            col=3,
+            role_kind="sanction",
+            item_id=sanc["id"],
+            referentiel=sanc.get("referentiel", ""),
+            source_ref=sanc.get("source_ref", ""),
+        )
+        if executive_summary.get("top_obligations"):
+            _add_dg_edge(executive_summary["top_obligations"][0]["id"], sanc["id"], "sanction", "pilotage")
+
+    decision_graph = {
+        "columns": [
+            {"index": 0, "title": "Votre système"},
+            {"index": 1, "title": "Menaces concrètes"},
+            {"index": 2, "title": "Barrières prioritaires"},
+            {"index": 3, "title": "Cadre & Obligations"},
+        ],
+        "nodes": dg_nodes,
+        "edges": dg_edges,
+    }
+
     return AnalyzeResponse(
         situation=clean_situation,
         coverage=coverage,
         executive_summary=executive_summary,
         technical_playbook=technical_playbook,
         attack_chains=attack_chains,
+        decision_graph=decision_graph,
         par_referentiel=par_referentiel,
         graph=GraphResult(nodes=graph_nodes, edges=graph_edges, family_view=family_view),
         summary=summary,

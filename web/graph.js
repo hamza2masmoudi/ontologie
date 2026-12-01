@@ -1,8 +1,5 @@
-// web/graph.js — Graphe Ontologie agrégé interactif (6 familles + compteurs sur arêtes + drill-down)
-
-let cy = null;
-let lastGraphData = null;
-let currentMode = 'ontology';
+// web/graph.js — Graphe Décisionnel Utile (4 colonnes concrètes : Contexte -> Menaces <- Barrières | Cadre)
+// + Vue complète détaillée à la demande pour les experts
 
 export const FAMILY_LABELS = {
     Acteur: 'Acteur',
@@ -13,15 +10,6 @@ export const FAMILY_LABELS = {
     Pilotage: 'Pilotage',
 };
 
-export const FAMILY_COLORS = {
-    Element: '#8b5cf6',
-    Acteur: '#ec4899',
-    SystemeIA: '#06b6d4',
-    VoletAttaque: '#ef4444',
-    VoletDefense: '#22c55e',
-    Pilotage: '#f59e0b',
-};
-
 export const REFERENTIEL_COLORS = {
     'mitre-atlas': '#dc2626',
     'nist-ai-rmf': '#2563eb',
@@ -30,7 +18,7 @@ export const REFERENTIEL_COLORS = {
     'owasp-llm-2025': '#7c3aed',
     'owasp-llm-2026': '#9333ea',
     'owasp-agentic-2026': '#c026d3',
-    'ai-act': '#d97706',
+    'ai-act': '#b45309',
     'nist-csf-2-0': '#0284c7',
     'nist-800-53-r5': '#1d4ed8',
     'mitre-d3fend': '#15803d',
@@ -38,7 +26,7 @@ export const REFERENTIEL_COLORS = {
     'iso-42001': '#059669',
     'internal-excel': '#4f46e5',
     'terminologie-v0.1': '#475569',
-    'saisie': '#0891b2',
+    'saisie': '#111214',
 };
 
 export const REFERENTIEL_LABELS = {
@@ -54,284 +42,248 @@ export const REFERENTIEL_LABELS = {
     'nist-800-53-r5': 'NIST 800-53 r5',
     'mitre-d3fend': 'MITRE D3FEND',
     'nist-cyber-ai-profile': 'NIST Cyber AI Profile',
-    'iso-42001': 'ISO/IEC 42001 (IDs)',
+    'iso-42001': 'ISO/IEC 42001',
     'internal-excel': 'Exigences internes',
     'terminologie-v0.1': 'Ontologie',
-    'saisie': 'Saisie utilisateur',
+    'saisie': 'Votre système',
 };
 
-const FAMILY_ORDER = ['Acteur', 'SystemeIA', 'VoletAttaque', 'VoletDefense', 'Element', 'Pilotage'];
-
-// Disposition hexagonale propre pour les 6 familles (aucun chevauchement d'arêtes)
-const ONTOLOGY_POSITIONS = {
-    Acteur: { x: 140, y: 120 },
-    SystemeIA: { x: 430, y: 70 },
-    Element: { x: 720, y: 120 },
-    VoletAttaque: { x: 140, y: 360 },
-    VoletDefense: { x: 430, y: 410 },
-    Pilotage: { x: 720, y: 360 },
+const ROLE_STYLES = {
+    context:    { bg: '#111214', border: '#111214', text: '#FFFFFF' },
+    surface:    { bg: '#F2F1EE', border: '#4B4E56', text: '#111214' },
+    threat:     { bg: '#FEF2F2', border: '#DC2626', text: '#7F1D1D' },
+    barrier:    { bg: '#ECFDF5', border: '#15803D', text: '#064E3B' },
+    obligation: { bg: '#FFFBEB', border: '#B45309', text: '#78350F' },
+    sanction:   { bg: '#F5F3FF', border: '#6D28D9', text: '#4C1D95' },
 };
 
-function computeDetailPositions(nodes, maxNodes = 80) {
-    const positions = {};
-    const familyNodes = {};
-    for (const node of nodes) {
-        if (!familyNodes[node.family]) familyNodes[node.family] = [];
-        familyNodes[node.family].push(node);
+const EDGE_COLORS = {
+    context:  '#4B4E56',
+    attack:   '#DC2626',
+    defense:  '#15803D',
+    legal:    '#B45309',
+    pilotage: '#6D28D9',
+};
+
+/**
+ * Initialise un graphe décisionnel lisible en 4 colonnes concrètes (sans boîtes abstraites génériques).
+ * Retourne l'instance Cytoscape.
+ */
+export function renderDecisionGraph(containerEl, decisionGraph, { onNodeClick } = {}) {
+    if (typeof cytoscape === 'undefined' || !containerEl || !decisionGraph) return null;
+
+    const nodes = decisionGraph.nodes || [];
+    const edges = decisionGraph.edges || [];
+    if (!nodes.length) return null;
+
+    // Regrouper par colonne (0..3) et calculer des positions espacées proprement
+    const cols = [[], [], [], []];
+    for (const n of nodes) {
+        const c = Math.max(0, Math.min(3, n.col ?? 0));
+        cols[c].push(n);
     }
-    const colWidth = 260;
-    const startX = 100;
-    FAMILY_ORDER.forEach((fam, col) => {
-        const list = (familyNodes[fam] || []).sort((a, b) => b.score - a.score);
-        list.forEach((n, i) => {
-            positions[n.id] = { x: startX + col * colWidth, y: 70 + i * 58 };
+
+    const colX = [115, 365, 625, 875];
+    const rowStep = 94;
+    const headerY = 26;
+    const startY = 92;
+
+    const elements = [];
+
+    // En-têtes de colonnes discrets (nœuds non interactifs)
+    const colTitles = (decisionGraph.columns || [
+        { index: 0, title: 'VOTRE SYSTÈME' },
+        { index: 1, title: 'MENACES CONCRÈTES' },
+        { index: 2, title: 'BARRIÈRES PRIORITAIRES' },
+        { index: 3, title: 'CADRE & OBLIGATIONS' },
+    ]);
+    for (const ct of colTitles) {
+        if (!cols[ct.index]?.length) continue;
+        elements.push({
+            group: 'nodes',
+            data: { id: `col-hdr-${ct.index}`, label: ct.title.toUpperCase() },
+            position: { x: colX[ct.index], y: headerY },
+            selectable: false,
+            grabbable: false,
+            classes: 'col-header',
+        });
+    }
+
+    // Centrer verticalement chaque colonne par rapport à la plus grande
+    const maxRows = Math.max(...cols.map(c => c.length), 1);
+    const totalH = (maxRows - 1) * rowStep;
+
+    cols.forEach((colList, ci) => {
+        const colH = (colList.length - 1) * rowStep;
+        const offsetY = startY + Math.round((totalH - colH) / 2);
+        colList.forEach((n, ri) => {
+            const st = ROLE_STYLES[n.role_kind] || ROLE_STYLES.surface;
+            const refTag = n.referentiel && n.referentiel !== 'saisie'
+                ? (REFERENTIEL_LABELS[n.referentiel] || n.referentiel)
+                : '';
+            const prioPrefix = n.priority ? `[${n.priority}] ` : '';
+            const displayLabel = refTag ? `${prioPrefix}${n.label}\n${refTag}` : `${prioPrefix}${n.label}`;
+
+            elements.push({
+                group: 'nodes',
+                data: {
+                    id: n.id,
+                    label: displayLabel,
+                    itemId: n.item_id || null,
+                    referentiel: n.referentiel || '',
+                    roleKind: n.role_kind,
+                    bg: st.bg,
+                    border: st.border,
+                    textColor: st.text,
+                    clickable: Boolean(n.item_id),
+                },
+                position: { x: colX[ci], y: offsetY + ri * rowStep },
+                classes: n.item_id ? 'dg-node dg-clickable' : 'dg-node',
+            });
         });
     });
-    return positions;
-}
 
-export function initGraph(containerId, graphData) {
-    if (typeof cytoscape === 'undefined') {
-        console.error('Cytoscape.js not loaded');
-        return null;
-    }
-    lastGraphData = graphData;
-    const container = document.getElementById(containerId);
-    if (!container) return null;
+    const nodeIdSet = new Set(nodes.map(n => n.id));
+    edges.forEach((e, idx) => {
+        if (!nodeIdSet.has(e.source) || !nodeIdSet.has(e.target)) return;
+        elements.push({
+            group: 'edges',
+            data: {
+                id: `dge-${idx}`,
+                source: e.source,
+                target: e.target,
+                label: e.label || '',
+                color: EDGE_COLORS[e.kind] || '#7A7D85',
+            },
+            classes: e.kind === 'legal' ? 'dg-edge dg-dashed' : 'dg-edge',
+        });
+    });
 
-    if (cy) {
-        cy.destroy();
-        cy = null;
-    }
-
-    // Par défaut : Vue Ontologie agrégée (6 familles + arêtes avec compteurs cliquables)
-    currentMode = 'ontology';
-    cy = cytoscape({
-        container,
-        elements: [],
+    const cy = cytoscape({
+        container: containerEl,
+        elements,
         layout: { name: 'preset' },
         zoomingEnabled: true,
         userZoomingEnabled: true,
         panningEnabled: true,
         userPanningEnabled: true,
-        selectionType: 'single',
-        minZoom: 0.3,
-        maxZoom: 2.5,
-        wheelSensitivity: 0.15,
+        minZoom: 0.45,
+        maxZoom: 2.0,
+        wheelSensitivity: 0.14,
+        style: [
+            {
+                selector: 'node.col-header',
+                style: {
+                    'label': 'data(label)',
+                    'shape': 'rectangle',
+                    'width': 195,
+                    'height': 22,
+                    'background-opacity': 0,
+                    'border-width': 0,
+                    'color': '#7A7D85',
+                    'font-family': '"SF Mono", ui-monospace, Menlo, monospace',
+                    'font-size': '10px',
+                    'font-weight': 600,
+                    'text-valign': 'center',
+                    'text-halign': 'center',
+                },
+            },
+            {
+                selector: 'node.dg-node',
+                style: {
+                    'label': 'data(label)',
+                    'shape': 'round-rectangle',
+                    'width': 200,
+                    'height': 66,
+                    'padding': '8px',
+                    'background-color': 'data(bg)',
+                    'border-width': 1.5,
+                    'border-color': 'data(border)',
+                    'color': 'data(textColor)',
+                    'font-family': '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
+                    'font-size': '11px',
+                    'font-weight': 500,
+                    'text-valign': 'center',
+                    'text-halign': 'center',
+                    'text-wrap': 'wrap',
+                    'text-max-width': 184,
+                    'line-height': 1.28,
+                },
+            },
+            {
+                selector: 'node.dg-clickable',
+                style: { 'cursor': 'pointer' },
+            },
+            {
+                selector: 'node.dg-clickable:active, node.dg-clickable:selected',
+                style: {
+                    'border-width': 2.5,
+                    'border-color': '#111214',
+                },
+            },
+            {
+                selector: 'edge.dg-edge',
+                style: {
+                    'width': 1.4,
+                    'line-color': 'data(color)',
+                    'line-opacity': 0.7,
+                    'target-arrow-shape': 'triangle',
+                    'target-arrow-color': 'data(color)',
+                    'arrow-scale': 0.8,
+                    'curve-style': 'bezier',
+                    'label': 'data(label)',
+                    'font-family': '"SF Mono", ui-monospace, Menlo, monospace',
+                    'font-size': '9px',
+                    'color': '#4B4E56',
+                    'text-background-color': '#FFFFFF',
+                    'text-background-opacity': 0.92,
+                    'text-background-padding': '2px',
+                    'text-rotation': 'none',
+                },
+            },
+            {
+                selector: 'edge.dg-dashed',
+                style: { 'line-style': 'dashed' },
+            },
+        ],
     });
 
-    showOntologyView(graphData);
+    cy.on('tap', 'node.dg-clickable', (evt) => {
+        const d = evt.target.data();
+        if (d.itemId && typeof onNodeClick === 'function') {
+            onNodeClick(d.itemId, d.referentiel);
+        }
+    });
+
+    setTimeout(() => {
+        cy.resize();
+        cy.fit(cy.elements(), 28);
+    }, 30);
+
     return cy;
 }
 
-export function showOntologyView(graphData) {
-    if (!cy || !graphData) return;
-    lastGraphData = graphData;
-    currentMode = 'ontology';
+/**
+ * Vue complète détaillée (à la demande pour les experts qui cliquent "Vue complète").
+ */
+export function renderFullGraph(containerEl, graphData, { onNodeClick } = {}) {
+    if (typeof cytoscape === 'undefined' || !containerEl || !graphData) return null;
 
-    const nodeById = new Map(graphData.nodes.map(n => [n.id, n]));
-
-    // Compter les nœuds par famille
-    const nodesByFamily = {};
-    for (const fam of FAMILY_ORDER) nodesByFamily[fam] = [];
-    for (const n of graphData.nodes) {
-        if (nodesByFamily[n.family]) nodesByFamily[n.family].push(n);
-    }
-
-    // Agréger toutes les arêtes détaillées par paire (sourceFamily -> targetFamily)
-    const aggMap = new Map();
-    for (const e of graphData.edges) {
-        const sn = nodeById.get(e.source);
-        const tn = nodeById.get(e.target);
-        if (!sn || !tn) continue;
-        const sf = sn.family;
-        const tf = tn.family;
-        const key = `${sf}__${tf}`;
-        if (!aggMap.has(key)) {
-            aggMap.set(key, {
-                id: `agg-${sf}-${tf}`,
-                sourceFamily: sf,
-                targetFamily: tf,
-                edges: [],
-                bySource: {},
-            });
-        }
-        const entry = aggMap.get(key);
-        const refId = e.source_id || sn.source_id || tn.source_id || 'terminologie-v0.1';
-        entry.edges.push({
-            ...e,
-            sourceLabel: sn.label,
-            targetLabel: tn.label,
-            sourceFamily: sf,
-            targetFamily: tf,
-            referentiel: refId,
-        });
-        entry.bySource[refId] = (entry.bySource[refId] || 0) + 1;
-    }
-
-    const elements = [];
-
-    // 6 nœuds familles
-    for (const fam of FAMILY_ORDER) {
-        const fNodes = nodesByFamily[fam] || [];
-        const cnt = fNodes.filter(n => !n.is_input_entity).length;
-        elements.push({
-            group: 'nodes',
-            data: {
-                id: fam,
-                label: `${FAMILY_LABELS[fam] || fam}\n(${cnt})`,
-                family: fam,
-                count: cnt,
-                familyColor: FAMILY_COLORS[fam] || '#64748b',
-                isEmpty: cnt === 0,
-                nodesList: fNodes,
-            },
-            position: ONTOLOGY_POSITIONS[fam],
-            classes: cnt === 0 ? 'ontology-node empty-family' : 'ontology-node',
-        });
-    }
-
-    // Arêtes agrégées avec label = nombre de liens
-    for (const agg of aggMap.values()) {
-        const count = agg.edges.length;
-        // Couleur dominante = référentiel le plus fréquent sur cette liaison
-        const dominantRef = Object.entries(agg.bySource).sort((a, b) => b[1] - a[1])[0]?.[0] || 'terminologie-v0.1';
-        const dominantColor = REFERENTIEL_COLORS[dominantRef] || '#475569';
-        const isLoop = agg.sourceFamily === agg.targetFamily;
-
-        elements.push({
-            group: 'edges',
-            data: {
-                id: agg.id,
-                source: agg.sourceFamily,
-                target: agg.targetFamily,
-                label: `${count}`,
-                count,
-                sourceFamily: agg.sourceFamily,
-                targetFamily: agg.targetFamily,
-                dominantRef,
-                edgeColor: dominantColor,
-                detailEdges: agg.edges,
-                bySource: agg.bySource,
-            },
-            classes: isLoop ? 'ontology-edge self-loop' : 'ontology-edge',
-        });
-    }
-
-    cy.elements().remove();
-    cy.add(elements);
-
-    cy.style([
-        {
-            selector: 'node.ontology-node',
-            style: {
-                'label': 'data(label)',
-                'shape': 'round-rectangle',
-                'width': 152,
-                'height': 68,
-                'background-color': '#FFFFFF',
-                'color': '#111214',
-                'font-weight': 600,
-                'font-size': '12px',
-                'font-family': '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
-                'text-valign': 'center',
-                'text-halign': 'center',
-                'text-wrap': 'wrap',
-                'border-width': 2,
-                'border-color': 'data(familyColor)',
-                'cursor': 'pointer',
-            },
-        },
-        {
-            selector: 'node.empty-family',
-            style: {
-                'opacity': 0.35,
-                'border-style': 'dashed',
-                'background-color': '#F5F4F0',
-            },
-        },
-        {
-            selector: 'node.ontology-node:selected',
-            style: {
-                'background-color': '#111214',
-                'color': '#FFFFFF',
-                'border-color': '#111214',
-                'border-width': 2.5,
-            },
-        },
-        {
-            selector: 'edge.ontology-edge',
-            style: {
-                'width': 'mapData(count, 1, 25, 2, 7)',
-                'line-color': 'data(edgeColor)',
-                'line-opacity': 0.72,
-                'target-arrow-shape': 'triangle',
-                'target-arrow-color': 'data(edgeColor)',
-                'arrow-scale': 1.0,
-                'curve-style': 'bezier',
-                'control-point-step-size': 48,
-                'label': 'data(label)',
-                'font-family': '"SF Mono", ui-monospace, Menlo, monospace',
-                'font-size': '11px',
-                'font-weight': 600,
-                'color': '#FFFFFF',
-                'text-background-color': 'data(edgeColor)',
-                'text-background-opacity': 1,
-                'text-background-shape': 'roundrectangle',
-                'text-background-padding': '4px',
-                'text-border-color': '#FFFFFF',
-                'text-border-width': 2,
-                'text-border-opacity': 1,
-                'z-index': 20,
-            },
-        },
-        {
-            selector: 'edge.self-loop',
-            style: {
-                'curve-style': 'bezier',
-                'loop-direction': '-45deg',
-                'loop-sweep': '-55deg',
-                'control-point-step-size': 55,
-            },
-        },
-        {
-            selector: 'edge.ontology-edge:selected',
-            style: {
-                'line-color': '#111214',
-                'line-opacity': 1,
-                'target-arrow-color': '#111214',
-                'text-background-color': '#111214',
-                'color': '#FFFFFF',
-                'width': 5,
-                'z-index': 100,
-            },
-        },
-    ]);
-
-    cy.off('tap');
-    cy.on('tap', 'edge.ontology-edge', (evt) => {
-        const d = evt.target.data();
-        document.dispatchEvent(new CustomEvent('ontologyEdgeSelected', { detail: d }));
-    });
-    cy.on('tap', 'node.ontology-node', (evt) => {
-        const d = evt.target.data();
-        document.dispatchEvent(new CustomEvent('ontologyFamilySelected', { detail: d }));
-    });
-
-    cy.resize();
-    setTimeout(() => cy.fit(cy.elements(), 55), 50);
-}
-
-export function showDetailView(graphData, options = {}) {
-    if (!cy || !graphData) return;
-    lastGraphData = graphData;
-    currentMode = 'detail';
-
-    const { families = FAMILY_ORDER, maxNodes = 80 } = options;
-    const filteredNodes = graphData.nodes.filter(n => families.includes(n.family)).slice(0, maxNodes);
+    const FAMILY_ORDER = ['Acteur', 'SystemeIA', 'VoletAttaque', 'VoletDefense', 'Element', 'Pilotage'];
+    const filteredNodes = (graphData.nodes || []).slice(0, 60);
     const nodeIds = new Set(filteredNodes.map(n => n.id));
-    const filteredEdges = graphData.edges.filter(e => nodeIds.has(e.source) && nodeIds.has(e.target));
-    const positions = computeDetailPositions(filteredNodes, maxNodes);
+    const filteredEdges = (graphData.edges || []).filter(e => nodeIds.has(e.source) && nodeIds.has(e.target));
+
+    const byFam = {};
+    for (const n of filteredNodes) {
+        (byFam[n.family] ||= []).push(n);
+    }
+    const positions = {};
+    FAMILY_ORDER.forEach((fam, col) => {
+        (byFam[fam] || []).sort((a, b) => b.score - a.score).forEach((n, i) => {
+            positions[n.id] = { x: 90 + col * 240, y: 50 + i * 54 };
+        });
+    });
 
     const elements = [
         ...filteredNodes.map(n => ({
@@ -339,96 +291,76 @@ export function showDetailView(graphData, options = {}) {
             data: {
                 id: n.id,
                 label: n.label,
-                family: n.family,
-                kind: n.kind,
-                sourceId: n.source_id || 'terminologie-v0.1',
-                score: n.score,
-                familyColor: FAMILY_COLORS[n.family] || '#6b7280',
-                refColor: REFERENTIEL_COLORS[n.source_id] || '#334155',
+                referentiel: n.source_id || '',
+                refColor: REFERENTIEL_COLORS[n.source_id] || '#475569',
             },
             position: positions[n.id] || { x: 100, y: 100 },
-            classes: n.is_input_entity ? 'detail-node input-entity' : 'detail-node',
+            classes: 'full-node',
         })),
         ...filteredEdges.map((e, idx) => ({
             group: 'edges',
             data: {
-                id: `de-${idx}-${e.source}-${e.target}`,
+                id: `fe-${idx}`,
                 source: e.source,
                 target: e.target,
-                type: e.type,
-                sourceId: e.source_id || 'terminologie-v0.1',
-                edgeColor: REFERENTIEL_COLORS[e.source_id] || '#94a3b8',
+                color: REFERENTIEL_COLORS[e.source_id] || '#94a3b8',
             },
-            classes: e.is_unreviewed ? 'detail-edge unreviewed' : 'detail-edge',
+            classes: 'full-edge',
         })),
     ];
 
-    cy.elements().remove();
-    cy.add(elements);
-
-    cy.style([
-        {
-            selector: 'node.detail-node',
-            style: {
-                'label': 'data(label)',
-                'font-size': '9px',
-                'font-family': '-apple-system, BlinkMacSystemFont, sans-serif',
-                'text-valign': 'bottom',
-                'text-halign': 'center',
-                'text-margin-y': 5,
-                'width': 'mapData(score, 0, 1, 18, 34)',
-                'height': 'mapData(score, 0, 1, 18, 34)',
-                'background-color': '#FFFFFF',
-                'border-width': 2.5,
-                'border-color': 'data(refColor)',
-                'color': '#111214',
-                'text-wrap': 'wrap',
-                'text-max-width': 120,
+    const cy = cytoscape({
+        container: containerEl,
+        elements,
+        layout: { name: 'preset' },
+        minZoom: 0.25,
+        maxZoom: 2.2,
+        wheelSensitivity: 0.14,
+        style: [
+            {
+                selector: 'node.full-node',
+                style: {
+                    'label': 'data(label)',
+                    'font-size': '9px',
+                    'font-family': '-apple-system, sans-serif',
+                    'text-valign': 'bottom',
+                    'text-halign': 'center',
+                    'text-margin-y': 4,
+                    'width': 22,
+                    'height': 22,
+                    'background-color': '#FFFFFF',
+                    'border-width': 2.2,
+                    'border-color': 'data(refColor)',
+                    'color': '#111214',
+                    'text-wrap': 'wrap',
+                    'text-max-width': 130,
+                    'cursor': 'pointer',
+                },
             },
-        },
-        {
-            selector: 'edge.detail-edge',
-            style: {
-                'width': 1.4,
-                'line-color': 'data(edgeColor)',
-                'line-opacity': 0.65,
-                'target-arrow-shape': 'triangle',
-                'target-arrow-color': 'data(edgeColor)',
-                'curve-style': 'bezier',
-                'arrow-scale': 0.75,
+            {
+                selector: 'edge.full-edge',
+                style: {
+                    'width': 1.2,
+                    'line-color': 'data(color)',
+                    'line-opacity': 0.55,
+                    'target-arrow-shape': 'triangle',
+                    'target-arrow-color': 'data(color)',
+                    'arrow-scale': 0.7,
+                    'curve-style': 'bezier',
+                },
             },
-        },
-        {
-            selector: 'edge.unreviewed',
-            style: { 'line-style': 'dashed' },
-        },
-    ]);
-
-    cy.off('tap');
-    cy.on('tap', 'node.detail-node', (evt) => {
-        document.dispatchEvent(new CustomEvent('detailNodeSelected', { detail: evt.target.data() }));
+        ],
     });
 
-    cy.resize();
-    setTimeout(() => cy.fit(cy.elements(), 45), 50);
-}
+    cy.on('tap', 'node.full-node', (evt) => {
+        const d = evt.target.data();
+        if (typeof onNodeClick === 'function') onNodeClick(d.id, d.referentiel);
+    });
 
-export function updateGraph(graphData, options = {}) {
-    if (!cy) return;
-    if (currentMode === 'ontology') {
-        showOntologyView(graphData);
-    } else {
-        showDetailView(graphData, options);
-    }
-}
+    setTimeout(() => {
+        cy.resize();
+        cy.fit(cy.elements(), 30);
+    }, 30);
 
-export function resizeGraph() {
-    if (!cy) return;
-    cy.resize();
-    cy.fit(cy.elements(), 50);
-}
-
-export function highlightPath(chemin) {
-    if (!cy || !chemin?.length) return;
-    cy.elements().unselect();
+    return cy;
 }

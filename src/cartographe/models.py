@@ -384,6 +384,13 @@ class BriefResponse(BaseModel):
     elapsed_ms: int = 0
 
 
+class SynthesizeRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=8000)
+    options: "AnalyzeOptions" = Field(default_factory=lambda: AnalyzeOptions(include_brief=False))
+    followup_question: Optional[str] = Field(default=None, max_length=2000)
+    history: list[dict[str, str]] = Field(default_factory=list)
+
+
 class EntityAnchor(BaseModel):
     text: str
     span: tuple[int, int]
@@ -475,6 +482,7 @@ class AnalyzeResponse(BaseModel):
     executive_summary: dict = Field(default_factory=dict)
     technical_playbook: list[dict] = Field(default_factory=list)
     attack_chains: list[dict] = Field(default_factory=list)
+    decision_graph: dict = Field(default_factory=dict)
     par_referentiel: list[ParReferentiel]
     graph: GraphResult
     summary: str
