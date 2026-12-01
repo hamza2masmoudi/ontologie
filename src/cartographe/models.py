@@ -384,6 +384,12 @@ class BriefResponse(BaseModel):
     elapsed_ms: int = 0
 
 
+class ReferentielSummariesResponse(BaseModel):
+    summaries: dict[str, str] = Field(default_factory=dict)
+    llm_model: Optional[str] = None
+    elapsed_ms: int = 0
+
+
 class SynthesizeRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=8000)
     options: "AnalyzeOptions" = Field(default_factory=lambda: AnalyzeOptions(include_brief=False))

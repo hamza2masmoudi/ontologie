@@ -175,27 +175,52 @@ async function startNewAnalysis(text) {
             return;
         }
 
-        // Afficher immédiatement la structure épurée : Synthèse (streaming) + Graphe utile + Référentiels + Outils à la demande
+        // Afficher immédiatement en PREMIÈRE VUE : Graphe décisionnel + Synthèse visuelle + Cartes par référentiel (~66 ms)
         renderMainAnalysisTurn(turnEl, currentAnalysis);
 
-        // Étape 2 : streamer la synthèse rédigée façon Claude
-        const proseEl = turnEl.querySelector('.prose-stream');
-        const metaModelEl = turnEl.querySelector('.turn-model-note');
-        const finalText = await streamIntoElement(
-            { text, options: reqOptions },
-            proseEl,
-            metaModelEl
-        );
-        if (finalText) {
-            chatHistory.push({ role: 'assistant', content: finalText });
-            currentAnalysis._renderedSynthesis = finalText;
-        }
+        // En arrière-plan (non-bloquant) : le LLM local reformule chaque référentiel en langage naturel non juridique
+        fetchReferentielSummaries(turnEl, { text, options: reqOptions }, currentAnalysis);
     } catch (err) {
         turnEl.innerHTML = `<div class="error-banner">${escapeHtml(err.message)}</div>`;
     } finally {
         isBusy = false;
         btnFollowup.disabled = followupInput.value.trim().length === 0;
         followupInput.focus();
+    }
+}
+
+async function fetchReferentielSummaries(turnEl, payload, analysisRef) {
+    const statusNote = turnEl.querySelector('.turn-model-note');
+    try {
+        const resp = await fetch(`${API_BASE}/referentiel-summaries`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        if (!resp.ok || analysisRef !== currentAnalysis) return;
+        const data = await resp.json();
+        if (analysisRef !== currentAnalysis) return;
+
+        const summaries = data.summaries || {};
+        analysisRef._refSummaries = summaries;
+
+        turnEl.querySelectorAll('[data-ref-summary]').forEach(el => {
+            const rid = el.dataset.refSummary;
+            if (summaries[rid]) {
+                el.classList.remove('ref-summary-loading');
+                el.textContent = summaries[rid];
+            }
+        });
+        if (statusNote) {
+            const sec = data.elapsed_ms != null ? ` · ${(data.elapsed_ms / 1000).toFixed(1)} s` : '';
+            statusNote.textContent = `Résumés en langage clair (${data.llm_model || 'local'}${sec}) · Cliquez sur un référentiel pour voir les textes officiels`;
+        }
+    } catch {
+        turnEl.querySelectorAll('.ref-summary-loading').forEach(el => {
+            el.classList.remove('ref-summary-loading');
+            el.textContent = el.dataset.fallback || 'Cliquez ci-dessous pour consulter les éléments officiels retenus.';
+        });
+        if (statusNote) statusNote.textContent = 'Mode déterministe actif · Cliquez sur un référentiel pour voir les textes officiels';
     }
 }
 
@@ -296,12 +321,18 @@ async function streamIntoElement(payload, targetEl, modelNoteEl) {
     return finalClean;
 }
 
-// ===== RENDU PRINCIPAL : 3 BLOCS CLAIRS (SYNTHÈSE + GRAPHE UTILE + RÉFÉRENTIELS) + TIROIRS AU BESOIN =====
+// ===== RENDU PRINCIPAL : GRAPHE EN 1RE VUE + SYNTHÈSE VISUELLE (ZÉRO PAVÉ) + CARTES RÉFÉRENTIELS EN LANGAGE CLAIR =====
 function renderMainAnalysisTurn(turnEl, analysis) {
     const exec = analysis.executive_summary || {};
+    const rr = analysis.reasoning_report || {};
     const refs = analysis.par_referentiel || [];
     const role = exec.role || 'Non précisé';
-    const qual = exec.qualification_hint || '';
+    const qual = rr.qualification_label || exec.qualification_hint || '';
+    const blindSpots = rr.blind_spots || [];
+    const actions = rr.recommended_actions || [];
+    const threats = rr.proven_threats || [];
+    const rules = rr.applicable_rules || [];
+    const p0Count = actions.filter(a => a.priority === 'P0').length;
 
     const refCounts = refs.map(r => {
         const count =
@@ -313,26 +344,35 @@ function renderMainAnalysisTurn(turnEl, analysis) {
             (r.objectifs_controle?.length || 0) +
             (r.mesures?.length || 0) +
             (r.sanctions_echeances?.length || 0);
-        return { id: r.referentiel, version: r.version, count, data: r };
+        const firstTitles = [
+            ...(r.obligations_exigences || []),
+            ...(r.risques_techniques_attaque || []),
+            ...(r.mesures || []),
+        ].slice(0, 2).map(x => x.title).join(' · ');
+        return { id: r.referentiel, version: r.version, count, data: r, fallback: firstTitles };
     }).filter(x => x.count > 0);
 
     turnEl.innerHTML = `
-        <!-- MÉTADONNÉES CONTEXTE (1 LIGNE SOBRE) -->
-        <div class="context-ribbon">
-            <span>Rôle : <strong>${escapeHtml(role)}</strong></span>
-            <span class="meta-dot">·</span>
-            <span>Repère : <strong>${escapeHtml(qual)}</strong></span>
+        <!-- BANDEAU VISUEL COMPACT (1 LIGNE DE REPÈRES) -->
+        <div class="visual-kpi-strip">
+            <div class="vkpi-main">
+                <span class="vkpi-role">${escapeHtml(role)}</span>
+                <span class="vkpi-qual">${escapeHtml(qual)}</span>
+            </div>
+            <div class="vkpi-counters">
+                <span class="vkpi-pill vkpi-danger"><strong>${threats.length}</strong> risque${threats.length > 1 ? 's' : ''}</span>
+                <span class="vkpi-pill vkpi-p0"><strong>${p0Count}</strong> priorité${p0Count > 1 ? 's' : ''} P0</span>
+                <span class="vkpi-pill"><strong>${rules.length}</strong> obligation${rules.length > 1 ? 's' : ''}</span>
+                <span class="vkpi-pill"><strong>${refCounts.length}</strong> référentiel${refCounts.length > 1 ? 's' : ''}</span>
+            </div>
         </div>
 
-        <!-- 1. SYNTHÈSE RÉDIGÉE (CŒUR DE LA RÉPONSE) -->
-        <div class="prose-block prose-stream"><span class="stream-cursor"></span></div>
-
-        <!-- 2. GRAPHE DÉCISIONNEL UTILE (4 COLONNES CONCRÈTES) -->
+        <!-- 1. GRAPHE DÉCISIONNEL EN PREMIÈRE VUE -->
         <div class="card-block graph-card">
             <div class="card-block-head">
                 <div>
-                    <span class="block-kicker">Carte décisionnelle</span>
-                    <span class="block-sub">Cliquez sur un élément pour consulter la source officielle</span>
+                    <span class="block-kicker">Vue d'ensemble visuelle</span>
+                    <span class="block-sub">Système → Risques prouvés ← Actions A · B · C · D · Obligations (cliquable)</span>
                 </div>
                 <div class="graph-mode-switch">
                     <button type="button" class="mode-link active" data-gmode="decision">Vue décisionnelle</button>
@@ -342,27 +382,69 @@ function renderMainAnalysisTurn(turnEl, analysis) {
             <div class="cy-canvas" id="cy-decision"></div>
         </div>
 
-        <!-- 3. RÉFÉRENTIELS MOBILISÉS (LISTE SOBRE, DÉPLIABLE AU CLIC) -->
+        <!-- 2. SYNTHÈSE VISUELLE SCANNABLE (ANGLES MORTS + TUILES A, B, C, D — ZÉRO PAVÉ DE TEXTE) -->
+        ${blindSpots.length ? `
+            <div class="blindspot-strip">
+                <span class="blindspot-badge">Angle mort détecté</span>
+                <span>${escapeHtml(blindSpots[0])}</span>
+            </div>
+        ` : ''}
+
+        ${actions.length ? `
+            <div class="visual-actions-wrap">
+                <div class="refs-head">
+                    <span class="block-kicker">À faire en priorité (${actions.length})</span>
+                    <span class="block-sub">Cliquez sur une tuile pour consulter le texte source</span>
+                </div>
+                <div class="action-tiles-grid">
+                    ${actions.map(a => `
+                        <button type="button" class="action-tile" data-open-id="${escapeHtml(a.node_id || '')}">
+                            <div class="action-tile-top">
+                                <span class="action-code">${escapeHtml(a.code)}</span>
+                                <span class="tag tag-${(a.priority || 'P1').toLowerCase()}">${escapeHtml(a.priority)}</span>
+                                <span class="tag tag-owner">${escapeHtml(a.owner)}</span>
+                            </div>
+                            <div class="action-tile-title">${escapeHtml(a.title_fr)}</div>
+                            <div class="action-tile-src">selon ${escapeHtml((a.sources_cited || []).join(' · '))}</div>
+                        </button>
+                    `).join('')}
+                </div>
+            </div>
+        ` : ''}
+
+        <!-- 3. RÉFÉRENTIELS MOBILISÉS : RÉSUMÉ EN LANGAGE NATUREL EN ARRIÈRE-PLAN + FENÊTRE DÉROULANTE OFFICIELLE -->
         <div class="refs-section">
             <div class="refs-head">
-                <span class="block-kicker">Référentiels mobilisés (${refCounts.length})</span>
-                <span class="block-sub">Cliquez sur un référentiel pour inspecter ses éléments retenus</span>
+                <span class="block-kicker">Ce que chaque référentiel demande (${refCounts.length})</span>
+                <span class="block-sub">Traduction en langage clair · Dépliez un référentiel pour accéder aux articles officiels</span>
             </div>
-            <div class="refs-chip-row">
+            <div class="ref-summary-grid">
                 ${refCounts.map(rc => {
                     const col = REFERENTIEL_COLORS[rc.id] || '#475569';
                     const lbl = REFERENTIEL_LABELS[rc.id] || rc.id;
-                    return `<button type="button" class="ref-chip-btn" data-ref-id="${escapeHtml(rc.id)}">
-                        <span class="ref-dot" style="background:${col};"></span>
-                        <span>${escapeHtml(lbl)}</span>
-                        <span class="ref-chip-count">${rc.count}</span>
-                    </button>`;
+                    return `
+                        <details class="ref-summary-card" data-ref-card="${escapeHtml(rc.id)}">
+                            <summary class="ref-summary-head">
+                                <div class="ref-summary-top">
+                                    <span class="ref-summary-name">
+                                        <span class="ref-dot" style="background:${col};width:8px;height:8px;"></span>
+                                        <strong>${escapeHtml(lbl)}</strong>
+                                        <span class="ref-chip-count">${rc.count}</span>
+                                    </span>
+                                    <span class="ref-expand-hint">Articles officiels ▾</span>
+                                </div>
+                                <div class="ref-summary-text ref-summary-loading" data-ref-summary="${escapeHtml(rc.id)}" data-fallback="${escapeHtml(rc.fallback)}">
+                                    Reformulation en langage clair…
+                                </div>
+                            </summary>
+                            <div class="ref-summary-body" data-ref-body="${escapeHtml(rc.id)}"></div>
+                        </details>
+                    `;
                 }).join('')}
             </div>
-            <div id="ref-drawer" class="on-demand-drawer" hidden></div>
         </div>
 
-        <!-- 4. OUTILS AVANCÉS « AU BESOIN » (RIEN N'EST PERDU, RIEN N'ENCOMBRE) -->
+        <!-- 4. OUTILS AVANCÉS « AU BESOIN » -->
         <div class="turn-actions-bar">
             <div class="turn-tools">
                 <button type="button" class="tool-pill" data-drawer="reasoning">Raisonnement &amp; exclusions</button>
@@ -372,19 +454,25 @@ function renderMainAnalysisTurn(turnEl, analysis) {
                 <button type="button" class="tool-pill" id="btn-inline-md">Markdown</button>
                 <button type="button" class="tool-pill" data-drawer="trace">Trace d'audit</button>
             </div>
-            <span class="turn-model-note">Rédaction de la synthèse locale en cours…</span>
+            <span class="turn-model-note">Synthèse par référentiel en cours (LLM local)…</span>
         </div>
         <div id="tool-drawer" class="on-demand-drawer" hidden></div>
     `;
 
-    // Initialiser le graphe décisionnel utile (4 colonnes concrètes)
+    // Initialiser le graphe décisionnel en première vue
     const cyContainer = turnEl.querySelector('#cy-decision');
     const openById = (id) => {
+        if (!id) return;
         const found = itemsById.get(id);
         if (found) openModal(found.item, found.referentiel);
     };
     if (currentCy) { currentCy.destroy(); currentCy = null; }
     currentCy = renderDecisionGraph(cyContainer, analysis.decision_graph, { onNodeClick: openById });
+
+    // Clic sur une tuile A/B/C/D -> ouvre la source officielle correspondante
+    turnEl.querySelectorAll('.action-tile[data-open-id]').forEach(btn => {
+        btn.addEventListener('click', () => openById(btn.dataset.openId));
+    });
 
     // Bascule Vue décisionnelle / Graphe complet
     turnEl.querySelectorAll('[data-gmode]').forEach(btn => {
@@ -399,26 +487,22 @@ function renderMainAnalysisTurn(turnEl, analysis) {
         });
     });
 
-    // Clic sur un référentiel -> ouvre/ferme le panneau de détail de CE référentiel
-    const refDrawer = turnEl.querySelector('#ref-drawer');
-    let openedRefId = null;
-    turnEl.querySelectorAll('.ref-chip-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const rid = btn.dataset.refId;
-            if (openedRefId === rid) {
-                openedRefId = null;
-                refDrawer.hidden = true;
-                btn.classList.remove('active');
-                return;
-            }
-            openedRefId = rid;
-            turnEl.querySelectorAll('.ref-chip-btn').forEach(b => b.classList.toggle('active', b === btn));
+    // Dépliage paresseux (au clic) de la liste officielle complète d'un référentiel
+    turnEl.querySelectorAll('details.ref-summary-card').forEach(det => {
+        det.addEventListener('toggle', () => {
+            if (!det.open) return;
+            const rid = det.dataset.refCard;
+            const body = det.querySelector(`[data-ref-body="${rid}"]`);
+            if (!body || body.dataset.rendered) return;
             const found = refCounts.find(x => x.id === rid);
-            if (found) renderRefDrawer(refDrawer, found.data);
+            if (found) {
+                renderRefDrawer(body, found.data);
+                body.dataset.rendered = '1';
+            }
         });
     });
 
-    // Outils à la demande (Plan d'action / Et si / Trace)
+    // Outils à la demande (Raisonnement / Plan d'action / Et si / Trace)
     const toolDrawer = turnEl.querySelector('#tool-drawer');
     let openedTool = null;
     turnEl.querySelectorAll('[data-drawer]').forEach(btn => {

@@ -377,3 +377,83 @@ async def stream_synthesis_markdown(
 
     if not emitted:
         yield render_deterministic_synthesis(resp), "déterministe", facts
+
+
+async def generate_referentiel_summaries(
+    user_text: str,
+    resp: AnalyzeResponse,
+    llm_client: LLMClient | None,
+) -> tuple[dict[str, str], str]:
+    """Génère en 1 appel groupé un résumé court (1-2 phrases en français naturel non juridique)
+    pour CHACUN des référentiels mobilisés, strictement ancré sur les éléments retenus du graphe.
+    """
+    if resp.situation.contexte.get("out_of_scope") or not resp.par_referentiel:
+        return {}, "déterministe"
+
+    rr = resp.reasoning_report or {}
+    buckets = (
+        "obligations_exigences", "risques_techniques_attaque", "vulnerabilites",
+        "dommages", "mesures", "objectifs_controle", "sanctions_echeances",
+    )
+
+    # 1. Repli déterministe propre par référentiel (toujours disponible en 0 ms)
+    fallback: dict[str, str] = {}
+    facts_by_ref: dict[str, list[str]] = {}
+    for pr in resp.par_referentiel:
+        rid = pr.referentiel
+        top_items: list[str] = []
+        for bn in buckets:
+            for it in getattr(pr, bn, [])[:2]:
+                lbl = f"{it.title}"
+                if it.source_ref and it.source_ref.lower() not in lbl.lower():
+                    lbl = f"{it.title} ({it.source_ref})"
+                top_items.append(lbl[:90])
+                if len(top_items) >= 4:
+                    break
+            if len(top_items) >= 4:
+                break
+
+        if rid == "ai-act" and rr.get("applicable_rules"):
+            rule_bits = [f"{r['title_fr']} — {r['gap_note'][:85]}" for r in rr["applicable_rules"][:3]]
+            facts_by_ref[rid] = rule_bits
+            fallback[rid] = " ; ".join(r["title_fr"] for r in rr["applicable_rules"][:3]) + "."
+        else:
+            facts_by_ref[rid] = top_items[:4]
+            fallback[rid] = ("Points retenus : " + " · ".join(top_items[:2]) + ".") if top_items else "Éléments de référence mobilisés."
+
+    if llm_client is None or llm_client.provider in ("none", "off", "disabled", ""):
+        return fallback, "déterministe"
+
+    payload = {
+        "projet": user_text.strip()[:280],
+        "role": (resp.executive_summary or {}).get("role") or "Non précisé",
+        "posture_ai_act": rr.get("compliance_posture") or "",
+        "referentiels": facts_by_ref,
+    }
+    system_prompt = (
+        "Tu parles à un manager / RSSI qui veut comprendre vite, SANS jargon juridique ni codes techniques secs.\n"
+        "Réponds UNIQUEMENT en JSON valide où chaque clé est EXACTEMENT un identifiant de référentiel présent dans \"referentiels\", "
+        "et chaque valeur est UNE seule phrase claire en français courant (15 à 28 mots maximum) expliquant concrètement "
+        "ce que CE référentiel implique ou demande pour CE projet précis.\n"
+        "Règles strictes :\n"
+        "- Langage simple et concret (ex. pour ai-act : « Former vos équipes aux risques IA et prévenir les utilisateurs en cas d'interaction directe avec l'IA (Art. 4 et 50). »).\n"
+        "- Traduis l'anglais en français naturel ; pas de listes JSON, pas de puces, pas d'avis juridique définitif, n'invente aucune règle absente des faits."
+    )
+    out = await llm_client.generate_json(
+        system_prompt=system_prompt,
+        user_data=json.dumps(payload, ensure_ascii=False),
+        max_tokens=460,
+        use_strict_schema=False,
+    )
+    if not isinstance(out, dict):
+        return fallback, "déterministe"
+
+    merged: dict[str, str] = {}
+    for rid, fb in fallback.items():
+        val = out.get(rid)
+        if isinstance(val, list):
+            val = "; ".join(str(x).strip() for x in val if str(x).strip())
+        clean = _truncate_words(str(val or "").strip(), 240)
+        merged[rid] = clean if len(clean) >= 18 else fb
+
+    return merged, llm_client.resolved_model_name

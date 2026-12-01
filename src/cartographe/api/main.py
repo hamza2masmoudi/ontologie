@@ -30,6 +30,7 @@ from cartographe.models import (
     GlossaryEntry,
     HealthResponse,
     NodeDetail,
+    ReferentielSummariesResponse,
     SourceInfo,
     StatsResponse,
     SynthesizeRequest,
@@ -39,6 +40,7 @@ from cartographe.repo.base import GraphRepo
 from cartographe.retrieve.pipeline import (
     analyze_text,
     generate_brief_for_response,
+    generate_referentiel_summaries,
     stream_synthesis_markdown,
     verify_prose_grounding,
 )
@@ -50,6 +52,7 @@ _llm: LLMClient | None = None
 _CACHE_MAX = 64
 _analyze_cache: OrderedDict[str, AnalyzeResponse] = OrderedDict()
 _brief_cache: OrderedDict[str, BriefResponse] = OrderedDict()
+_refsum_cache: OrderedDict[str, ReferentielSummariesResponse] = OrderedDict()
 
 
 def _req_cache_key(request: AnalyzeRequest, *, include_brief_flag: bool) -> str:
@@ -230,6 +233,38 @@ async def brief_endpoint(
     )
     if brief:
         _lru_put(_brief_cache, ckey, out)
+    return out
+
+
+@app.post("/v1/referentiel-summaries", response_model=ReferentielSummariesResponse, tags=["Analysis"])
+async def referentiel_summaries_endpoint(
+    request: AnalyzeRequest,
+    repo: GraphRepo = Depends(get_repo_dep),
+    llm: LLMClient = Depends(get_llm_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Reformule en langage naturel non juridique ce que chaque référentiel mobilisé demande (appel groupé en arrière-plan)."""
+    t0 = time.perf_counter()
+    ckey = _req_cache_key(request, include_brief_flag=False)
+    cached = _lru_get(_refsum_cache, ckey)
+    if cached is not None:
+        return ReferentielSummariesResponse(
+            summaries=cached.summaries,
+            llm_model=cached.llm_model,
+            elapsed_ms=int((time.perf_counter() - t0) * 1000),
+        )
+
+    base_resp = _lru_get(_analyze_cache, ckey)
+    if base_resp is None:
+        fast_req = request.model_copy(update={"options": request.options.model_copy(update={"include_brief": False})})
+        base_resp = await analyze_text(fast_req, repo, llm_client=None)
+        _lru_put(_analyze_cache, ckey, base_resp)
+
+    summaries, model_name = await generate_referentiel_summaries(request.text, base_resp, llm)
+    elapsed_ms = int((time.perf_counter() - t0) * 1000)
+    out = ReferentielSummariesResponse(summaries=summaries, llm_model=model_name, elapsed_ms=elapsed_ms)
+    if summaries:
+        _lru_put(_refsum_cache, ckey, out)
     return out
 
 
