@@ -656,7 +656,7 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
         ` : '');
 
     turnEl.innerHTML = `
-        <!-- BANDEAU VISUEL ADAPTATIF (1 LIGNE DE REPÈRES + BASCULE DISCRÈTE 1 CLIC) -->
+        <!-- BANDEAU VISUEL ADAPTATIF PLEINE LARGEUR -->
         <div class="visual-kpi-strip">
             <div class="vkpi-main">
                 <span class="mode-badge-pill ${isRiskMode ? 'mode-risk' : 'mode-compliance'}">
@@ -675,22 +675,7 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
             </div>
         </div>
 
-        <!-- 1. GRAPHE VISUEL EN PREMIÈRE VUE -->
-        <div class="card-block graph-card">
-            <div class="card-block-head">
-                <div>
-                    <span class="block-kicker">${isRiskMode ? 'Cartographie des chemins d\'attaque & barrières' : 'Vue d\'ensemble réglementaire & référentiels'}</span>
-                    <span class="block-sub">Architecture → Risques prouvés ← Sécurisation directe · Obligations (cliquable)</span>
-                </div>
-                <div class="graph-mode-switch">
-                    <button type="button" class="mode-link active" data-gmode="decision">Vue décisionnelle</button>
-                    <button type="button" class="mode-link" data-gmode="full">Graphe complet</button>
-                </div>
-            </div>
-            <div class="cy-canvas" id="cy-decision"></div>
-        </div>
-
-        <!-- 2. ANGLES MORTS & NOTICES DE PÉRIMÈTRE -->
+        <!-- ANGLES MORTS & NOTICES DE PÉRIMÈTRE -->
         ${blindSpots.map(bs => `
             <div class="blindspot-strip">
                 <span class="blindspot-badge">Angle mort détecté</span>
@@ -705,25 +690,53 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
             </div>
         ` : ''}
 
-        <!-- 3. CONTENU PRINCIPAL ADAPTÉ À L'INPUT -->
-        ${primaryContentHtml}
+        <!-- ESPACE DE TRAVAIL 2 COLONNES : CONTENU STRUCTURÉ À GAUCHE + CARTOGRAPHIE FIXE À DROITE -->
+        <div class="workbench-split">
+            <div class="workbench-left">
+                <!-- CONTENU PRINCIPAL ADAPTÉ À L'INPUT -->
+                ${primaryContentHtml}
 
-        <!-- 4. VOLET COMPLÉMENTAIRE REPLIÉ AU BESOIN -->
-        ${secondaryLensHtml}
+                <!-- VOLET COMPLÉMENTAIRE REPLIÉ AU BESOIN -->
+                ${secondaryLensHtml}
 
-        <!-- 5. OUTILS AVANCÉS « AU BESOIN » -->
-        <div class="turn-actions-bar">
-            <div class="turn-tools">
-                <button type="button" class="tool-pill" data-drawer="reasoning">Raisonnement &amp; exclusions</button>
-                <button type="button" class="tool-pill" data-drawer="playbook">Plan d'action &amp; Gap</button>
-                <button type="button" class="tool-pill" data-drawer="whatif">Simuler « Et si… ? »</button>
-                <button type="button" class="tool-pill" id="btn-inline-pdf">Dossier PDF</button>
-                <button type="button" class="tool-pill" id="btn-inline-md">Markdown</button>
-                <button type="button" class="tool-pill" data-drawer="trace">Trace d'audit</button>
+                <!-- OUTILS AVANCÉS « AU BESOIN » -->
+                <div class="turn-actions-bar">
+                    <div class="turn-tools">
+                        <button type="button" class="tool-pill" data-drawer="reasoning">Raisonnement &amp; exclusions</button>
+                        <button type="button" class="tool-pill" data-drawer="playbook">Plan d'action &amp; Gap</button>
+                        <button type="button" class="tool-pill" data-drawer="whatif">Simuler « Et si… ? »</button>
+                        <button type="button" class="tool-pill" id="btn-inline-pdf">Dossier PDF</button>
+                        <button type="button" class="tool-pill" id="btn-inline-md">Markdown</button>
+                        <button type="button" class="tool-pill" data-drawer="trace">Trace d'audit</button>
+                    </div>
+                    <span class="turn-model-note">${isRiskMode ? 'Reformulation des scénarios en cours (LLM local)…' : 'Synthèse par référentiel en cours (LLM local)…'}</span>
+                </div>
+                <div id="tool-drawer" class="on-demand-drawer" hidden></div>
             </div>
-            <span class="turn-model-note">${isRiskMode ? 'Reformulation des scénarios en cours (LLM local)…' : 'Synthèse par référentiel en cours (LLM local)…'}</span>
+
+            <aside class="workbench-right">
+                <div class="card-block graph-card graph-card-sticky">
+                    <div class="card-block-head">
+                        <div>
+                            <span class="block-kicker">${isRiskMode ? 'Cartographie risques & barrières' : 'Cartographie réglementaire'}</span>
+                        </div>
+                        <div class="graph-mode-switch">
+                            <button type="button" class="mode-link active" data-gmode="decision">Décisionnelle</button>
+                            <button type="button" class="mode-link" data-gmode="full">Complète</button>
+                            <button type="button" class="mode-link" id="btn-cy-fit" title="Recentrer la vue">Recentrer</button>
+                        </div>
+                    </div>
+                    <div class="cy-canvas cy-canvas-split" id="cy-decision"></div>
+                    <div class="graph-card-foot">
+                        <span class="gleg"><i style="background:#111214;"></i>Architecture</span>
+                        <span class="gleg"><i style="background:#DC2626;"></i>Risque</span>
+                        <span class="gleg"><i style="background:#15803D;"></i>Barrière</span>
+                        <span class="gleg"><i style="background:#B45309;"></i>Obligation</span>
+                        <span class="gleg-hint">Cliquez un nœud · Molette pour zoomer</span>
+                    </div>
+                </div>
+            </aside>
         </div>
-        <div id="tool-drawer" class="on-demand-drawer" hidden></div>
     `;
 
     // Réappliquer immédiatement les reformulations déjà en mémoire si l'utilisateur bascule d'angle
@@ -734,7 +747,7 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
         renderMainAnalysisTurn(turnEl, analysis, isRiskMode ? 'compliance_audit' : 'risk_direct');
     });
 
-    // Initialiser le graphe décisionnel en première vue
+    // Initialiser le graphe décisionnel dans le panneau droit
     const cyContainer = turnEl.querySelector('#cy-decision');
     const openById = (id) => {
         if (!id) return;
@@ -743,6 +756,10 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
     };
     if (currentCy) { currentCy.destroy(); currentCy = null; }
     currentCy = renderDecisionGraph(cyContainer, analysis.decision_graph, { onNodeClick: openById });
+
+    turnEl.querySelector('#btn-cy-fit')?.addEventListener('click', () => {
+        if (currentCy) { currentCy.resize(); currentCy.fit(undefined, 20); }
+    });
 
     // Clic sur tout élément sourcé (tuile, mitigation, règle AI Act, chip ATLAS/OWASP) -> ouvre la source officielle
     turnEl.querySelectorAll('[data-open-id]').forEach(btn => {

@@ -83,8 +83,9 @@ export function renderDecisionGraph(containerEl, decisionGraph, { onNodeClick } 
         cols[c].push(n);
     }
 
-    const colX = [115, 365, 625, 875];
-    const rowStep = 94;
+    const isCompactPanel = (containerEl.clientWidth || 800) < 700;
+    const colX = isCompactPanel ? [96, 308, 524, 738] : [115, 365, 625, 875];
+    const rowStep = isCompactPanel ? 96 : 94;
     const headerY = 26;
     const startY = 92;
 
