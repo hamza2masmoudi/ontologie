@@ -34,6 +34,8 @@ from cartographe.models import (
     NarrateScenariosResponse,
     NodeDetail,
     ReferentielSummariesResponse,
+    RefineRequest,
+    RefineResponse,
     SourceInfo,
     StatsResponse,
     SynthesizeRequest,
@@ -46,6 +48,7 @@ from cartographe.retrieve.pipeline import (
     generate_brief_for_response,
     generate_referentiel_summaries,
     generate_risk_scenario_narratives,
+    refine_analysis_live,
     stream_synthesis_markdown,
     verify_prose_grounding,
 )
@@ -323,6 +326,33 @@ async def extract_doc_endpoint(
         extracted_text=doc.extracted_text,
         truncated=doc.truncated,
     )
+
+
+@app.post("/v1/refine", response_model=RefineResponse, tags=["Analysis"])
+async def refine_endpoint(
+    request: RefineRequest,
+    repo: GraphRepo = Depends(get_repo_dep),
+    llm: LLMClient = Depends(get_llm_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Détecte si un message de suivi modifie l'architecture/les hypothèses et recalcule en direct
+    l'analyse complète + le delta + la cartographie."""
+    res = await refine_analysis_live(
+        base_text=request.base_text,
+        refinement=request.refinement,
+        options=request.options,
+        repo=repo,
+        llm_client=llm,
+        force_recalculate=request.force_recalculate,
+    )
+    if res.get("analysis") is not None:
+        updated_req = AnalyzeRequest(
+            text=res["updated_text"],
+            options=request.options.model_copy(update={"include_brief": False}),
+        )
+        ckey = _req_cache_key(updated_req, include_brief_flag=False)
+        _lru_put(_analyze_cache, ckey, res["analysis"])
+    return RefineResponse(**res)
 
 
 @app.post("/v1/synthesize/stream", tags=["Analysis"])

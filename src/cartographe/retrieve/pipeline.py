@@ -554,3 +554,161 @@ async def generate_risk_scenario_narratives(
         merged[sid] = item
 
     return merged, llm_client.resolved_model_name
+
+
+_QUESTION_ONLY_RE = re.compile(
+    r"^\s*(?:explique|résume|resume|synthétise|synthetise|pourquoi|comment\s+(?:mettre|implémenter|configurer|détecter|corriger|répondre)|quelles?\s+(?:règles?|preuves?|clauses?|mesures?|étapes?)|détaille|detaille|donne-?moi|peux-?tu|que\s+signifie|c['’]est\s+quoi)\b",
+    re.I,
+)
+_ARCH_MOD_RE = re.compile(
+    r"\b(en\s+fait|finalement|désormais|plutôt|plutot|et\s+si|passe\w*\s+en|passons\s+en|ajoute\w*|ajoutons|retire\w*|supprime\w*|remplace\w*|change\w*|on\s+est|nous\s+sommes|on\s+a\s+déjà|nous\s+avons\s+déjà|sans\s+(?:écriture|ecriture|mcp|rag|validation|cloisonnement|acl|outil)|en\s+lecture\s+seule|read-?only|marque\s+blanche|auto-?hébergé|open-?weights|fine-?tun\w*|fournisseur|déployeur|importateur|distributeur|sso|waf|dlp|siem|edr|mcp|rag|multi-?agent|edge\s*ai|mlops)\b",
+    re.I,
+)
+
+
+def is_refinement_architecture_update(refinement: str, force: bool = False) -> bool:
+    """Détermine si un message de suivi modifie l'architecture/le contexte (recalcul live)
+    ou pose simplement une question d'explication."""
+    if force:
+        return True
+    txt = (refinement or "").strip()
+    if not txt:
+        return False
+    has_mod = bool(_ARCH_MOD_RE.search(txt))
+    is_pure_q = bool(_QUESTION_ONLY_RE.search(txt))
+    if has_mod and not is_pure_q:
+        return True
+    # Même avec une forme interrogative ("Et si on passe en lecture seule ?"), déclencher le recalcul
+    if re.search(r"\b(et\s+si|what\s+if|si\s+on\s+(?:passe|ajoute|retire|supprime|remplace|utilise|déploie|fine-?tune))\b", txt, re.I):
+        return True
+    return False
+
+
+def _deterministic_merge_refinement(base_text: str, refinement: str) -> str:
+    """Fusion déterministe consciente des contradictions majeures (repli si aucun LLM actif)."""
+    updated = base_text.strip()
+    low_ref = refinement.lower()
+
+    # Neutraliser les clauses explicitement annulées par la modification
+    if re.search(r"\b(lecture\s+seule|read-?only|sans\s+(?:écriture|ecriture|mcp|erp))\b", low_ref):
+        updated = re.sub(
+            r"[^.,;]*\b(en\s+écritur\w*|en\s+ecritur\w*|serveur\s+mcp|via\s+mcp|virements?|paiements?)\b[^.,;]*",
+            "",
+            updated,
+            flags=re.I,
+        )
+    if re.search(r"\b(fournisseur|éditeur|provider)\b", low_ref) and re.search(r"\b(pas\s+déployeur|en\s+fait|finalement|nous\s+sommes)\b", low_ref):
+        updated = re.sub(r"\b(déployeur|deployeur|déployons|déploie)\b", "", updated, flags=re.I)
+    if re.search(r"\b(déployeur|deployeur)\b", low_ref) and re.search(r"\b(pas\s+fournisseur|en\s+fait|finalement|nous\s+sommes)\b", low_ref):
+        updated = re.sub(r"\b(fournisseur|développons|éditeur)\b", "", updated, flags=re.I)
+    if re.search(r"\b(open-?weights|auto-?hébergé|on-?premise|llama|qwen|mistral)\b", low_ref):
+        updated = re.sub(r"\b(gpt-?4\w*|openai|azure\s+openai|api\s+llm|chatgpt)\b", "", updated, flags=re.I)
+
+    updated = re.sub(r"\s{2,}", " ", updated).strip(" ,;.")
+    return f"{updated}. Précision / évolution : {refinement.strip()}"[:7900]
+
+
+async def merge_architecture_refinement(
+    base_text: str,
+    refinement: str,
+    llm_client: LLMClient | None = None,
+) -> str:
+    """Fusionne proprement une modification d'architecture dans le texte de référence en supprimant
+    ce que l'utilisateur vient de contredire ou remplacer."""
+    if llm_client is None or llm_client.provider in ("none", "off", "disabled", ""):
+        return _deterministic_merge_refinement(base_text, refinement)
+
+    system_prompt = (
+        "Tu mets à jour la description factuelle d'une architecture IA à partir d'une précision ou d'un changement demandé par l'utilisateur.\n"
+        "Réponds UNIQUEMENT en JSON : {\"updated_text\": \"...\"}\n"
+        "Règles strictes :\n"
+        "- Produis 2 à 4 phrases factuelles en français (ou dans la langue d'origine) décrivant la NOUVELLE architecture complète.\n"
+        "- Applique strictement la modification demandée et SUPPRIME les anciens éléments contredits (ex: si l'utilisateur passe en lecture seule, retire les appels en écriture/virements/MCP).\n"
+        "- Conserve tous les autres faits non contredits (secteur, rôle, données, contrôles existants).\n"
+        "- N'ajoute aucun conseil ni commentaire."
+    )
+    user_payload = json.dumps(
+        {"description_actuelle": base_text.strip()[:3000], "modification_utilisateur": refinement.strip()[:800]},
+        ensure_ascii=False,
+    )
+    out = await llm_client.generate_json(
+        system_prompt=system_prompt,
+        user_data=user_payload,
+        max_tokens=260,
+        use_strict_schema=False,
+    )
+    if isinstance(out, dict):
+        merged_txt = str(out.get("updated_text") or "").strip()
+        if len(merged_txt) >= 25:
+            return merged_txt[:7900]
+    return _deterministic_merge_refinement(base_text, refinement)
+
+
+async def refine_analysis_live(
+    base_text: str,
+    refinement: str,
+    options,
+    repo: GraphRepo,
+    llm_client: LLMClient | None = None,
+    force_recalculate: bool = False,
+) -> dict:
+    """Recalcule en direct l'analyse complète et le delta Avant/Après lorsque le message de suivi
+    modifie l'architecture ou les hypothèses."""
+    if not is_refinement_architecture_update(refinement, force=force_recalculate):
+        return {"is_architecture_update": False, "updated_text": base_text, "delta_headline": "", "changes": {}, "analysis": None}
+
+    fast_opts = options.model_copy(update={"include_brief": False})
+    before_resp = await analyze_text(AnalyzeRequest(text=base_text, options=fast_opts), repo, llm_client=None)
+    updated_text = await merge_architecture_refinement(base_text, refinement, llm_client=llm_client)
+    after_resp = await analyze_text(AnalyzeRequest(text=updated_text, options=fast_opts), repo, llm_client=llm_client)
+
+    sc_b = {s["title"] for s in (before_resp.risk_scenarios or [])}
+    sc_a = {s["title"] for s in (after_resp.risk_scenarios or [])}
+    added_sc = sorted(sc_a - sc_b)
+    removed_sc = sorted(sc_b - sc_a)
+
+    rr_b = before_resp.reasoning_report or {}
+    rr_a = after_resp.reasoning_report or {}
+    rules_b = {r["article_ref"] for r in (rr_b.get("applicable_rules") or [])}
+    rules_a = {r["article_ref"] for r in (rr_a.get("applicable_rules") or [])}
+    added_rules = sorted(rules_a - rules_b)
+    removed_rules = sorted(rules_b - rules_a)
+
+    p0_b = sum(1 for a in (rr_b.get("recommended_actions") or []) if a.get("priority") == "P0")
+    p0_a = sum(1 for a in (rr_a.get("recommended_actions") or []) if a.get("priority") == "P0")
+    role_b = (before_resp.executive_summary or {}).get("role")
+    role_a = (after_resp.executive_summary or {}).get("role")
+
+    bits: list[str] = []
+    if len(after_resp.risk_scenarios) != len(before_resp.risk_scenarios):
+        diff_sc = len(after_resp.risk_scenarios) - len(before_resp.risk_scenarios)
+        bits.append(f"{'+' if diff_sc > 0 else ''}{diff_sc} scénario(s)")
+    if p0_a != p0_b:
+        diff_p0 = p0_a - p0_b
+        bits.append(f"{'+' if diff_p0 > 0 else ''}{diff_p0} priorité(s) P0")
+    if added_rules or removed_rules:
+        bits.append(f"+{len(added_rules)} / -{len(removed_rules)} obligation(s) AI Act")
+    if role_a != role_b:
+        bits.append(f"rôle : {role_b} → {role_a}")
+
+    headline = (
+        "Cartographie et analyse mises à jour : " + " · ".join(bits) + "."
+        if bits
+        else "Cartographie et analyse recalculées avec votre précision."
+    )
+    return {
+        "is_architecture_update": True,
+        "updated_text": updated_text,
+        "delta_headline": headline,
+        "changes": {
+            "added_scenarios": added_sc[:4],
+            "removed_scenarios": removed_sc[:4],
+            "added_rules": added_rules[:6],
+            "removed_rules": removed_rules[:6],
+            "p0_before": p0_b,
+            "p0_after": p0_a,
+            "role_before": role_b,
+            "role_after": role_a,
+        },
+        "analysis": after_resp,
+    }

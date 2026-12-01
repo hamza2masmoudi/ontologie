@@ -223,6 +223,28 @@ export function renderDecisionGraph(containerEl, decisionGraph, { onNodeClick } 
                 },
             },
             {
+                selector: 'node.dg-dimmed, edge.dg-dimmed',
+                style: {
+                    'opacity': 0.16,
+                },
+            },
+            {
+                selector: 'node.dg-focus',
+                style: {
+                    'border-width': 3,
+                    'border-color': '#111214',
+                    'opacity': 1,
+                },
+            },
+            {
+                selector: 'edge.dg-focus',
+                style: {
+                    'width': 2.6,
+                    'line-opacity': 1,
+                    'opacity': 1,
+                },
+            },
+            {
                 selector: 'edge.dg-edge',
                 style: {
                     'width': 1.4,
@@ -364,4 +386,22 @@ export function renderFullGraph(containerEl, graphData, { onNodeClick } = {}) {
     }, 30);
 
     return cy;
+}
+
+/**
+ * Met en surbrillance dans la cartographie de droite le nœud d'un scénario (et son chemin entrée -> risque <- barrières).
+ * Passer threatId=null pour réinitialiser.
+ */
+export function highlightDecisionScenario(cy, threatId) {
+    if (!cy) return;
+    cy.elements().removeClass('dg-dimmed dg-focus');
+    if (!threatId) return;
+    const target = cy.getElementById(`dg:threat:${threatId}`);
+    if (!target || !target.length) return;
+    const hood = target.closedNeighborhood();
+    // Inclure aussi le nœud racine (dg:context) relié à la surface
+    const root = cy.getElementById('dg:context');
+    const keep = hood.union(hood.edgesWith(root)).union(root).union(cy.nodes('.col-header'));
+    cy.elements().difference(keep).addClass('dg-dimmed');
+    hood.addClass('dg-focus');
 }

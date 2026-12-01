@@ -4,6 +4,7 @@
 import {
     renderDecisionGraph,
     renderFullGraph,
+    highlightDecisionScenario,
     REFERENTIEL_COLORS,
     REFERENTIEL_LABELS,
 } from './graph.js';
@@ -13,6 +14,7 @@ const API_BASE = '/v1';
 // ===== ÉTAT DE SESSION (EN RAM UNIQUEMENT — R8) =====
 let activeBaseText = '';
 let currentAnalysis = null;
+let mainTurnEl = null;
 let itemsById = new Map();
 let chatHistory = []; // [{ role: 'user'|'assistant', content: string }]
 let isBusy = false;
@@ -216,6 +218,7 @@ async function startNewAnalysis(text, displayPrompt = null) {
     turnEl.className = 'assistant-turn';
     turnEl.innerHTML = `<div class="turn-loading">Analyse du graphe officiel en cours…</div>`;
     chatThread.appendChild(turnEl);
+    mainTurnEl = turnEl;
 
     const reqOptions = { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' };
 
@@ -338,33 +341,99 @@ async function fetchReferentielSummaries(turnEl, payload, analysisRef) {
     }
 }
 
-// ===== 2. QUESTION DE SUIVI CONVERSATIONNELLE =====
-async function sendFollowup(question) {
+// ===== 2. QUESTION DE SUIVI VIVANTE : RECALCUL LIVE + CARTOGRAPHIE OU RÉPONSE EXPLICATIVE =====
+async function sendFollowup(question, forceRecalculate = false) {
     if (!question || !activeBaseText || isBusy) return;
     isBusy = true;
     followupInput.value = '';
     followupInput.style.height = 'auto';
     btnFollowup.disabled = true;
 
-    appendUserBubble(question);
+    if (!forceRecalculate) appendUserBubble(question);
 
     const turnEl = document.createElement('article');
     turnEl.className = 'assistant-turn followup-turn';
-    turnEl.innerHTML = `
-        <div class="prose-block prose-stream"><span class="stream-cursor"></span></div>
-        <div class="turn-foot-meta"><span class="turn-model-note">Rédaction ancrée sur l'analyse…</span></div>
-    `;
+    turnEl.innerHTML = `<div class="turn-loading">${forceRecalculate ? 'Recalcul de l\'analyse et de la cartographie…' : 'Analyse de votre suivi…'}</div>`;
     chatThread.appendChild(turnEl);
     turnEl.scrollIntoView({ behavior: 'smooth', block: 'end' });
 
-    const proseEl = turnEl.querySelector('.prose-stream');
-    const metaModelEl = turnEl.querySelector('.turn-model-note');
+    const reqOptions = { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' };
 
     try {
+        // Étape 1 : détecter si le suivi modifie l'architecture / les hypothèses (recalcul live!)
+        const refResp = await fetch(`${API_BASE}/refine`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                base_text: activeBaseText,
+                refinement: question,
+                force_recalculate: forceRecalculate,
+                options: reqOptions,
+            }),
+        });
+        const refData = refResp.ok ? await refResp.json() : { is_architecture_update: false };
+
+        if (refData.is_architecture_update && refData.analysis) {
+            // Mettre à jour en direct le contexte, les scénarios et la cartographie à droite !
+            activeBaseText = refData.updated_text || activeBaseText;
+            currentAnalysis = refData.analysis;
+            indexAnalysisItems(currentAnalysis);
+
+            if (mainTurnEl) {
+                renderMainAnalysisTurn(mainTurnEl, currentAnalysis);
+                const bgPayload = { text: activeBaseText, options: reqOptions };
+                if ((currentAnalysis.risk_scenarios || []).length) {
+                    fetchScenarioNarratives(mainTurnEl, bgPayload, currentAnalysis);
+                }
+                fetchReferentielSummaries(mainTurnEl, bgPayload, currentAnalysis);
+            }
+
+            const ch = refData.changes || {};
+            const removed = [...(ch.removed_scenarios || []), ...(ch.removed_rules || []).map(r => `AI Act ${r}`)];
+            const added = [...(ch.added_scenarios || []), ...(ch.added_rules || []).map(r => `AI Act ${r}`)];
+            turnEl.innerHTML = `
+                <div class="delta-card">
+                    <div class="delta-card-head">
+                        <span class="delta-badge">Analyse &amp; cartographie mises à jour</span>
+                        <strong>${escapeHtml(refData.delta_headline)}</strong>
+                    </div>
+                    ${(removed.length || added.length) ? `
+                        <div class="delta-lists">
+                            ${removed.length ? `<div class="delta-col delta-good"><span>Écartés / évités</span><ul>${removed.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>` : ''}
+                            ${added.length ? `<div class="delta-col delta-risk"><span>Nouveaux éléments</span><ul>${added.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>` : ''}
+                        </div>
+                    ` : ''}
+                    <div class="delta-foot">
+                        <button type="button" class="mode-switch-btn" id="btn-scroll-workspace">↑ Voir la cartographie mise à jour</button>
+                    </div>
+                </div>
+            `;
+            turnEl.querySelector('#btn-scroll-workspace')?.addEventListener('click', () => {
+                mainTurnEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+            chatHistory.push({ role: 'user', content: question });
+            chatHistory.push({ role: 'assistant', content: refData.delta_headline });
+            return;
+        }
+
+        // Sinon : question pure d'explication -> réponse streamée ancrée sur l'analyse à jour + bouton recalcul optionnel
+        turnEl.innerHTML = `
+            <div class="prose-block prose-stream"><span class="stream-cursor"></span></div>
+            <div class="turn-foot-meta">
+                <span class="turn-model-note">Rédaction ancrée sur l'analyse…</span>
+                <button type="button" class="mode-switch-btn btn-force-refine" title="Intégrer cette précision dans l'architecture et recalculer la cartographie">
+                    ↻ Recalculer la cartographie avec cette précision
+                </button>
+            </div>
+        `;
+        const proseEl = turnEl.querySelector('.prose-stream');
+        const metaModelEl = turnEl.querySelector('.turn-model-note');
+        turnEl.querySelector('.btn-force-refine')?.addEventListener('click', () => sendFollowup(question, true));
+
         const finalText = await streamIntoElement(
             {
                 text: activeBaseText,
-                options: { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' },
+                options: reqOptions,
                 followup_question: question,
                 history: chatHistory.slice(-6),
             },
@@ -374,7 +443,7 @@ async function sendFollowup(question) {
         chatHistory.push({ role: 'user', content: question });
         if (finalText) chatHistory.push({ role: 'assistant', content: finalText });
     } catch {
-        proseEl.innerHTML = '<p style="color:var(--p0-ink);">Impossible de générer la réponse de suivi.</p>';
+        turnEl.innerHTML = '<p style="color:var(--p0-ink);font-size:0.85rem;">Impossible de traiter ce message de suivi.</p>';
     } finally {
         isBusy = false;
         btnFollowup.disabled = followupInput.value.trim().length === 0;
@@ -537,7 +606,7 @@ function renderRiskScenariosBlock(scenarios, actions) {
             </div>
             <div class="scenario-cards-list">
                 ${primaryScenarios.map(sc => `
-                    <article class="scenario-card" data-scenario-card="${escapeHtml(sc.id)}">
+                    <article class="scenario-card" data-scenario-card="${escapeHtml(sc.id)}" data-threat-id="${escapeHtml(sc.threat_id || '')}">
                         ${renderScenarioCardInner(sc)}
                     </article>
                 `).join('')}
@@ -546,7 +615,7 @@ function renderRiskScenariosBlock(scenarios, actions) {
                     const sev = (sc.severity || 'elevee').toLowerCase();
                     const sevLbl = sev === 'critique' ? 'CRITIQUE' : sev === 'elevee' ? 'ÉLEVÉE' : 'MOYENNE';
                     return `
-                        <details class="scenario-collapsed" data-scenario-card="${escapeHtml(sc.id)}">
+                        <details class="scenario-collapsed" data-scenario-card="${escapeHtml(sc.id)}" data-threat-id="${escapeHtml(sc.threat_id || '')}">
                             <summary class="scenario-collapsed-head">
                                 <div class="scenario-top-meta">
                                     <span class="sc-id">${escapeHtml(sc.id)}</span>
@@ -820,6 +889,14 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
     // Clic sur tout élément sourcé -> modale officielle
     turnEl.querySelectorAll('[data-open-id]').forEach(btn => {
         btn.addEventListener('click', () => openById(btn.dataset.openId));
+    });
+
+    // Interaction bidirectionnelle Gauche <-> Droite : survol d'un scénario -> surbrillance dans la cartographie
+    turnEl.querySelectorAll('[data-threat-id]').forEach(card => {
+        const tid = card.dataset.threatId;
+        if (!tid) return;
+        card.addEventListener('mouseenter', () => highlightDecisionScenario(currentCy, tid));
+        card.addEventListener('mouseleave', () => highlightDecisionScenario(currentCy, null));
     });
 
     // Bascule Synthèse / Graphe complet

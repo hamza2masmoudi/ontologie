@@ -520,6 +520,21 @@ class NarrateScenariosResponse(BaseModel):
     elapsed_ms: int = 0
 
 
+class RefineRequest(BaseModel):
+    base_text: str = Field(..., min_length=1, max_length=8000)
+    refinement: str = Field(..., min_length=1, max_length=2000)
+    force_recalculate: bool = False
+    options: "AnalyzeOptions" = Field(default_factory=lambda: AnalyzeOptions())
+
+
+class RefineResponse(BaseModel):
+    is_architecture_update: bool = False
+    updated_text: str = ""
+    delta_headline: str = ""
+    changes: dict = Field(default_factory=dict)
+    analysis: Optional[AnalyzeResponse] = None
+
+
 class DiffRequest(BaseModel):
     text_before: str = Field(..., min_length=1, max_length=8000)
     text_after: str = Field(..., min_length=1, max_length=8000)

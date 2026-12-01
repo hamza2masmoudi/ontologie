@@ -277,6 +277,9 @@ def ingest_sources(
             "edges": len(map_edges),
             "counts": {"native": len(native_edges), "candidates": len(cand_edges)},
         }
+        from cartographe.ingest.enrich_graph import run_structural_enrichment
+        struct_counts = run_structural_enrichment(cdir)
+        results["structural"] = {"nodes": 0, "edges": sum(struct_counts.values()), "counts": struct_counts}
 
     return results
 

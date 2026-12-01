@@ -760,3 +760,23 @@ body {
 .turn-status-line {
     display: flex; justify-content: flex-end; padding-top: 0.15rem;
 }
+
+/* ===== CARTE DELTA RECALCUL LIVE (SUIVI VIVANT) ===== */
+.delta-card {
+    background: var(--surface); border: 1px solid var(--ok-border); border-left: 3px solid var(--ok-ink);
+    border-radius: var(--r-md); padding: 0.85rem 1rem;
+    display: flex; flex-direction: column; gap: 0.6rem;
+}
+.delta-card-head { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; font-size: 0.85rem; }
+.delta-badge {
+    font-family: var(--font-mono); font-size: 0.67rem; font-weight: 600; text-transform: uppercase;
+    padding: 0.14rem 0.45rem; border-radius: 3px; background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-border);
+}
+.delta-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.65rem; font-size: 0.79rem; }
+.delta-col { padding: 0.55rem 0.7rem; border-radius: var(--r-sm); border: 1px solid var(--border); }
+.delta-col span { display: block; font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; }
+.delta-col ul { padding-left: 1rem; margin: 0; line-height: 1.45; }
+.delta-good { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+.delta-risk { background: var(--p0-bg); border-color: var(--p0-border); color: var(--p0-ink); }
+.delta-foot { display: flex; justify-content: flex-end; }
+.turn-foot-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }

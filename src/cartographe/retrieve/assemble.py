@@ -209,9 +209,24 @@ def assemble_response(
     max_excerpt = min(1200, int(ret_cfg.get("max_excerpt_chars", 1200)))
 
     # 1. Regrouper les nœuds de référentiels par (source_id, source_version) — filtrés par le moteur d'applicabilité
+    # + Déduplication fondée sur les vraies arêtes SUPERSEDES du graphe (ex. OWASP LLM 2026 remplace OWASP LLM 2025)
+    superseded_ids: set[str] = {
+        e.target_id
+        for e in traversal.edges
+        if e.type.value == "SUPERSEDES" and e.source_id in traversal.nodes
+    }
+    has_owasp_2026 = any(
+        n.provenance.source_id == "owasp-llm-2026"
+        for n in traversal.nodes.values()
+        if not n.id.startswith("concept:")
+    )
+
     ref_nodes = [
         n for n in traversal.nodes.values()
-        if not n.id.startswith("concept:") and not is_node_excluded_by_reasoning(n, reasoning)
+        if not n.id.startswith("concept:")
+        and not is_node_excluded_by_reasoning(n, reasoning)
+        and n.id not in superseded_ids
+        and not (has_owasp_2026 and n.provenance.source_id == "owasp-llm-2025")
     ]
     ref_nodes.sort(key=lambda n: (-traversal.scores.get(n.id, 0.0), n.id))
 
@@ -486,21 +501,43 @@ def assemble_response(
         name: {"layer": name, "focus": focus, "actions": [], "mitigated_risks": []}
         for name, focus, _ in layer_rules
     }
-    # Indexer quels risques sont atténués par chaque mesure + quels référentiels sont couverts (effet levier)
+    # Indexer les relations riches du graphe : MITIGATES, CAUSES, ACHIEVES_TACTIC, EVIDENCED_BY, SANCTIONED_BY
     mitigates_targets: dict[str, list[str]] = defaultdict(list)
     mitigated_by_risk: dict[str, list[str]] = defaultdict(list)
+    harms_by_attack: dict[str, list[str]] = defaultdict(list)
+    tactics_by_attack: dict[str, list[str]] = defaultdict(list)
+    evidences_by_defense: dict[str, list[str]] = defaultdict(list)
+    sanctions_by_norm: dict[str, list[str]] = defaultdict(list)
     linked_refs: dict[str, set[str]] = defaultdict(set)
     for e in traversal.edges:
-        if e.type.value == "MITIGATES" and e.target_id in traversal.nodes and e.source_id in traversal.nodes:
-            mitigates_targets[e.source_id].append(traversal.nodes[e.target_id].label_fr[:60])
+        if e.source_id not in traversal.nodes or e.target_id not in traversal.nodes:
+            continue
+        et = e.type.value
+        sn = traversal.nodes[e.source_id]
+        tn = traversal.nodes[e.target_id]
+        if et == "MITIGATES":
+            mitigates_targets[e.source_id].append(tn.label_fr[:60])
             mitigated_by_risk[e.target_id].append(e.source_id)
-        if e.source_id in traversal.nodes and e.target_id in traversal.nodes:
-            src_ref = traversal.nodes[e.source_id].provenance.source_id
-            tgt_ref = traversal.nodes[e.target_id].provenance.source_id
-            if src_ref and not src_ref.startswith("terminologie"):
-                linked_refs[e.target_id].add(src_ref)
-            if tgt_ref and not tgt_ref.startswith("terminologie"):
-                linked_refs[e.source_id].add(tgt_ref)
+        elif et == "CAUSES":
+            disp_h, _ = _clean_title(tn, options.language)
+            if disp_h not in harms_by_attack[e.source_id]:
+                harms_by_attack[e.source_id].append(disp_h)
+        elif et == "ACHIEVES_TACTIC":
+            if tn.label_fr not in tactics_by_attack[e.source_id]:
+                tactics_by_attack[e.source_id].append(tn.label_fr)
+        elif et == "EVIDENCED_BY":
+            if tn.label_fr not in evidences_by_defense[e.source_id]:
+                evidences_by_defense[e.source_id].append(tn.label_fr)
+        elif et == "SANCTIONED_BY":
+            sref_s = tn.provenance.source_ref or tn.label_fr
+            if sref_s not in sanctions_by_norm[e.source_id]:
+                sanctions_by_norm[e.source_id].append(sref_s)
+        src_ref = sn.provenance.source_id
+        tgt_ref = tn.provenance.source_id
+        if src_ref and not src_ref.startswith("terminologie"):
+            linked_refs[e.target_id].add(src_ref)
+        if tgt_ref and not tgt_ref.startswith("terminologie"):
+            linked_refs[e.source_id].add(tgt_ref)
 
     action_by_id: dict[str, dict] = {}
     for pr in par_referentiel:
@@ -818,15 +855,27 @@ def assemble_response(
 
                 sc_idx = len(risk_scenarios) + 1
                 ref_tag = f"{rk['referentiel']} {rk.get('source_ref', '')}".strip()
+                tactics = tactics_by_attack.get(rk_id, [])
+                harms = harms_by_attack.get(rk_id, [])
+                tactic_note = f" — tactique {tactics[0]}" if tactics else ""
+                harm_note = (
+                    f"Impact relié dans le graphe : {', '.join(harms[:2])}."
+                    if harms
+                    else f"Compromission directe de la surface « {surf} » (intégrité, confidentialité ou disponibilité)."
+                )
+                for m in mits:
+                    evs = evidences_by_defense.get(m.get("node_id") or "", [])
+                    if evs:
+                        m["evidence_type"] = evs[0]
                 risk_scenarios.append({
                     "id": f"SC-{sc_idx:02d}",
                     "threat_id": f"G-{sc_idx:02d}",
                     "title": rk["title"],
                     "severity": "elevee",
                     "surface": surf,
-                    "step_1_entry": f"Surface exposée : {surf}.",
+                    "step_1_entry": f"Exploitation ciblant la surface « {surf} »{tactic_note}.",
                     "step_2_exploit": f"{rk.get('short_summary') or rk['title']} ({ref_tag}).",
-                    "step_3_impact": "Risque opérationnel ou de sécurité identifié directement dans le graphe officiel.",
+                    "step_3_impact": harm_note,
                     "blind_spot": None,
                     "framework_codes": [rk.get("source_ref") or rk["referentiel"]],
                     "source_nodes": [{"id": rk_id, "referentiel": rk["referentiel"], "source_ref": rk.get("source_ref", ""), "title": rk["title"]}],
