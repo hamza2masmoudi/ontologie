@@ -375,6 +375,10 @@ def assemble_response(
         assumptions.append(f"Rôle détecté : {clean_ctx['role_detecte']}.")
 
     all_warnings = list(warnings)
+    if reasoning is not None and reasoning.r9_notices:
+        for notice in reasoning.r9_notices:
+            if notice not in all_warnings:
+                all_warnings.append(notice)
     has_inferred_edges = any(
         e.provenance.asserted_by.value not in ("source", "spec")
         and e.provenance.review_status != ReviewStatus.VALIDATED
@@ -659,6 +663,7 @@ def assemble_response(
             "proven_threats": [t.model_dump() for t in reasoning.proven_threats],
             "blind_spots": reasoning.blind_spots,
             "recommended_actions": [a.model_dump() for a in reasoning.recommended_actions],
+            "r9_notices": reasoning.r9_notices,
         }
 
     # Graphe décisionnel prouvé (8-12 nœuds CONCRETS en français, reliés aux sources officielles)
@@ -681,11 +686,21 @@ def assemble_response(
     def _add_dg_edge(src: str, tgt: str, label: str, kind: str) -> None:
         dg_edges.append({"source": src, "target": tgt, "label": label, "kind": kind})
 
+    intent = reasoning.fact_sheet.query_intent if reasoning is not None else "build_or_deploy_ai"
     role_name = executive_summary.get("role") or "Système IA"
     root_ctx_id = "dg:context"
+    if intent == "regulatory_lookup":
+        root_label = "Question réglementaire\n(AI Act)"
+    elif intent == "defend_against_ai_attack":
+        root_label = "Votre organisation\n(Défense externe)"
+    elif intent == "shadow_ai_governance":
+        root_label = "Usages internes\n(Shadow AI)"
+    else:
+        root_label = f"Votre système\n({role_name})" if role_name != "Non précisé" else "Votre système IA"
+
     _add_dg_node(
         root_ctx_id,
-        f"Votre système\n({role_name})" if role_name != "Non précisé" else "Votre système IA",
+        root_label,
         col=0,
         role_kind="context",
         referentiel="saisie",
@@ -695,29 +710,55 @@ def assemble_response(
         surface_ids: dict[str, str] = {}
         threat_dg_ids: dict[str, str] = {}
 
-        for th in reasoning.proven_threats[:4]:
-            surf = th.surface
-            if surf not in surface_ids:
-                sid = f"dg:surf:{len(surface_ids)}"
-                surface_ids[surf] = sid
-                _add_dg_node(sid, surf, col=0, role_kind="surface", referentiel="saisie")
-                _add_dg_edge(root_ctx_id, sid, "expose", "context")
-            sid = surface_ids[surf]
+        if intent == "regulatory_lookup":
+            # Afficher les nœuds Pilotage officiels (sanctions & jalons d'application) en colonne 1
+            pilotage_nodes = [
+                n for n in ref_nodes
+                if n.family == Family.PILOTAGE and (
+                    n.kind == "Sanction"
+                    or any(yr in n.label_fr for yr in ("2025", "2026", "2027"))
+                )
+            ]
+            # Prioriser 2 sanctions + 2 jalons majeurs (2025/2026/2027)
+            sanc_nodes = [n for n in pilotage_nodes if n.kind == "Sanction"][:2]
+            mile_nodes = [n for n in pilotage_nodes if n.kind == "Milestone"][:2]
+            for pn in sanc_nodes + mile_nodes:
+                pid = f"dg:pil:{pn.id}"
+                disp, _ = _clean_title(pn, options.language)
+                _add_dg_node(
+                    pid,
+                    disp,
+                    col=1,
+                    role_kind="sanction" if pn.kind == "Sanction" else "obligation",
+                    item_id=pn.id,
+                    referentiel=pn.provenance.source_id,
+                    source_ref=pn.provenance.source_ref,
+                )
+                _add_dg_edge(root_ctx_id, pid, "encadre", "legal")
+        else:
+            for th in reasoning.proven_threats[:4]:
+                surf = th.surface
+                if surf not in surface_ids:
+                    sid = f"dg:surf:{len(surface_ids)}"
+                    surface_ids[surf] = sid
+                    _add_dg_node(sid, surf, col=0, role_kind="surface", referentiel="saisie")
+                    _add_dg_edge(root_ctx_id, sid, "expose", "context")
+                sid = surface_ids[surf]
 
-            tid = f"dg:threat:{th.threat_id}"
-            threat_dg_ids[th.threat_id] = tid
-            linked_nid = th.node_ids[0] if th.node_ids else None
-            ref_src = traversal.nodes[linked_nid].provenance.source_id if (linked_nid and linked_nid in traversal.nodes) else ""
-            _add_dg_node(
-                tid,
-                th.title_fr,
-                col=1,
-                role_kind="threat",
-                item_id=linked_nid,
-                referentiel=ref_src,
-                source_ref=", ".join(th.framework_codes[:2]),
-            )
-            _add_dg_edge(sid, tid, "menace", "attack")
+                tid = f"dg:threat:{th.threat_id}"
+                threat_dg_ids[th.threat_id] = tid
+                linked_nid = th.node_ids[0] if th.node_ids else None
+                ref_src = traversal.nodes[linked_nid].provenance.source_id if (linked_nid and linked_nid in traversal.nodes) else ""
+                _add_dg_node(
+                    tid,
+                    th.title_fr,
+                    col=1,
+                    role_kind="threat",
+                    item_id=linked_nid,
+                    referentiel=ref_src,
+                    source_ref=", ".join(th.framework_codes[:2]),
+                )
+                _add_dg_edge(sid, tid, "menace", "attack")
 
         for act in reasoning.recommended_actions[:4]:
             aid = f"dg:act:{act.code}"
@@ -759,13 +800,23 @@ def assemble_response(
             _add_dg_node(m["id"], m.get("title") or "Mesure", col=2, role_kind="barrier", item_id=m["id"], referentiel=m.get("referentiel", ""))
             _add_dg_edge(root_ctx_id, m["id"], "recommande", "defense")
 
-    decision_graph = {
-        "columns": [
+    if intent == "regulatory_lookup":
+        dg_cols = [
+            {"index": 0, "title": "Question"},
+            {"index": 1, "title": "Sanctions & jalons"},
+            {"index": 2, "title": "Priorités gouvernance"},
+            {"index": 3, "title": "Articles AI Act"},
+        ]
+    else:
+        dg_cols = [
             {"index": 0, "title": "Votre système"},
             {"index": 1, "title": "Risques prouvés"},
             {"index": 2, "title": "Actions A · B · C · D"},
             {"index": 3, "title": "Obligations applicables"},
-        ],
+        ]
+
+    decision_graph = {
+        "columns": dg_cols,
         "nodes": dg_nodes,
         "edges": dg_edges,
     }

@@ -329,6 +329,7 @@ function renderMainAnalysisTurn(turnEl, analysis) {
     const role = exec.role || 'Non précisé';
     const qual = rr.qualification_label || exec.qualification_hint || '';
     const blindSpots = rr.blind_spots || [];
+    const r9Notices = rr.r9_notices || [];
     const actions = rr.recommended_actions || [];
     const threats = rr.proven_threats || [];
     const rules = rr.applicable_rules || [];
@@ -382,11 +383,18 @@ function renderMainAnalysisTurn(turnEl, analysis) {
             <div class="cy-canvas" id="cy-decision"></div>
         </div>
 
-        <!-- 2. SYNTHÈSE VISUELLE SCANNABLE (ANGLES MORTS + TUILES A, B, C, D — ZÉRO PAVÉ DE TEXTE) -->
+        <!-- 2. SYNTHÈSE VISUELLE SCANNABLE (ANGLES MORTS + NOTICES SOURCES R9 + TUILES A, B, C, D — ZÉRO PAVÉ DE TEXTE) -->
         ${blindSpots.length ? `
             <div class="blindspot-strip">
                 <span class="blindspot-badge">Angle mort détecté</span>
                 <span>${escapeHtml(blindSpots[0])}</span>
+            </div>
+        ` : ''}
+
+        ${r9Notices.length ? `
+            <div class="r9-notice-strip">
+                <span class="r9-notice-badge">Périmètre sources</span>
+                <span>${escapeHtml(r9Notices.join(' '))}</span>
             </div>
         ` : ''}
 
@@ -582,6 +590,7 @@ function renderReasoningDrawer(drawerEl, rr) {
     const rules = rr.applicable_rules || [];
     const excluded = rr.excluded_reasons || [];
     const blindSpots = rr.blind_spots || [];
+    const r9Notices = rr.r9_notices || [];
     const actions = rr.recommended_actions || [];
 
     drawerEl.innerHTML = `

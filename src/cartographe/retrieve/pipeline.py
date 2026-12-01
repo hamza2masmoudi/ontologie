@@ -18,6 +18,7 @@ from cartographe.models import AnalyzeRequest, AnalyzeResponse
 from cartographe.nlu.anchor import anchor_entities
 from cartographe.nlu.situation import extract_situation
 from cartographe.reasoning.engine import run_reasoning_engine
+from cartographe.reasoning.facts import extract_fact_sheet_semantic
 from cartographe.repo.base import GraphRepo
 from cartographe.retrieve.assemble import _truncate_words, assemble_response
 from cartographe.retrieve.traverse import traverse_graph
@@ -162,7 +163,8 @@ async def analyze_text(
     situation, warnings = await extract_situation(request.text, llm_client=None)
     reasoning = None
     if not situation.contexte.get("out_of_scope"):
-        reasoning = run_reasoning_engine(request.text)
+        facts = await extract_fact_sheet_semantic(request.text, llm_client=llm_client)
+        reasoning = run_reasoning_engine(request.text, facts=facts)
         # Synchroniser rôle et qualification avec la Fiche de Faits (cohérence absolue)
         role_map = {"provider": "Fournisseur", "deployer": "Deployeur", "importer": "Importateur", "distributor": "Distributeur"}
         if reasoning.fact_sheet.actor_role in role_map:

@@ -466,6 +466,17 @@ body {
     letter-spacing: 0.05em; padding: 0.12rem 0.45rem; border-radius: 3px;
     background: var(--p0-ink); color: #FFFFFF; flex-shrink: 0;
 }
+.r9-notice-strip {
+    display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap;
+    padding: 0.65rem 1rem; border-radius: var(--r-sm);
+    background: var(--p1-bg); border: 1px solid var(--p1-border);
+    font-size: 0.81rem; color: var(--p1-ink); line-height: 1.48;
+}
+.r9-notice-badge {
+    font-family: var(--font-mono); font-size: 0.67rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.05em; padding: 0.12rem 0.45rem; border-radius: 3px;
+    background: var(--p1-ink); color: #FFFFFF; flex-shrink: 0;
+}
 
 .visual-actions-wrap { display: flex; flex-direction: column; gap: 0.55rem; }
 .action-tiles-grid {
