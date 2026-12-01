@@ -118,12 +118,12 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         low,
     ))
     is_external_attack_def = bool(re.search(
-        r"\b((?:nous\s+)?défendre\s+contre|(?:se\s+)?protéger\s+contre|ciblant\s+(?:notre|nos|la)|visant\s+(?:notre|nos|la)|defend\s+against|protect\s+against)\b",
+        r"\b((?:nous\s+)?défendre(?:\s+contre)?|(?:se\s+)?protéger(?:\s+contre)?|on\s+subit|nous\s+subissons|subissons|tentatives?\s+de\s+fraude|fraude\s+au\s+président|ciblant\s+(?:notre|nos|la)|visant\s+(?:notre|nos|la)|defend\s+against|protect\s+against|victim\s+of)\b",
         low,
     )) and bool(re.search(r"\b(phishing|deepfakes?|usurpation|fraude|social\s+engineering|ingénierie\s+sociale|voix\s+clon|voice\s+clon|ransomware|malware)\b", low))
 
     has_shadow_ai = bool(re.search(
-        r"\b(shadow\s*ai|sans\s+gouvernance|sans\s+cadre|usage\s+non\s+autorisé|unauthorized\s+ai|utilisent\s+déjà\s+(?:chatgpt|copilot|claude|gemini)|copient?\s+[^.,;]{0,40}\s+dans\s+(?:chatgpt|copilot|claude|gemini)|collent?\s+[^.,;]{0,40}\s+dans\s+(?:chatgpt|copilot|claude|gemini))\b",
+        r"\b(shadow\s*ai|sans\s+gouvernance|sans\s+cadre|usage\s+non\s+autorisé|unauthorized\s+ai|utilisent\s+déjà\s+(?:chatgpt|copilot|claude|gemini)|copie(?:nt)?\s+[^.,;]{0,40}\s+dans\s+(?:chatgpt|copilot|claude|gemini)|colle(?:nt)?\s+[^.,;]{0,40}\s+dans\s+(?:chatgpt|copilot|claude|gemini))\b",
         low,
     ))
     if has_shadow_ai:
@@ -135,7 +135,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     has_distrib = _has_affirmative(low_self, r"\b(distributeur|revend\w*|distrib\w*|distributor|resell\w*)\b")
     has_buy_or_deploy = _has_affirmative(
         low_self,
-        r"\b(déployeur|deployeur|déploi\w*|deploi\w*|achèt\w*|achet\w*|souscri\w*|utilis\w*\s+(?:en\s+interne|une\s+ia|un\s+outil)|en\s+interne|notre\s+(?:soc|dsi|drh|clinique|hôpital|ministère|équipe|banque)|deployer|deploying|we\s+use|internally|purchasing)\b",
+        r"\b(déployeur|deployeur|déploi\w*|deploi\w*|achèt\w*|achet\w*|souscri\w*|mise\s+en\s+prod\w*\s+d['’]un\s+assistant\s+interne|nos\s+\d+\s+conseillers|utilis\w*\s+(?:en\s+interne|une\s+ia|un\s+outil)|en\s+interne|notre\s+(?:soc|dsi|drh|clinique|hôpital|ministère|équipe|banque)|deployer|deploying|we\s+use|internally|purchasing)\b",
     )
     has_provider_act = _has_affirmative(
         low_self,
@@ -240,11 +240,11 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
             f.sensitive_data.append(dname)
 
     # 9. Capacités d'action (FR + EN)
-    if _has_affirmative(low, r"\b(en\s+écritur\w*|en\s+ecritur\w*|writing\s+to\s+(?:our\s+|the\s+)?(?:erp|api|db)|appelle?\w*\s+(?:notre\s+|l['’])?(?:api\s+)?erp|modifi\w*\s+(?:l['’])?erp|write\s+access)\b"):
+    if _has_affirmative(low, r"\b(en\s+écritur\w*|en\s+ecritur\w*|writing\s+(?:\w+\s+){0,3}to\s+(?:our\s+|the\s+)?(?:erp|api|db|crm)|appelle?\w*\s+(?:notre\s+|l['’])?(?:api\s+)?erp|modif\w*\s+(?:ds|dans|l['’])?(?:\s+notre)?\s*(?:erp|crm)|met\w*\s+à\s+jour\s+(?:le\s+|notre\s+)?(?:crm|erp)|write\s+access)\b"):
         f.action_capabilities.append("write_erp_api")
-    if _has_affirmative(low, r"\b(virements?|paiements?|transactions?\s+financières?|payments?|wire\s+transfers?)\b"):
+    if _has_affirmative(low, r"\b(virements?|paiements?|remboursements?|refunds?|transactions?\s+financières?|payments?|wire\s+transfers?)\b"):
         f.action_capabilities.append("financial_transactions")
-    if _has_affirmative(low, r"\b(exécution\s+de\s+code|code\s+execution|shell|bash)\b"):
+    if _has_affirmative(low, r"\b(exécution\s+de\s+(?:code|scripts?)|code\s+execution|shell|bash)\b"):
         f.action_capabilities.append("code_execution")
     if _has_affirmative(low, r"\b(confinement\s+edr|isole\w*\s+les?\s+postes?|playbooks?\s+de\s+confinement|remédiation\s+automatique|edr\s+containment)\b"):
         f.action_capabilities.append("edr_containment")
@@ -295,8 +295,10 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.existing_controls.append("encryption_kms")
     if _has_affirmative(low, r"\b(sandbox\w*|bac\s+à\s+sable|air-?gap\w*)\b"):
         f.existing_controls.append("sandbox_isolation")
+    if _has_affirmative(low, r"\b(cloisonnement\s+(?:acl|rbac|strict|par\s+utilisateur|par\s+habilitation)|acl\s+strict\w*\s+par\s+utilisateur)\b"):
+        f.existing_controls.append("rag_acl")
 
-    if _has_negated(low, r"cloisonnement|acl|rbac|droits?\s+d['’]accès|isolation\s+vectorielle"):
+    if _has_negated(low, r"cloisonnement|acl|rbac|droits?\s+d['’]accès|isolation\s+vectorielle") and "rag_acl" not in f.existing_controls:
         f.missing_controls.append("no_rag_acl")
     if _has_negated(low, r"rate\s*limit\w*|limitation\s+de\s+débit|quota"):
         f.missing_controls.append("no_rate_limit")

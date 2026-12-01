@@ -815,12 +815,13 @@ def assemble_response(
 
         # (b) Découverte pure depuis le graphe (pipeline inversé) : garantit de vrais scénarios MITRE ATLAS / OWASP
         # même sur un sujet technique inédit qui n'aurait déclenché aucune règle combinatoire.
+        generic_section_re = _re.compile(r"\b(attack\s+classification|terminology|introduction|overview|taxonomy\s+overview)\b", _re.I)
         if len(risk_scenarios) < 3:
             for rk in top_risks_full:
                 if len(risk_scenarios) >= 4:
                     break
                 rk_id = rk["id"]
-                if rk_id in covered_attack_nids:
+                if rk_id in covered_attack_nids or generic_section_re.search(rk.get("title") or ""):
                     continue
                 covered_attack_nids.add(rk_id)
                 surf = _infer_surface(f"{rk['title']} {rk.get('source_ref', '')} {rk.get('short_summary', '')}")

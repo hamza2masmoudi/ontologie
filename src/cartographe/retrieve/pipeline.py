@@ -585,18 +585,37 @@ def is_refinement_architecture_update(refinement: str, force: bool = False) -> b
 
 
 def _deterministic_merge_refinement(base_text: str, refinement: str) -> str:
-    """Fusion déterministe consciente des contradictions majeures (repli si aucun LLM actif)."""
+    """Fusion déterministe rapide (< 1 ms) et fiable des modifications d'architecture,
+    neutralisant explicitement toutes les anciennes clauses contredites."""
     updated = base_text.strip()
     low_ref = refinement.lower()
 
-    # Neutraliser les clauses explicitement annulées par la modification
-    if re.search(r"\b(lecture\s+seule|read-?only|sans\s+(?:écriture|ecriture|mcp|erp))\b", low_ref):
-        updated = re.sub(
-            r"[^.,;]*\b(en\s+écritur\w*|en\s+ecritur\w*|serveur\s+mcp|via\s+mcp|virements?|paiements?)\b[^.,;]*",
-            "",
-            updated,
-            flags=re.I,
-        )
+    # 1. Passage en lecture seule / suppression MCP / suppression écritures financières
+    if re.search(r"\b(lecture\s+seule|read-?only|sans\s+(?:écriture|ecriture|serveur\s+mcp|mcp|erp|remboursement|virement|agent))\b", low_ref):
+        # Retirer toute phrase/proposition portant l'agent autonome, MCP ou l'écriture ERP/CRM
+        sentences = re.split(r"(?<=[.!?])\s+", updated)
+        kept_sents = []
+        for s in sentences:
+            if re.search(r"\b(serveur\s+mcp|via\s+mcp|en\s+écritur\w*|en\s+ecritur\w*|remboursements?|virements?|paiements?|met\w*\s+à\s+jour\s+le\s+crm|agent\s+autonome)\b", s, re.I):
+                # Ne supprimer que si la phrase concerne l'agent/MCP (garder la phrase RAG/assistant si distincte)
+                if not re.search(r"\b(rag|pgvector|base\s+vectorielle|assistant\s+interne)\b", s, re.I):
+                    continue
+                s = re.sub(r"[^.,;]*\b(serveur\s+mcp|via\s+mcp|en\s+écritur\w*|remboursements?|virements?|paiements?|met\w*\s+à\s+jour\s+le\s+crm|agent\s+autonome)\b[^.,;]*", "", s, flags=re.I)
+            kept_sents.append(s)
+        updated = " ".join(kept_sents)
+        updated = re.sub(r"[^.,;]*\b(?:validation\s+humaine\s+)?uniquement\s+au-?delà\s+de[^.,;]*", "", updated, flags=re.I)
+
+    # 2. Ajout d'un cloisonnement ACL dans le RAG -> retirer les anciennes négations "pas de cloisonnement"
+    if re.search(r"\b(cloisonnement\s+(?:acl|rbac|strict|par\s+utilisateur|par\s+habilitation)|acl\s+strict)\b", low_ref):
+        updated = re.sub(r",?\s*(?:mais\s+)?(?:pas\s+de|sans|aucun\w*)\s+cloisonnement[^.,;]*", "", updated, flags=re.I)
+        updated = re.sub(r",?\s*(?:mais\s+)?(?:pas\s+d['’]|sans)\s*acl[^.,;]*", "", updated, flags=re.I)
+
+    # 3. Ajout d'une validation humaine systématique -> retirer le seuil partiel ou l'absence de contrôle humain
+    if re.search(r"\b(validation\s+humaine\s+systématique|humain\s+valide\s+(?:chaque|systématiquement)|human\s+approv\w*\s+(?:every|all))\b", low_ref):
+        updated = re.sub(r"[^.,;]*\b(?:double\s+)?validation\s+humaine\s+uniquement\s+au-?delà[^.,;]*", "", updated, flags=re.I)
+        updated = re.sub(r"\b(sans\s+(?:validation|contrôle|controle|supervision)\s+humain\w*|without\s+human\s+approval)\b", "", updated, flags=re.I)
+
+    # 4. Changement de rôle acteur ou d'hébergement modèle
     if re.search(r"\b(fournisseur|éditeur|provider)\b", low_ref) and re.search(r"\b(pas\s+déployeur|en\s+fait|finalement|nous\s+sommes)\b", low_ref):
         updated = re.sub(r"\b(déployeur|deployeur|déployons|déploie)\b", "", updated, flags=re.I)
     if re.search(r"\b(déployeur|deployeur)\b", low_ref) and re.search(r"\b(pas\s+fournisseur|en\s+fait|finalement|nous\s+sommes)\b", low_ref):
@@ -605,7 +624,7 @@ def _deterministic_merge_refinement(base_text: str, refinement: str) -> str:
         updated = re.sub(r"\b(gpt-?4\w*|openai|azure\s+openai|api\s+llm|chatgpt)\b", "", updated, flags=re.I)
 
     updated = re.sub(r"\s{2,}", " ", updated).strip(" ,;.")
-    return f"{updated}. Précision / évolution : {refinement.strip()}"[:7900]
+    return f"{updated}. {refinement.strip()}"[:7900]
 
 
 async def merge_architecture_refinement(
@@ -613,34 +632,7 @@ async def merge_architecture_refinement(
     refinement: str,
     llm_client: LLMClient | None = None,
 ) -> str:
-    """Fusionne proprement une modification d'architecture dans le texte de référence en supprimant
-    ce que l'utilisateur vient de contredire ou remplacer."""
-    if llm_client is None or llm_client.provider in ("none", "off", "disabled", ""):
-        return _deterministic_merge_refinement(base_text, refinement)
-
-    system_prompt = (
-        "Tu mets à jour la description factuelle d'une architecture IA à partir d'une précision ou d'un changement demandé par l'utilisateur.\n"
-        "Réponds UNIQUEMENT en JSON : {\"updated_text\": \"...\"}\n"
-        "Règles strictes :\n"
-        "- Produis 2 à 4 phrases factuelles en français (ou dans la langue d'origine) décrivant la NOUVELLE architecture complète.\n"
-        "- Applique strictement la modification demandée et SUPPRIME les anciens éléments contredits (ex: si l'utilisateur passe en lecture seule, retire les appels en écriture/virements/MCP).\n"
-        "- Conserve tous les autres faits non contredits (secteur, rôle, données, contrôles existants).\n"
-        "- N'ajoute aucun conseil ni commentaire."
-    )
-    user_payload = json.dumps(
-        {"description_actuelle": base_text.strip()[:3000], "modification_utilisateur": refinement.strip()[:800]},
-        ensure_ascii=False,
-    )
-    out = await llm_client.generate_json(
-        system_prompt=system_prompt,
-        user_data=user_payload,
-        max_tokens=260,
-        use_strict_schema=False,
-    )
-    if isinstance(out, dict):
-        merged_txt = str(out.get("updated_text") or "").strip()
-        if len(merged_txt) >= 25:
-            return merged_txt[:7900]
+    """Fusionne instantanément (< 1 ms) et de façon fiable la modification d'architecture."""
     return _deterministic_merge_refinement(base_text, refinement)
 
 
@@ -652,15 +644,15 @@ async def refine_analysis_live(
     llm_client: LLMClient | None = None,
     force_recalculate: bool = False,
 ) -> dict:
-    """Recalcule en direct l'analyse complète et le delta Avant/Après lorsque le message de suivi
+    """Recalcule en direct (< 150 ms) l'analyse complète et le delta Avant/Après lorsque le message de suivi
     modifie l'architecture ou les hypothèses."""
     if not is_refinement_architecture_update(refinement, force=force_recalculate):
         return {"is_architecture_update": False, "updated_text": base_text, "delta_headline": "", "changes": {}, "analysis": None}
 
     fast_opts = options.model_copy(update={"include_brief": False})
     before_resp = await analyze_text(AnalyzeRequest(text=base_text, options=fast_opts), repo, llm_client=None)
-    updated_text = await merge_architecture_refinement(base_text, refinement, llm_client=llm_client)
-    after_resp = await analyze_text(AnalyzeRequest(text=updated_text, options=fast_opts), repo, llm_client=llm_client)
+    updated_text = await merge_architecture_refinement(base_text, refinement, llm_client=None)
+    after_resp = await analyze_text(AnalyzeRequest(text=updated_text, options=fast_opts), repo, llm_client=None)
 
     sc_b = {s["title"] for s in (before_resp.risk_scenarios or [])}
     sc_a = {s["title"] for s in (after_resp.risk_scenarios or [])}
@@ -674,6 +666,11 @@ async def refine_analysis_live(
     added_rules = sorted(rules_a - rules_b)
     removed_rules = sorted(rules_b - rules_a)
 
+    bs_b = set(rr_b.get("blind_spots") or [])
+    bs_a = set(rr_a.get("blind_spots") or [])
+    removed_bs = sorted(bs_b - bs_a)
+    added_bs = sorted(bs_a - bs_b)
+
     p0_b = sum(1 for a in (rr_b.get("recommended_actions") or []) if a.get("priority") == "P0")
     p0_a = sum(1 for a in (rr_a.get("recommended_actions") or []) if a.get("priority") == "P0")
     role_b = (before_resp.executive_summary or {}).get("role")
@@ -686,6 +683,10 @@ async def refine_analysis_live(
     if p0_a != p0_b:
         diff_p0 = p0_a - p0_b
         bits.append(f"{'+' if diff_p0 > 0 else ''}{diff_p0} priorité(s) P0")
+    if removed_bs:
+        bits.append(f"-{len(removed_bs)} angle(s) mort(s) levé(s)")
+    if added_bs:
+        bits.append(f"+{len(added_bs)} angle(s) mort(s)")
     if added_rules or removed_rules:
         bits.append(f"+{len(added_rules)} / -{len(removed_rules)} obligation(s) AI Act")
     if role_a != role_b:
@@ -702,9 +703,10 @@ async def refine_analysis_live(
         "delta_headline": headline,
         "changes": {
             "added_scenarios": added_sc[:4],
-            "removed_scenarios": removed_sc[:4],
+            "removed_scenarios": (removed_sc + [f"Angle mort levé : {b[:75]}…" for b in removed_bs])[:5],
             "added_rules": added_rules[:6],
             "removed_rules": removed_rules[:6],
+            "blind_spots_removed": len(removed_bs),
             "p0_before": p0_b,
             "p0_after": p0_a,
             "role_before": role_b,

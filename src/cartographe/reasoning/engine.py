@@ -610,8 +610,11 @@ def _evaluate_threats(f: SystemFactSheet) -> tuple[list[ProvenThreat], list[str]
     exclude_training = f.actor_role == "deployer" and f.model_origin in ("third_party_api", "unknown")
 
     # Angles morts sur les contrôles existants (Gap awareness)
-    if "sso_auth" in f.existing_controls and "rag_vector_db" in f.components and (
-        "no_rag_acl" in f.missing_controls or bool(f.sensitive_data)
+    if (
+        "sso_auth" in f.existing_controls
+        and "rag_vector_db" in f.components
+        and "rag_acl" not in f.existing_controls
+        and ("no_rag_acl" in f.missing_controls or bool(f.sensitive_data))
     ):
         blind_spots.append(
             "Angle mort détecté sur votre contrôle existant (SSO) : le SSO authentifie qui accède à l'application, "
@@ -684,24 +687,28 @@ def _evaluate_threats(f: SystemFactSheet) -> tuple[list[ProvenThreat], list[str]
         or (has_text_gen and has_internal_sensitive)
         or (has_text_gen and has_pii_data and not f.generates_synthetic_media and "siem_soc" not in f.components)
     )
-    if trigger_data_leak:
+    if trigger_data_leak and not ("rag_acl" in f.existing_controls and is_read_only):
+        sev_t3: Literal["critique", "elevee", "moyenne"] = (
+            "moyenne" if "rag_acl" in f.existing_controls
+            else ("elevee" if is_read_only else "critique")
+        )
         threats.append(ProvenThreat(
             threat_id="T-03",
             title_fr=(
                 "Exfiltration de données sensibles & cloisonnement RAG insuffisant"
-                if has_rag
+                if (has_rag and "rag_acl" not in f.existing_controls)
                 else "Fuite de données sensibles via les prompts ou sorties du modèle"
             ),
             surface="Données, RAG & Confidentialité" if has_rag else "Données & Confidentialité",
-            severity="critique" if (not is_read_only or "no_rag_acl" in f.missing_controls) else "elevee",
+            severity=sev_t3,
             entry_point_fr=(
                 "Requête utilisateur ou prompt injecté interrogeant l'index vectoriel sans filtrage par habilitation"
-                if has_rag
+                if (has_rag and "rag_acl" not in f.existing_controls)
                 else "Extraction par prompt malveillant ou exposition accidentelle de données sensibles en contexte"
             ),
             impact_fr="Divulgation de contrats confidentiels, données personnelles (PII) ou informations financières hors périmètre autorisé",
             trigger_logic=f"Accès à des données sensibles ({', '.join(f.sensitive_data) or 'base documentaire'}) via un composant génératif.",
-            blind_spot_note=blind_spots[0] if ("sso_auth" in f.existing_controls and has_rag and blind_spots) else None,
+            blind_spot_note=blind_spots[0] if ("sso_auth" in f.existing_controls and has_rag and "rag_acl" not in f.existing_controls and blind_spots) else None,
             framework_codes=["LLM02", "LLM08", "AML.T0057"] if has_rag else ["LLM02", "AML.T0057"],
         ))
 
@@ -1003,24 +1010,26 @@ def _derive_actions(f: SystemFactSheet, rules: list[ApplicableRule], threats: li
             "P0", "Architecte Embarqué / SecOps", ["MITRE ATLAS AML.T0015", "MITRE ATLAS AML.T0044", "NIST 800-53 SI-7"], ["T-14"],
         )
 
-    # Données sensibles / RAG (contextualisé : RAG vs sans RAG)
+    # Données sensibles / RAG (contextualisé : RAG vs sans RAG, et tient compte d'un ACL déjà en place)
     if "T-03" in threat_ids:
         has_rag = "rag_vector_db" in f.components
+        acl_done = "rag_acl" in f.existing_controls
         _add(
             (
                 "Cloisonner les droits d'accès (ACL) par utilisateur dans l'index vectoriel RAG et filtrer les sorties sensibles"
-                if has_rag
+                if (has_rag and not acl_done)
                 else "Filtrer les données sensibles (PII / secrets) en entrée et sortie du modèle (DLP / masquage)"
             ),
             (
                 "Propager les habilitations métier jusqu'aux chunks vectoriels (le SSO seul ne suffit pas) et bloquer l'exfiltration de contrats ou PII."
-                if has_rag
+                if (has_rag and not acl_done)
                 else "Empêcher la fuite de données confidentielles via les prompts ou les réponses générées."
             ),
-            "P0" if ("T-01" in threat_ids or "no_rag_acl" in f.missing_controls) else "P1",
+            "P1" if acl_done else ("P0" if ("T-01" in threat_ids or "no_rag_acl" in f.missing_controls) else "P1"),
             "Data / Dev IA",
             ["OWASP LLM02", "OWASP LLM08", "MITRE ATLAS AML.M0022"] if has_rag else ["OWASP LLM02", "MITRE ATLAS AML.M0022"],
             ["T-03"],
+            status="partiel" if acl_done else "non_couvert",
         )
 
     # Shadow AI en parallèle d'un projet
@@ -1176,8 +1185,11 @@ def run_reasoning_engine(text: str, facts: SystemFactSheet | None = None) -> Rea
             "Échéance 2 February 2025", "Échéance 2 August 2025", "Échéance 2 August 2026", "Échéance 2 August 2027",
             "Art. 113",
         ])
-        if not facts.requested_frameworks or facts.requested_frameworks == ["ai-act"]:
-            focused_refs.add("ai-act")
+        focused_refs.add("ai-act")
+        for fw in facts.requested_frameworks:
+            focused_refs.add(fw)
+            if fw == "iso-42001":
+                queries.append("ISO/IEC 42001")
     elif facts.query_intent == "defend_against_ai_attack":
         queries.extend(["AML.T0052", "AML.T0052.000", "AML.CS0034", "D3-ITF", "D3-NTA", "SI-4", "phishing", "deepfake"])
     elif facts.query_intent == "shadow_ai_governance":
