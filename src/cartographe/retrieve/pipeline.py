@@ -362,8 +362,8 @@ async def stream_synthesis_markdown(
     async for delta, model_name in llm_client.stream_markdown(
         system_prompt=system_prompt,
         user_data=user_payload,
-        history=history,
-        max_tokens=680,
+        history=(history or [])[-2:] if followup_question else None,
+        max_tokens=340 if followup_question else 520,
     ):
         emitted = True
         yield delta, model_name, facts

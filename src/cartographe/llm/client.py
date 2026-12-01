@@ -117,7 +117,8 @@ class LLMClient:
 
         try:
             if self.provider == "ollama":
-                model_name = await self._resolve_ollama_model(prefer_quality=True)
+                # Respecter self.ollama_model (qwen2.5:3b rapide par défaut ; OLLAMA_MODEL=qwen2.5:7b si souhaité)
+                model_name = await self._resolve_ollama_model(prefer_quality=False)
                 payload: dict[str, Any] = {
                     "model": model_name,
                     "messages": messages,
@@ -125,12 +126,13 @@ class LLMClient:
                     "keep_alive": "30m",
                     "options": {
                         "temperature": 0.15,
-                        "num_ctx": 3072,
+                        "num_ctx": 2048,
                         "num_predict": max_tokens,
                     },
                 }
+                stream_timeout = httpx.Timeout(connect=5.0, read=60.0, write=10.0, pool=5.0)
                 async with self._client().stream(
-                    "POST", f"{self.ollama_url}/api/chat", json=payload, timeout=45.0
+                    "POST", f"{self.ollama_url}/api/chat", json=payload, timeout=stream_timeout
                 ) as resp:
                     if resp.status_code != 200:
                         return
@@ -187,7 +189,7 @@ class LLMClient:
         if self.provider != "ollama":
             return
         try:
-            model_name = await self._resolve_ollama_model(prefer_quality=True)
+            model_name = await self._resolve_ollama_model(prefer_quality=False)
             await self._client().post(
                 f"{self.ollama_url}/api/chat",
                 json={
@@ -195,7 +197,7 @@ class LLMClient:
                     "messages": [{"role": "user", "content": "ok"}],
                     "stream": False,
                     "keep_alive": "30m",
-                    "options": {"temperature": 0, "num_ctx": 3072, "num_predict": 1},
+                    "options": {"temperature": 0, "num_ctx": 2048, "num_predict": 1},
                 },
                 timeout=20.0,
             )
