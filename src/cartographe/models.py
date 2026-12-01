@@ -480,6 +480,7 @@ class AnalyzeResponse(BaseModel):
     situation: Situation
     coverage: CoverageStats
     executive_summary: dict = Field(default_factory=dict)
+    reasoning_report: dict = Field(default_factory=dict)
     technical_playbook: list[dict] = Field(default_factory=list)
     attack_chains: list[dict] = Field(default_factory=list)
     decision_graph: dict = Field(default_factory=dict)

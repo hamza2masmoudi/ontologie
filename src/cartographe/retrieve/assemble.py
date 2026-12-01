@@ -30,6 +30,7 @@ from cartographe.models import (
     Situation,
 )
 from cartographe.nlu.anchor import load_thresholds
+from cartographe.reasoning.engine import ReasoningResult, is_node_excluded_by_reasoning
 from cartographe.retrieve.fr_labels import format_display_title
 from cartographe.retrieve.traverse import TraversalResult
 
@@ -173,6 +174,7 @@ def assemble_response(
     traversal: TraversalResult,
     warnings: list[str],
     options: AnalyzeOptions,
+    reasoning: ReasoningResult | None = None,
 ) -> AnalyzeResponse:
     """Assemble la réponse complète AnalyzeResponse."""
     # Nettoyer le texte brut temporaire de `situation.contexte` (R8)
@@ -206,8 +208,11 @@ def assemble_response(
     max_graph_nodes = int(ret_cfg.get("max_graph_nodes", 60))
     max_excerpt = min(1200, int(ret_cfg.get("max_excerpt_chars", 1200)))
 
-    # 1. Regrouper les nœuds de référentiels par (source_id, source_version)
-    ref_nodes = [n for n in traversal.nodes.values() if not n.id.startswith("concept:")]
+    # 1. Regrouper les nœuds de référentiels par (source_id, source_version) — filtrés par le moteur d'applicabilité
+    ref_nodes = [
+        n for n in traversal.nodes.values()
+        if not n.id.startswith("concept:") and not is_node_excluded_by_reasoning(n, reasoning)
+    ]
     ref_nodes.sort(key=lambda n: (-traversal.scores.get(n.id, 0.0), n.id))
 
     grouped: dict[tuple[str, str], dict[str, list[RelevanceItem]]] = defaultdict(
@@ -449,9 +454,11 @@ def assemble_response(
         return out_items
 
     excl_risk = () if q_hint == "prohibited" else ("ProhibitedUse",)
+    qual_display = reasoning.qualification_label if reasoning is not None else qual_labels.get(q_hint, qual_labels["unknown"])
     executive_summary = {
         "role": clean_ctx.get("role_detecte") or "Non précisé",
-        "qualification_hint": qual_labels.get(q_hint, qual_labels["unknown"]),
+        "qualification_hint": qual_display,
+        "compliance_posture": reasoning.compliance_posture if reasoning is not None else "",
         "directions": [dir_labels.get(d, d) for d in clean_situation.directions],
         "llm_used": bool(clean_ctx.get("llm_used")),
         "top_obligations": _top_items(("obligations_exigences",), 3),
@@ -599,7 +606,62 @@ def assemble_response(
             "obligation": obl_link,
         })
 
-    # 7. Graphe décisionnel utile (10-14 nœuds CONCRETS en 4 colonnes : Contexte -> Menaces -> Barrières -> Cadre)
+    # 7. Couche 3 : Résoudre les règles, menaces et actions prouvées dans le graphe officiel + construire le Graphe Décisionnel
+    def _find_node_by_code(code_hint: str, prefer_source: str | None = None) -> NodeBase | None:
+        cl = code_hint.lower().strip()
+        best: NodeBase | None = None
+        best_sc = -1.0
+        for n in ref_nodes:
+            if prefer_source and n.provenance.source_id != prefer_source:
+                continue
+            sref_l = (n.provenance.source_ref or "").lower()
+            lbl_l = f"{n.label_fr} {n.label_en or ''}".lower()
+            if cl in sref_l or cl in lbl_l:
+                sc = traversal.scores.get(n.id, 0.0) + (0.5 if sref_l.startswith(cl) else 0.0)
+                if sc > best_sc:
+                    best_sc = sc
+                    best = n
+        return best
+
+    reasoning_report: dict = {}
+    if reasoning is not None:
+        for rule in reasoning.applicable_rules:
+            nd = _find_node_by_code(rule.article_ref, prefer_source="ai-act") or _find_node_by_code(f"Art. {rule.article_num}", prefer_source="ai-act")
+            if nd:
+                rule.node_id = nd.id
+                rule.source_url = nd.provenance.source_url
+
+        for th in reasoning.proven_threats:
+            for code in th.framework_codes:
+                nd = _find_node_by_code(code)
+                if nd and nd.id not in th.node_ids:
+                    th.node_ids.append(nd.id)
+
+        for act in reasoning.recommended_actions:
+            for src_code in act.sources_cited:
+                # Extraire le code court (ex: "MITRE ATLAS AML.M0028" -> "AML.M0028", "AI Act Art. 4" -> "Art. 4")
+                m_c = _re.search(r"(AML\.[A-Z]+\d+(?:\.\d+)?|D3-[A-Z]+|ASI\d{2}|LLM\d{2}|[A-Z]{2}-\d+|Art\.\s*\d+(?:\(\d+\))?|NIST AI 600-1|ISO/IEC 42001)", src_code)
+                tok = m_c.group(1) if m_c else src_code
+                nd = _find_node_by_code(tok)
+                if nd:
+                    act.node_id = nd.id
+                    act.referentiel = nd.provenance.source_id
+                    act.source_ref = nd.provenance.source_ref
+                    break
+
+        reasoning_report = {
+            "fact_sheet": reasoning.fact_sheet.model_dump(),
+            "qualification_code": reasoning.qualification_code,
+            "qualification_label": reasoning.qualification_label,
+            "compliance_posture": reasoning.compliance_posture,
+            "applicable_rules": [r.model_dump() for r in reasoning.applicable_rules],
+            "excluded_reasons": reasoning.excluded_reasons,
+            "proven_threats": [t.model_dump() for t in reasoning.proven_threats],
+            "blind_spots": reasoning.blind_spots,
+            "recommended_actions": [a.model_dump() for a in reasoning.recommended_actions],
+        }
+
+    # Graphe décisionnel prouvé (8-12 nœuds CONCRETS en français, reliés aux sources officielles)
     dg_nodes: list[dict] = []
     dg_edges: list[dict] = []
     dg_seen: set[str] = set()
@@ -612,7 +674,7 @@ def assemble_response(
             "id": nid,
             "label": _truncate_words(label, 52),
             "col": col,
-            "role_kind": role_kind,  # 'context' | 'surface' | 'threat' | 'barrier' | 'obligation' | 'sanction'
+            "role_kind": role_kind,
             **meta,
         })
 
@@ -629,95 +691,80 @@ def assemble_response(
         referentiel="saisie",
     )
 
-    # Surfaces + Menaces + Barrières depuis attack_chains (max 4 chaînes les plus critiques)
-    surface_ids: dict[str, str] = {}
-    barrier_count = 0
-    for c in attack_chains[:4]:
-        surf = c["surface"]
-        if surf not in surface_ids:
-            sid = f"dg:surf:{len(surface_ids)}"
-            surface_ids[surf] = sid
-            _add_dg_node(sid, surf, col=0, role_kind="surface", referentiel="saisie")
-            _add_dg_edge(root_ctx_id, sid, "expose", "context")
-        sid = surface_ids[surf]
+    if reasoning is not None and (reasoning.proven_threats or reasoning.applicable_rules):
+        surface_ids: dict[str, str] = {}
+        threat_dg_ids: dict[str, str] = {}
 
-        th = c.get("threat") or {}
-        if th.get("id"):
+        for th in reasoning.proven_threats[:4]:
+            surf = th.surface
+            if surf not in surface_ids:
+                sid = f"dg:surf:{len(surface_ids)}"
+                surface_ids[surf] = sid
+                _add_dg_node(sid, surf, col=0, role_kind="surface", referentiel="saisie")
+                _add_dg_edge(root_ctx_id, sid, "expose", "context")
+            sid = surface_ids[surf]
+
+            tid = f"dg:threat:{th.threat_id}"
+            threat_dg_ids[th.threat_id] = tid
+            linked_nid = th.node_ids[0] if th.node_ids else None
+            ref_src = traversal.nodes[linked_nid].provenance.source_id if (linked_nid and linked_nid in traversal.nodes) else ""
             _add_dg_node(
-                th["id"],
-                th.get("title") or th.get("source_ref") or "Menace",
+                tid,
+                th.title_fr,
                 col=1,
                 role_kind="threat",
-                item_id=th["id"],
-                referentiel=th.get("referentiel", ""),
-                source_ref=th.get("source_ref", ""),
+                item_id=linked_nid,
+                referentiel=ref_src,
+                source_ref=", ".join(th.framework_codes[:2]),
             )
-            _add_dg_edge(sid, th["id"], "menace", "attack")
+            _add_dg_edge(sid, tid, "menace", "attack")
 
-            for b in (c.get("barriers") or [])[:2]:
-                if b.get("id") and (b["id"] in dg_seen or barrier_count < 5):
-                    if b["id"] not in dg_seen:
-                        barrier_count += 1
-                    _add_dg_node(
-                        b["id"],
-                        b.get("title") or b.get("source_ref") or "Mesure",
-                        col=2,
-                        role_kind="barrier",
-                        item_id=b["id"],
-                        referentiel=b.get("referentiel", ""),
-                        source_ref=b.get("source_ref", ""),
-                        priority=b.get("priority", "P1"),
-                        owner=b.get("owner", ""),
-                    )
-                    _add_dg_edge(b["id"], th["id"], "atténue", "defense")
-
-    # Si aucune chaîne d'attaque (ex. question purement réglementaire), peupler col 2 depuis top_measures
-    if barrier_count == 0:
-        for m in (executive_summary.get("top_measures") or [])[:3]:
+        for act in reasoning.recommended_actions[:4]:
+            aid = f"dg:act:{act.code}"
             _add_dg_node(
-                m["id"],
-                m.get("title") or "Mesure",
+                aid,
+                f"{act.code} · {act.title_fr}",
                 col=2,
                 role_kind="barrier",
-                item_id=m["id"],
-                referentiel=m.get("referentiel", ""),
-                source_ref=m.get("source_ref", ""),
+                item_id=act.node_id,
+                referentiel=act.referentiel or "",
+                source_ref=", ".join(act.sources_cited[:2]),
+                priority=act.priority,
+                owner=act.owner,
             )
+            linked_any = False
+            for lt in act.linked_threat_ids:
+                if lt in threat_dg_ids:
+                    _add_dg_edge(aid, threat_dg_ids[lt], "atténue", "defense")
+                    linked_any = True
+            if not linked_any:
+                _add_dg_edge(aid, root_ctx_id, "encadre", "defense")
+
+        obl_anchor = list(surface_ids.values())[:1] or [root_ctx_id]
+        for rule in reasoning.applicable_rules[:3]:
+            rid = f"dg:rule:{rule.rule_id}"
+            _add_dg_node(
+                rid,
+                rule.title_fr,
+                col=3,
+                role_kind="sanction" if rule.severity == "alerte_critique" else "obligation",
+                item_id=rule.node_id,
+                referentiel="ai-act",
+                source_ref=rule.article_ref,
+            )
+            _add_dg_edge(rid, obl_anchor[0], "impose", "legal")
+    else:
+        # Fallback si aucun résultat du moteur de raisonnement
+        for m in (executive_summary.get("top_measures") or [])[:3]:
+            _add_dg_node(m["id"], m.get("title") or "Mesure", col=2, role_kind="barrier", item_id=m["id"], referentiel=m.get("referentiel", ""))
             _add_dg_edge(root_ctx_id, m["id"], "recommande", "defense")
-
-    # Col 3 : Obligations clés + Sanction/Jalon clé
-    obl_targets = list(surface_ids.values())[:1] or [root_ctx_id]
-    for obl in (executive_summary.get("top_obligations") or [])[:3]:
-        _add_dg_node(
-            obl["id"],
-            obl.get("title") or obl.get("source_ref") or "Obligation",
-            col=3,
-            role_kind="obligation",
-            item_id=obl["id"],
-            referentiel=obl.get("referentiel", ""),
-            source_ref=obl.get("source_ref", ""),
-        )
-        _add_dg_edge(obl["id"], obl_targets[0], "encadre", "legal")
-
-    for sanc in (executive_summary.get("top_sanctions") or [])[:1]:
-        _add_dg_node(
-            sanc["id"],
-            sanc.get("title") or "Sanction / Jalon",
-            col=3,
-            role_kind="sanction",
-            item_id=sanc["id"],
-            referentiel=sanc.get("referentiel", ""),
-            source_ref=sanc.get("source_ref", ""),
-        )
-        if executive_summary.get("top_obligations"):
-            _add_dg_edge(executive_summary["top_obligations"][0]["id"], sanc["id"], "sanction", "pilotage")
 
     decision_graph = {
         "columns": [
             {"index": 0, "title": "Votre système"},
-            {"index": 1, "title": "Menaces concrètes"},
-            {"index": 2, "title": "Barrières prioritaires"},
-            {"index": 3, "title": "Cadre & Obligations"},
+            {"index": 1, "title": "Risques prouvés"},
+            {"index": 2, "title": "Actions A · B · C · D"},
+            {"index": 3, "title": "Obligations applicables"},
         ],
         "nodes": dg_nodes,
         "edges": dg_edges,
@@ -727,6 +774,7 @@ def assemble_response(
         situation=clean_situation,
         coverage=coverage,
         executive_summary=executive_summary,
+        reasoning_report=reasoning_report,
         technical_playbook=technical_playbook,
         attack_chains=attack_chains,
         decision_graph=decision_graph,

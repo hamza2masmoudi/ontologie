@@ -24,6 +24,7 @@ from cartographe.models import (
     Situation,
 )
 from cartographe.repo.base import GraphRepo
+from cartographe.reasoning.engine import ReasoningResult, is_node_excluded_by_reasoning
 from cartographe.retrieve.score import compute_score
 
 
@@ -82,6 +83,7 @@ async def traverse_graph(
     depth: int = 2,
     include_unreviewed: bool = False,
     as_of: str | None = None,
+    reasoning: ReasoningResult | None = None,
 ) -> TraversalResult:
     """Exécute la traversée déterministe et retourne nœuds, arêtes, chemins et scores."""
     if situation.contexte.get("out_of_scope"):
@@ -195,6 +197,10 @@ async def traverse_graph(
         extra_queries.extend(["LLM01", "LLM02", "LLM06", "LLM08", "Prompt Injection", "Sensitive Information Disclosure", "Vector and Embedding"])
         requested_refs.add("owasp-llm-2026")
 
+    # Injecter les requêtes ciblées prouvées par le moteur d'applicabilité (Couche 2)
+    if reasoning is not None:
+        extra_queries.extend(reasoning.target_queries)
+
     # Normaliser "Article 53" -> "Art. 53" pour cibler directement les dispositions AI Act
     for art_num in re.findall(r"\b(?:article|art\.?)\s+(\d+)\b", safe_text, re.I):
         extra_queries.append(f"Art. {art_num}")
@@ -222,6 +228,8 @@ async def traverse_graph(
         if n.id.startswith("concept:"):
             continue
         if not _is_valid_at(n, as_of):
+            continue
+        if is_node_excluded_by_reasoning(n, reasoning):
             continue
         if not include_unreviewed and n.provenance.asserted_by not in (AssertedBy.SOURCE, AssertedBy.SPEC) and n.provenance.review_status != ReviewStatus.VALIDATED:
             continue
@@ -255,6 +263,8 @@ async def traverse_graph(
                 continue
             if not _is_valid_at(nbr, as_of):
                 continue
+            if is_node_excluded_by_reasoning(nbr, reasoning):
+                continue
 
             ekey = (edge.source_id, edge.target_id, edge.type.value)
             edges_map[ekey] = edge
@@ -280,7 +290,7 @@ async def traverse_graph(
         for edge, nbr in neighbors:
             if edge.type.value == "PART_OF" and edge.source_id == nid:
                 parent_labels[nid] = nbr.label_fr
-            if edge.type.value == "MITIGATES" and _edge_allowed(edge, include_unreviewed) and _is_valid_at(nbr, as_of):
+            if edge.type.value == "MITIGATES" and _edge_allowed(edge, include_unreviewed) and _is_valid_at(nbr, as_of) and not is_node_excluded_by_reasoning(nbr, reasoning):
                 ekey = (edge.source_id, edge.target_id, edge.type.value)
                 edges_map[ekey] = edge
                 if nbr.id not in nodes:

@@ -365,6 +365,7 @@ function renderMainAnalysisTurn(turnEl, analysis) {
         <!-- 4. OUTILS AVANCÉS « AU BESOIN » (RIEN N'EST PERDU, RIEN N'ENCOMBRE) -->
         <div class="turn-actions-bar">
             <div class="turn-tools">
+                <button type="button" class="tool-pill" data-drawer="reasoning">Raisonnement &amp; exclusions</button>
                 <button type="button" class="tool-pill" data-drawer="playbook">Plan d'action &amp; Gap</button>
                 <button type="button" class="tool-pill" data-drawer="whatif">Simuler « Et si… ? »</button>
                 <button type="button" class="tool-pill" id="btn-inline-pdf">Dossier PDF</button>
@@ -431,7 +432,8 @@ function renderMainAnalysisTurn(turnEl, analysis) {
             }
             openedTool = name;
             turnEl.querySelectorAll('[data-drawer]').forEach(b => b.classList.toggle('active', b === btn));
-            if (name === 'playbook') renderPlaybookDrawer(toolDrawer, analysis.technical_playbook || []);
+            if (name === 'reasoning') renderReasoningDrawer(toolDrawer, analysis.reasoning_report || {});
+            else if (name === 'playbook') renderPlaybookDrawer(toolDrawer, analysis.technical_playbook || [], analysis.reasoning_report || {});
             else if (name === 'whatif') renderWhatIfDrawer(toolDrawer, activeBaseText);
             else if (name === 'trace') renderTraceDrawer(toolDrawer, analysis);
         });
@@ -485,8 +487,76 @@ function renderRefDrawer(drawerEl, refData) {
     });
 }
 
+// ===== TIROIR 1B : RAISONNEMENT CONDITIONNEL, ANGLES MORTS & EXCLUSIONS =====
+function renderReasoningDrawer(drawerEl, rr) {
+    if (!rr || (!rr.applicable_rules?.length && !rr.proven_threats?.length)) {
+        drawerEl.innerHTML = '<div class="drawer-head"><strong>Raisonnement conditionnel</strong></div><p style="font-size:0.82rem;color:var(--ink-3);">Aucun raisonnement détaillé disponible.</p>';
+        drawerEl.hidden = false;
+        return;
+    }
+    const fs = rr.fact_sheet || {};
+    const rules = rr.applicable_rules || [];
+    const excluded = rr.excluded_reasons || [];
+    const blindSpots = rr.blind_spots || [];
+    const actions = rr.recommended_actions || [];
+
+    drawerEl.innerHTML = `
+        <div class="drawer-head">
+            <strong>Raisonnement logique &amp; applicabilité</strong>
+            <span class="tag">${escapeHtml(fs.actor_role || '—')} · ${escapeHtml(fs.org_type || '—')} · ${escapeHtml(fs.model_origin || '—')}</span>
+        </div>
+        ${blindSpots.length ? `
+            <div class="drawer-group-title" style="color:var(--p0-ink);">Angles morts sur vos contrôles actuels</div>
+            <div class="drawer-items">
+                ${blindSpots.map(b => `<div class="drawer-item-row" style="background:var(--p0-bg);border-color:var(--p0-border);cursor:default;"><span class="drawer-item-main"><strong style="color:var(--p0-ink);">${escapeHtml(b)}</strong></span></div>`).join('')}
+            </div>
+        ` : ''}
+        <div class="drawer-group-title">Actions A · B · C · D prouvées (${actions.length})</div>
+        <div class="drawer-items">
+            ${actions.map(a => `
+                <button type="button" class="drawer-item-row" data-open-id="${escapeHtml(a.node_id || '')}">
+                    <span class="drawer-item-main">
+                        <strong>${escapeHtml(a.code)}. ${escapeHtml(a.title_fr)}</strong>
+                        <small>${escapeHtml(a.rationale_fr)} · <em>selon ${escapeHtml((a.sources_cited || []).join(', '))}</em></small>
+                    </span>
+                    <span class="drawer-item-tags">
+                        <span class="tag tag-${(a.priority || 'P1').toLowerCase()}">${escapeHtml(a.priority)}</span>
+                        <span class="tag tag-owner">${escapeHtml(a.owner)}</span>
+                    </span>
+                </button>
+            `).join('')}
+        </div>
+        <div class="drawer-group-title">Articles AI Act retenus et leur condition d'applicabilité (${rules.length})</div>
+        <div class="drawer-items">
+            ${rules.map(r => `
+                <button type="button" class="drawer-item-row" data-open-id="${escapeHtml(r.node_id || '')}">
+                    <span class="drawer-item-main">
+                        <strong>${escapeHtml(r.title_fr)}</strong>
+                        <small>Condition : ${escapeHtml(r.condition_matched)} — ${escapeHtml(r.gap_note)}</small>
+                    </span>
+                    <span class="drawer-item-tags"><span class="tag tag-official">${escapeHtml(r.article_ref)}</span></span>
+                </button>
+            `).join('')}
+        </div>
+        ${excluded.length ? `
+            <div class="drawer-group-title">Articles et mesures volontairement écartés (pourquoi)</div>
+            <ul style="padding-left:1.15rem;font-size:0.79rem;color:var(--ink-2);line-height:1.55;">
+                ${excluded.map(ex => `<li>${escapeHtml(ex)}</li>`).join('')}
+            </ul>
+        ` : ''}
+    `;
+    drawerEl.hidden = false;
+    drawerEl.querySelectorAll('[data-open-id]').forEach(btn => {
+        if (!btn.dataset.openId) return;
+        btn.addEventListener('click', () => {
+            const found = itemsById.get(btn.dataset.openId);
+            if (found) openModal(found.item, found.referentiel);
+        });
+    });
+}
+
 // ===== TIROIR 2 : PLAN D'ACTION & GAP (P0–P2 + RACI + CSV JIRA) =====
-function renderPlaybookDrawer(drawerEl, playbook) {
+function renderPlaybookDrawer(drawerEl, playbook, rr = {}) {
     const allActions = playbook.flatMap(l => (l.actions || []).map(a => ({ ...a, _layer: l.layer })));
     const done = allActions.filter(a => implementedMeasures.has(a.id)).length;
     const p0Todo = allActions.filter(a => a.priority === 'P0' && !implementedMeasures.has(a.id)).length;
