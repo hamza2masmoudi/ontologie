@@ -25,14 +25,6 @@ let isBusy = false;
 let currentCy = null;
 let attachedDoc = null; // { filename, kind, pages_or_slides, extracted_text }
 
-// ===== EXEMPLES NATURELS =====
-const EXAMPLES = {
-    precise: "Nous sommes une banque française (déployeur). Un agent IA lit les emails entrants, interroge notre base vectorielle de contrats et appelle notre API ERP en écriture via un serveur MCP. Un humain valide uniquement les paiements > 10k€. Quels sont nos scénarios de risque et comment sécuriser cette architecture ?",
-    question: "Conformité AI Act : notre DRH achète un outil SaaS américain de pré-sélection et scoring de CV et nous le fine-tunons sur nos 10 ans d'historique en France. Quelles obligations AI Act, risques de requalification Art. 25, clauses ISO 42001 et échéances s'appliquent ?",
-    defense: "Notre SOC déploie un LLM open-weights auto-hébergé connecté au SIEM pour trier les alertes, enrichir avec de la CTI et proposer des playbooks de confinement EDR. Quels risques et quelles mesures MITRE ATLAS / D3FEND / NIST 800-53 mettre en place ?",
-    mlops: "Nous construisons un pipeline MLOps (MLflow, modèles open-weights HuggingFace) qui déploie une API d'inférence publique de scoring financier. Quels sont les chemins d'attaque (empoisonnement, vol de modèle, saturation) et comment sécuriser directement ?",
-};
-
 // ===== DOM =====
 const welcomeView = document.getElementById('welcome-view');
 const conversationView = document.getElementById('conversation-view');
@@ -133,20 +125,6 @@ function setupListeners() {
         updateAnalyzeButtonState();
     });
 
-    // Exemples : remplit et lance directement
-    document.querySelectorAll('.example-btn[data-example]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const ex = EXAMPLES[btn.dataset.example];
-            if (ex) {
-                attachedDoc = null;
-                if (attachedDocPill) attachedDocPill.hidden = true;
-                inputText.value = ex;
-                updateAnalyzeButtonState();
-                startNewAnalysis(ex, ex);
-            }
-        });
-    });
-
     // Follow-up input façon Claude
     followupInput.addEventListener('input', () => {
         followupInput.style.height = 'auto';
@@ -210,11 +188,12 @@ async function startNewAnalysis(text, displayPrompt = null) {
         : (attachedDoc ? `📎 ${attachedDoc.filename} (${attachedDoc.kind})` : text);
     chatHistory = [{ role: 'user', content: bubbleText }];
 
-    // Basculer immédiatement sur la vue conversation
+    // Basculer immédiatement sur la vue conversation (l'écran d'accueil disparaît complètement)
     welcomeView.hidden = true;
     conversationView.hidden = false;
     btnNewChat.hidden = false;
     chatThread.innerHTML = '';
+    window.scrollTo({ top: 0, behavior: 'instant' });
 
     appendUserBubble(bubbleText);
 
