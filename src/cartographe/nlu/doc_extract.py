@@ -1,7 +1,9 @@
-"""src/cartographe/nlu/doc_extract.py — Extraction en RAM de supports d'architecture (.pptx, .pdf, .svg, .drawio, .md, .txt).
+"""src/cartographe/nlu/doc_extract.py — Extraction en RAM (texte + OCR local) de supports d'architecture
+(.pdf, .pptx, .png, .jpg, .webp, .svg, .drawio, .md, .txt).
 
 Règle R8 (confidentialité) : les octets envoyés par l'utilisateur ne sont JAMAIS écrits sur disque
-ni journalisés ; toute l'extraction s'effectue strictement en mémoire vive (io.BytesIO).
+ni journalisés ; toute l'extraction (y compris pdftoppm et Tesseract OCR) s'effectue strictement
+en mémoire vive (io.BytesIO / stdin → stdout).
 """
 
 from __future__ import annotations
@@ -10,12 +12,17 @@ import base64
 import html
 import io
 import re
+import shutil
+import subprocess
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass
 
-MAX_FILE_BYTES = 12 * 1024 * 1024  # 12 Mo
+MAX_FILE_BYTES = 16 * 1024 * 1024  # 16 Mo
 MAX_EXTRACTED_CHARS = 7500
+MAX_OCR_PDF_PAGES = 12
+MAX_OCR_PPTX_IMAGES = 6
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"}
 
 
 @dataclass
@@ -34,10 +41,81 @@ def _clean_block(text: str) -> str:
     return text.strip()
 
 
-def _extract_pptx_bytes(raw: bytes) -> tuple[str, int]:
-    """Extrait les textes des diapositives, notes présentateur et schémas SmartArt d'un .pptx en RAM."""
+def _normalize_image_for_ocr(raw: bytes) -> bytes:
+    """Convertit en RAM toute image (PNG/JPG/WebP/TIFF/BMP) en PNG niveaux de gris optimisé pour l'OCR."""
+    try:
+        from PIL import Image, ImageOps
+
+        with Image.open(io.BytesIO(raw)) as im:
+            if im.mode in ("RGBA", "LA", "P"):
+                bg = Image.new("RGB", im.size, (255, 255, 255))
+                conv = im.convert("RGBA")
+                bg.paste(conv, mask=conv.split()[-1])
+                im = bg
+            else:
+                im = im.convert("RGB")
+            im = ImageOps.grayscale(im)
+            w, h = im.size
+            # Agrandir les petits schémas pour améliorer la lisibilité OCR des libellés fins
+            if 0 < w < 1100 and h < 1600:
+                scale = min(2.0, 1200.0 / max(w, 1))
+                im = im.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            im.save(out, format="PNG")
+            return out.getvalue()
+    except Exception:
+        return raw
+
+
+def _ocr_image_bytes(raw: bytes) -> str:
+    """Exécute Tesseract OCR strictement en RAM (stdin → stdout, zéro fichier temporaire)."""
+    tess = shutil.which("tesseract")
+    if not tess:
+        return ""
+    png_bytes = _normalize_image_for_ocr(raw)
+    for lang in ("fra+eng", "eng"):
+        try:
+            proc = subprocess.run(
+                [tess, "stdin", "stdout", "-l", lang, "--psm", "6"],
+                input=png_bytes,
+                capture_output=True,
+                timeout=20,
+                check=False,
+            )
+            if proc.returncode == 0:
+                txt = _clean_block(proc.stdout.decode("utf-8", errors="replace"))
+                if txt:
+                    return txt
+        except Exception:
+            continue
+    return ""
+
+
+def _render_pdf_page_png(raw: bytes, page_num: int) -> bytes:
+    """Rend une page PDF en PNG strictement en RAM via pdftoppm (stdin → stdout)."""
+    pdftoppm = shutil.which("pdftoppm")
+    if not pdftoppm:
+        return b""
+    try:
+        proc = subprocess.run(
+            [pdftoppm, "-png", "-r", "180", "-f", str(page_num), "-l", str(page_num)],
+            input=raw,
+            capture_output=True,
+            timeout=20,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout:
+            return proc.stdout
+    except Exception:
+        return b""
+    return b""
+
+
+def _extract_pptx_bytes(raw: bytes) -> tuple[str, int, bool]:
+    """Extrait les textes des diapositives, notes, SmartArt + OCR sur les images/schémas intégrés en RAM."""
     parts: list[str] = []
     slide_count = 0
+    used_ocr = False
     with zipfile.ZipFile(io.BytesIO(raw)) as zf:
         names = zf.namelist()
 
@@ -48,6 +126,10 @@ def _extract_pptx_bytes(raw: bytes) -> tuple[str, int]:
         slides = sorted([n for n in names if re.match(r"^ppt/slides/slide\d+\.xml$", n)], key=_slide_num)
         notes = sorted([n for n in names if re.match(r"^ppt/notesSlides/notesSlide\d+\.xml$", n)], key=_slide_num)
         diagrams = sorted([n for n in names if re.match(r"^ppt/diagrams/data\d+\.xml$", n)], key=_slide_num)
+        media_imgs = sorted([
+            n for n in names
+            if n.startswith("ppt/media/") and ("." + n.rsplit(".", 1)[-1].lower() if "." in n else "") in IMAGE_EXTS
+        ])
 
         def _xml_texts(xml_bytes: bytes) -> list[str]:
             root = ET.fromstring(xml_bytes)
@@ -75,20 +157,50 @@ def _extract_pptx_bytes(raw: bytes) -> tuple[str, int]:
             if txts:
                 parts.append(f"[Schéma {idx}] " + " → ".join(txts))
 
-    return _clean_block("\n".join(parts)), slide_count
+        ocr_done = 0
+        for mp in media_imgs:
+            if ocr_done >= MAX_OCR_PPTX_IMAGES:
+                break
+            img_bytes = zf.read(mp)
+            if len(img_bytes) < 12_000:  # ignorer les petites icônes/logos
+                continue
+            ocr_txt = _ocr_image_bytes(img_bytes)
+            if len(ocr_txt) >= 18:
+                ocr_done += 1
+                used_ocr = True
+                parts.append(f"[Image intégrée {ocr_done} — OCR] {ocr_txt}")
+
+    return _clean_block("\n".join(parts)), slide_count, used_ocr
 
 
-def _extract_pdf_bytes(raw: bytes) -> tuple[str, int]:
-    """Extrait le texte d'un PDF en RAM via pypdf."""
+def _extract_pdf_bytes(raw: bytes) -> tuple[str, int, bool]:
+    """Extrait le texte d'un PDF en RAM via pypdf, avec bascule OCR automatique sur les pages scannées / images."""
     from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(raw))
+    total_pages = len(reader.pages)
     pages_txt: list[str] = []
+    used_ocr = False
+    ocr_pages_done = 0
+
     for idx, page in enumerate(reader.pages[:40], 1):
         txt = (page.extract_text() or "").strip()
-        if txt:
+        if len(txt) >= 40:
             pages_txt.append(f"[Page {idx}] {txt}")
-    return _clean_block("\n\n".join(pages_txt)), len(reader.pages)
+        elif ocr_pages_done < MAX_OCR_PDF_PAGES:
+            png = _render_pdf_page_png(raw, idx)
+            if png:
+                ocr_txt = _ocr_image_bytes(png)
+                if ocr_txt:
+                    ocr_pages_done += 1
+                    used_ocr = True
+                    pages_txt.append(f"[Page {idx} — OCR] {ocr_txt}")
+                elif txt:
+                    pages_txt.append(f"[Page {idx}] {txt}")
+        elif txt:
+            pages_txt.append(f"[Page {idx}] {txt}")
+
+    return _clean_block("\n\n".join(pages_txt)), total_pages, used_ocr
 
 
 def _extract_svg_bytes(raw: bytes) -> tuple[str, int]:
@@ -136,14 +248,19 @@ def extract_document_from_base64(filename: str, content_base64: str) -> Extracte
     if len(raw) == 0:
         raise ValueError("Fichier vide.")
     if len(raw) > MAX_FILE_BYTES:
-        raise ValueError("Fichier trop volumineux (limite 12 Mo).")
+        raise ValueError("Fichier trop volumineux (limite 16 Mo).")
 
     if ext == ".pptx":
-        text, count = _extract_pptx_bytes(raw)
-        kind = "PowerPoint (.pptx)"
+        text, count, used_ocr = _extract_pptx_bytes(raw)
+        kind = "PowerPoint + OCR (.pptx)" if used_ocr else "PowerPoint (.pptx)"
     elif ext == ".pdf":
-        text, count = _extract_pdf_bytes(raw)
-        kind = "PDF (.pdf)"
+        text, count, used_ocr = _extract_pdf_bytes(raw)
+        kind = "PDF + OCR (.pdf)" if used_ocr else "PDF (.pdf)"
+    elif ext in IMAGE_EXTS:
+        ocr_txt = _ocr_image_bytes(raw)
+        text = _clean_block(f"Schéma / image analysé par OCR local :\n{ocr_txt}") if ocr_txt else ""
+        count = 1
+        kind = f"Image OCR ({ext})"
     elif ext == ".svg":
         text, count = _extract_svg_bytes(raw)
         kind = "Schéma SVG (.svg)"
@@ -156,12 +273,12 @@ def extract_document_from_base64(filename: str, content_base64: str) -> Extracte
         kind = f"Document texte ({ext})"
     else:
         raise ValueError(
-            f"Format non pris en charge ({ext}). Formats acceptés : .pptx, .pdf, .svg, .drawio, .md, .txt, .yaml, .json."
+            f"Format non pris en charge ({ext}). Formats acceptés : .pdf, .pptx, .png, .jpg, .webp, .svg, .drawio, .md, .txt, .yaml, .json."
         )
 
     if not text:
         raise ValueError(
-            f"Aucun texte exploitable extrait de « {clean_name} » (s'il s'agit d'un PDF scanné en image, ajoutez une courte description textuelle)."
+            f"Aucun texte lisible n'a pu être extrait de « {clean_name} » (même via OCR local). Vérifiez la netteté de l'image ou ajoutez quelques mots de contexte."
         )
 
     truncated = len(text) > MAX_EXTRACTED_CHARS

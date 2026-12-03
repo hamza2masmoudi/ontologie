@@ -87,8 +87,10 @@ async function handleDocFileSelected(file) {
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) throw new Error(data.detail || 'Format non pris en charge.');
         attachedDoc = data;
-        const unit = data.filename.toLowerCase().endsWith('.pptx') ? 'slide(s)' : 'page(s)';
-        attachedDocLabel.textContent = `${data.filename} · ${data.kind} (${data.pages_or_slides} ${unit} extrait(s) en RAM)`;
+        const lowerName = data.filename.toLowerCase();
+        const isImg = /\.(png|jpe?g|webp|tiff?|bmp)$/.test(lowerName);
+        const unit = lowerName.endsWith('.pptx') ? 'slide(s)' : (isImg ? 'image' : 'page(s)');
+        attachedDocLabel.textContent = `${data.filename} · ${data.kind} (${data.pages_or_slides} ${unit} extrait en RAM)`;
         attachedDocPill.hidden = false;
         updateAnalyzeButtonState();
     } catch (err) {
