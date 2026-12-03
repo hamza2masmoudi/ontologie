@@ -512,8 +512,13 @@ async function streamIntoElement(payload, targetEl, modelNoteEl) {
 function filterDecisionGraphForMode(decisionGraph, mode) {
     if (!decisionGraph || !decisionGraph.nodes?.length) return decisionGraph;
     if (mode === 'risk_direct') {
-        // Vue Risques : garder uniquement Architecture (0) → Scénarios (1) ← Sécurisation directe (2)
-        const nodes = decisionGraph.nodes.filter(n => (n.col ?? 0) <= 2);
+        // Vue Risques : garder uniquement Architecture (0) → Scénarios (1) ← Barrières cyber (2), zéro AI Act / ISO 42001
+        const nodes = decisionGraph.nodes.filter(n => {
+            if ((n.col ?? 0) > 2) return false;
+            if (n.role_kind === 'obligation' || n.role_kind === 'sanction') return false;
+            if (n.role_kind === 'barrier' && n.referentiel && COMPLIANCE_REFERENTIELS.has(n.referentiel)) return false;
+            return true;
+        });
         const ids = new Set(nodes.map(n => n.id));
         const edges = (decisionGraph.edges || []).filter(e => ids.has(e.source) && ids.has(e.target));
         const columns = (decisionGraph.columns || []).filter(c => c.index <= 2);
@@ -931,7 +936,11 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
                 currentCy = renderReferentielSpiderGraph(cyContainer, analysis, { onNodeClick: openById, activeMode });
                 if (graphFoot) graphFoot.innerHTML = radialFootHtml;
             } else if (gmode === 'full') {
-                currentCy = renderFullGraph(cyContainer, analysis.graph, { onNodeClick: openById });
+                currentCy = renderFullGraph(cyContainer, analysis.graph, {
+                    onNodeClick: openById,
+                    activeMode,
+                    requestedFrameworks: reqFws,
+                });
                 if (graphFoot) graphFoot.innerHTML = defaultFootHtml;
             } else {
                 currentCy = renderDecisionGraph(cyContainer, filteredDecisionGraph, { onNodeClick: openById });

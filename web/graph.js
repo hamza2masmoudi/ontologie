@@ -289,11 +289,24 @@ export function renderDecisionGraph(containerEl, decisionGraph, { onNodeClick } 
 /**
  * Vue complète détaillée (à la demande pour les experts qui cliquent "Vue complète").
  */
-export function renderFullGraph(containerEl, graphData, { onNodeClick } = {}) {
+export function renderFullGraph(containerEl, graphData, { onNodeClick, activeMode = null, requestedFrameworks = [] } = {}) {
     if (typeof cytoscape === 'undefined' || !containerEl || !graphData) return null;
 
     const FAMILY_ORDER = ['Acteur', 'SystemeIA', 'VoletAttaque', 'VoletDefense', 'Element', 'Pilotage'];
-    const filteredNodes = (graphData.nodes || []).slice(0, 60);
+    let rawNodes = graphData.nodes || [];
+    if (activeMode) {
+        const reqSet = new Set(requestedFrameworks || []);
+        const allowed = activeMode === 'compliance_audit' ? COMPLIANCE_REFERENTIELS : RISK_REFERENTIELS;
+        const scoped = rawNodes.filter(n =>
+            n.is_input_entity
+            || n.source_id === 'saisie'
+            || n.source_id === 'terminologie-v0.1'
+            || allowed.has(n.source_id)
+            || reqSet.has(n.source_id)
+        );
+        if (scoped.length >= 3) rawNodes = scoped;
+    }
+    const filteredNodes = rawNodes.slice(0, 60);
     const nodeIds = new Set(filteredNodes.map(n => n.id));
     const filteredEdges = (graphData.edges || []).filter(e => nodeIds.has(e.source) && nodeIds.has(e.target));
 
@@ -406,7 +419,6 @@ export const RISK_REFERENTIELS = new Set([
     'nist-ai-100-2',
     'nist-ai-600-1',
     'nist-cyber-ai-profile',
-    'nist-csf-2-0',
 ]);
 
 export function filterReferentielsForMode(parRefList, activeMode, requestedFrameworks = []) {
