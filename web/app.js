@@ -763,38 +763,98 @@ function renderComplianceBlock(rules, excludedReasons, posture, refCounts, cache
     `;
 }
 
+function buildDeterministicOverview(analysis) {
+    const exec = analysis.executive_summary || {};
+    const rr = analysis.reasoning_report || {};
+    const role = exec.role || 'Organisation';
+    const qual = rr.qualification_label || exec.qualification_hint || 'Système IA à qualifier';
+    const rules = rr.applicable_rules || [];
+    const scenarios = analysis.risk_scenarios || [];
+    const actions = rr.recommended_actions || [];
+
+    let headline = `${role} — ${qual}.`;
+    if (rules.length && scenarios.length) {
+        headline = `${role} (${qual}) : ${rules.length} repère(s) conformité et ${scenarios.length} risque(s) cyber prioritaires.`;
+    } else if (rules.length) {
+        headline = `${role} (${qual}) : ${rules.length} repère(s) réglementaire(s) AI Act identifié(s).`;
+    } else if (scenarios.length) {
+        headline = `${role} : ${scenarios.length} scénario(s) d'attaque IA × Cyber prioritaire(s) à traiter.`;
+    }
+
+    const cleanRule = (t) => String(t || '').replace(/^Art\.\s*[\d()a-zA-Z&,\s]+(?:Annexe\s+[IVX]+)?\s*[—:-]\s*/i, '').trim();
+    const cleanSc = (t) => String(t || '').replace(/^(?:ASI|LLM)\d{2}\s*[—:-]\s*/i, '').trim();
+
+    return {
+        headline,
+        conformite: rules.slice(0, 3).map(r => ({
+            point: cleanRule(r.title_fr || r.gap_note || ''),
+            ref: r.article_ref || 'AI Act',
+            node_id: r.node_id || '',
+            critical: r.severity === 'alerte_critique',
+        })),
+        risques: scenarios.slice(0, 3).map(sc => {
+            const firstSn = (sc.source_nodes || [{}])[0];
+            const codes = sc.framework_codes || [];
+            return {
+                point: cleanSc(sc.title || ''),
+                ref: codes[0] || firstSn.source_ref || 'Risque IA',
+                node_id: firstSn.id || '',
+                critical: (sc.severity || '').toLowerCase() === 'critique',
+            };
+        }),
+        mesures: actions.slice(0, 3).map(a => ({
+            point: a.title_fr || '',
+            owner: a.owner || 'Équipe',
+            priority: a.priority || 'P1',
+            ref: (a.sources_cited || [])[0] || '',
+            node_id: a.node_id || '',
+        })),
+    };
+}
+
+function applyOverviewToDom(turnEl, overview, metaText) {
+    if (!overview) return;
+    const hl = turnEl.querySelector('#ov-headline');
+    if (hl && overview.headline) hl.textContent = overview.headline;
+    const fillList = (selector, items) => {
+        const nodes = turnEl.querySelectorAll(selector);
+        (items || []).forEach((it, idx) => {
+            if (nodes[idx] && it?.point) nodes[idx].textContent = it.point;
+        });
+    };
+    fillList('[data-ov-conf]', overview.conformite);
+    fillList('[data-ov-risk]', overview.risques);
+    fillList('[data-ov-meas]', overview.mesures);
+    const meta = turnEl.querySelector('#exec-summary-meta');
+    if (meta && metaText) meta.textContent = metaText;
+}
+
 async function fetchExecutiveSummary(turnEl, payload, analysisRef) {
-    if (!analysisRef || analysisRef._summaryPromise) return analysisRef?._summaryPromise || Promise.resolve();
+    if (!analysisRef || analysisRef._overviewPromise) return analysisRef?._overviewPromise || Promise.resolve();
     const run = (async () => {
-        const targetEl = turnEl.querySelector('#exec-summary-body');
-        const noteEl = turnEl.querySelector('#exec-summary-meta');
-        const dummyTarget = document.createElement('div');
-        const dummyNote = document.createElement('span');
-        const el = targetEl || dummyTarget;
-        const nEl = noteEl || dummyNote;
         try {
-            const finalMd = await streamIntoElement(payload, el, nEl);
+            const resp = await fetch(`${API_BASE}/overview`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            if (!resp.ok || analysisRef !== currentAnalysis) return;
+            const data = await resp.json();
             if (analysisRef !== currentAnalysis) return;
-            analysisRef._summaryMarkdown = finalMd || analysisRef.summary || '';
-            analysisRef._summaryMeta = nEl.textContent || 'Synthèse locale · Ancrée sur le graphe officiel';
-            // Si l'utilisateur est revenu sur la vue 1 entre-temps, hydrater le DOM actuel
-            const liveTarget = turnEl.querySelector('#exec-summary-body');
-            const liveNote = turnEl.querySelector('#exec-summary-meta');
-            if (liveTarget && liveTarget !== el) {
-                liveTarget.innerHTML = renderMarkdownSafe(analysisRef._summaryMarkdown);
-            }
-            if (liveNote && liveNote !== nEl) {
-                liveNote.textContent = analysisRef._summaryMeta;
-            }
+            const sec = data.elapsed_ms != null ? ` · ${(data.elapsed_ms / 1000).toFixed(1)} s` : '';
+            const metaText = `Synthèse locale (${data.llm_model || 'déterministe'}${sec}) · Ancrée sur le graphe officiel`;
+            analysisRef._overview = data;
+            analysisRef._overviewMeta = metaText;
+            applyOverviewToDom(turnEl, data, metaText);
         } catch {
             if (analysisRef !== currentAnalysis) return;
-            analysisRef._summaryMarkdown = analysisRef.summary || '';
-            analysisRef._summaryMeta = 'Synthèse déterministe · Ancrée sur le graphe officiel';
-            const liveTarget = turnEl.querySelector('#exec-summary-body');
-            if (liveTarget) liveTarget.innerHTML = renderMarkdownSafe(analysisRef._summaryMarkdown);
+            const metaText = 'Synthèse déterministe · Ancrée sur le graphe officiel';
+            analysisRef._overviewMeta = metaText;
+            const meta = turnEl.querySelector('#exec-summary-meta');
+            if (meta) meta.textContent = metaText;
         }
     })();
-    analysisRef._summaryPromise = run;
+    analysisRef._overviewPromise = run;
     return run;
 }
 
@@ -937,18 +997,29 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
     let stageBodyHtml = '';
 
     if (activeStage === 'summary') {
-        const hasCachedSummary = Boolean(analysis._summaryMarkdown);
+        const ov = analysis._overview || buildDeterministicOverview(analysis);
+        const renderOvItem = (item, dataAttr, badgeHtml) => {
+            const clickable = item.node_id ? `data-open-id="${escapeHtml(item.node_id)}"` : '';
+            const tag = item.node_id ? 'button' : 'div';
+            const typeAttr = item.node_id ? 'type="button"' : '';
+            return `
+                <${tag} ${typeAttr} class="ov-item ${item.node_id ? 'ov-item-click' : ''}" ${clickable}>
+                    <span class="ov-item-badges">${badgeHtml}</span>
+                    <span class="ov-item-text" ${dataAttr}>${escapeHtml(item.point)}</span>
+                </${tag}>
+            `;
+        };
         stageBodyHtml = `
-            <div class="exec-snapshot-strip">
-                ${role !== 'Non précisé' ? `<span class="vkpi-role">${escapeHtml(role)}</span>` : ''}
-                ${qual ? `<span class="exec-snap-qual">${escapeHtml(qual)}</span>` : ''}
-                <div class="exec-snap-metrics">
-                    ${scenarios.length ? `<span class="tag">${scenarios.length} scénario${scenarios.length > 1 ? 's' : ''} cyber</span>` : ''}
-                    ${rules.length ? `<span class="tag tag-official">${rules.length} obligation${rules.length > 1 ? 's' : ''} AI Act</span>` : ''}
-                    ${p0Count ? `<span class="tag tag-p0">${p0Count} priorité${p0Count > 1 ? 's' : ''} P0</span>` : ''}
-                    <span class="tag">${refCounts.length} référentiel${refCounts.length > 1 ? 's' : ''}</span>
+            <section class="ov-hero">
+                <div class="ov-hero-top">
+                    <div class="ov-hero-tags">
+                        ${role !== 'Non précisé' ? `<span class="vkpi-role">${escapeHtml(role)}</span>` : ''}
+                        ${qual ? `<span class="tag tag-official">${escapeHtml(qual)}</span>` : ''}
+                    </div>
+                    <span class="exec-disclaimer">Aide à l'analyse, pas un avis juridique</span>
                 </div>
-            </div>
+                <p class="ov-headline" id="ov-headline">${escapeHtml(ov.headline)}</p>
+            </section>
 
             ${critRules.length ? `
                 <div class="crit-alert-strip">
@@ -957,37 +1028,93 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
                 </div>
             ` : ''}
 
-            ${blindSpots.slice(0, 2).map(bs => `
+            ${blindSpots.slice(0, 1).map(bs => `
                 <div class="blindspot-strip">
                     <span class="blindspot-badge">Angle mort</span>
                     <span>${escapeHtml(bs)}</span>
                 </div>
             `).join('')}
 
-            <section class="exec-summary-card">
-                <div class="exec-summary-head">
-                    <span class="block-kicker">En bref — Ce que vous devez savoir</span>
-                    <span class="exec-disclaimer">Aide à l'analyse, pas un avis juridique</span>
-                </div>
-                <div class="prose-block exec-summary-body" id="exec-summary-body">
-                    ${hasCachedSummary
-                        ? renderMarkdownSafe(analysis._summaryMarkdown)
-                        : '<span class="stream-cursor"></span>'}
-                </div>
-                <div class="exec-summary-foot">
-                    <span class="turn-model-note" id="exec-summary-meta">
-                        ${escapeHtml(analysis._summaryMeta || 'Synthèse en cours de rédaction (ancrée sur le graphe officiel)…')}
-                    </span>
-                </div>
-            </section>
+            <div class="ov-pillars-grid">
+                <!-- PILIER 1 : CONFORMITÉ -->
+                <article class="ov-pillar ov-pillar-conf">
+                    <header class="ov-pillar-head">
+                        <span class="ov-pillar-kicker">Conformité</span>
+                        <span class="ov-pillar-count">${rules.length} obligation${rules.length > 1 ? 's' : ''}</span>
+                    </header>
+                    <div class="ov-pillar-list">
+                        ${ov.conformite.length
+                            ? ov.conformite.map(c => renderOvItem(
+                                c,
+                                'data-ov-conf',
+                                `<span class="tag ${c.critical ? 'tag-p0' : 'tag-official'}">${escapeHtml(c.ref)}</span>`
+                            )).join('')
+                            : '<p class="ov-empty">Aucune obligation AI Act spécifique détectée sur cette saisie.</p>'}
+                    </div>
+                    <footer class="ov-pillar-foot">
+                        <button type="button" class="ov-pillar-link" data-jump-lens="compliance_audit">
+                            Voir le détail conformité &amp; carto →
+                        </button>
+                    </footer>
+                </article>
+
+                <!-- PILIER 2 : RISQUES -->
+                <article class="ov-pillar ov-pillar-risk">
+                    <header class="ov-pillar-head">
+                        <span class="ov-pillar-kicker">Risques clés</span>
+                        <span class="ov-pillar-count">${scenarios.length} scénario${scenarios.length > 1 ? 's' : ''}</span>
+                    </header>
+                    <div class="ov-pillar-list">
+                        ${ov.risques.length
+                            ? ov.risques.map(r => renderOvItem(
+                                r,
+                                'data-ov-risk',
+                                `<span class="tag ${r.critical ? 'tag-p0' : 'tag-p1'}">${escapeHtml(r.ref)}</span>`
+                            )).join('')
+                            : '<p class="ov-empty">Question réglementaire pure — décrivez une architecture technique pour les scénarios cyber.</p>'}
+                    </div>
+                    <footer class="ov-pillar-foot">
+                        <button type="button" class="ov-pillar-link" data-jump-lens="risk_direct">
+                            Voir les scénarios &amp; carto risques →
+                        </button>
+                    </footer>
+                </article>
+
+                <!-- PILIER 3 : MESURES PRIORITAIRES -->
+                <article class="ov-pillar ov-pillar-meas">
+                    <header class="ov-pillar-head">
+                        <span class="ov-pillar-kicker">Mesures prioritaires</span>
+                        <span class="ov-pillar-count">${p0Count ? `${p0Count} P0 · ` : ''}${actions.length} action${actions.length > 1 ? 's' : ''}</span>
+                    </header>
+                    <div class="ov-pillar-list">
+                        ${ov.mesures.length
+                            ? ov.mesures.map(m => renderOvItem(
+                                m,
+                                'data-ov-meas',
+                                `<span class="tag tag-${(m.priority || 'P1').toLowerCase()}">${escapeHtml(m.priority || 'P1')}</span><span class="tag tag-owner">${escapeHtml(m.owner || 'Équipe')}</span>`
+                            )).join('')
+                            : '<p class="ov-empty">Consultez les référentiels officiels pour les mesures de contrôle détaillées.</p>'}
+                    </div>
+                    <footer class="ov-pillar-foot">
+                        <button type="button" class="ov-pillar-link" data-jump-stage="referentiels">
+                            Voir les ${refCounts.length} référentiels officiels →
+                        </button>
+                    </footer>
+                </article>
+            </div>
 
             <div class="stage-cta-row">
-                <button type="button" class="btn-primary-stage" data-jump-stage="workbench">
-                    Explorer les détails &amp; la cartographie interactive →
-                </button>
-                <button type="button" class="mode-switch-btn" data-jump-stage="referentiels">
-                    Voir les ${refCounts.length} référentiels officiels →
-                </button>
+                <span class="turn-model-note" id="exec-summary-meta">
+                    ${escapeHtml(analysis._overviewMeta || 'Affinage en langage clair en cours…')}
+                </span>
+                <div class="ov-cta-actions">
+                    <button type="button" class="btn-primary-stage" data-jump-stage="workbench">
+                        Explorer l'analyse &amp; la cartographie →
+                    </button>
+                    <button type="button" class="mode-switch-btn" data-jump-stage="referentiels">
+                        Tous les référentiels (${refCounts.length}) →
+                    </button>
+                </div>
             </div>
         `;
     } else if (activeStage === 'referentiels') {
@@ -1080,21 +1207,28 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
 
     turnEl.innerHTML = `${stageBarHtml}${stageBodyHtml}`;
 
-    const switchToStage = (nextStage) => {
-        if (!nextStage || nextStage === activeStage) return;
-        renderMainAnalysisTurn(turnEl, analysis, activeMode, nextStage);
+    const switchToStage = (nextStage, targetMode = null) => {
+        const nextMode = targetMode || activeMode;
+        if (!nextStage || (nextStage === activeStage && nextMode === activeMode)) return;
+        renderMainAnalysisTurn(turnEl, analysis, nextMode, nextStage);
         const bgPayload = { text: activeBaseText, options: { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' } };
-        if (nextStage === 'summary' && !analysis._summaryMarkdown) {
+        if (nextStage === 'summary' && !analysis._overview) {
             fetchExecutiveSummary(turnEl, bgPayload, analysis);
         } else if (nextStage === 'referentiels' && !analysis._refSummaries) {
             fetchReferentielSummaries(turnEl, bgPayload, analysis);
         } else if (nextStage === 'workbench') {
-            if (activeMode === 'compliance_audit' && !analysis._refSummaries) {
+            if (nextMode === 'compliance_audit' && !analysis._refSummaries) {
                 fetchReferentielSummaries(turnEl, bgPayload, analysis);
-            } else if (activeMode === 'risk_direct' && !analysis._scenarioNarratives && (analysis.risk_scenarios || []).length) {
+            } else if (nextMode === 'risk_direct' && !analysis._scenarioNarratives && (analysis.risk_scenarios || []).length) {
                 fetchScenarioNarratives(turnEl, bgPayload, analysis);
             }
         }
+    };
+
+    const openById = (id) => {
+        if (!id) return;
+        const found = itemsById.get(id);
+        if (found) openModal(found.item, found.referentiel);
     };
 
     turnEl.querySelectorAll('[data-stage]').forEach(btn => {
@@ -1102,6 +1236,13 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
     });
     turnEl.querySelectorAll('[data-jump-stage]').forEach(btn => {
         btn.addEventListener('click', () => switchToStage(btn.dataset.jumpStage));
+    });
+    turnEl.querySelectorAll('[data-jump-lens]').forEach(btn => {
+        btn.addEventListener('click', () => switchToStage('workbench', btn.dataset.jumpLens));
+    });
+    // Clic sur tout élément sourcé (y compris les puces du niveau 1) -> modale officielle
+    turnEl.querySelectorAll('[data-open-id]').forEach(btn => {
+        btn.addEventListener('click', () => openById(btn.dataset.openId));
     });
 
     // Menu Exporter / Audit (disponible sur les 3 niveaux)
@@ -1157,20 +1298,10 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
 
     // Cartographie focalisée sur le mode actif
     const cyContainer = turnEl.querySelector('#cy-decision');
-    const openById = (id) => {
-        if (!id) return;
-        const found = itemsById.get(id);
-        if (found) openModal(found.item, found.referentiel);
-    };
     currentCy = renderDecisionGraph(cyContainer, filteredDecisionGraph, { onNodeClick: openById });
 
     turnEl.querySelector('#btn-cy-fit')?.addEventListener('click', () => {
         if (currentCy) { currentCy.resize(); currentCy.fit(undefined, 20); }
-    });
-
-    // Clic sur tout élément sourcé -> modale officielle
-    turnEl.querySelectorAll('[data-open-id]').forEach(btn => {
-        btn.addEventListener('click', () => openById(btn.dataset.openId));
     });
 
     // Interaction bidirectionnelle Gauche <-> Droite : survol d'un scénario -> surbrillance dans la cartographie

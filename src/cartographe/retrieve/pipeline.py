@@ -150,6 +150,146 @@ async def generate_brief_for_response(
 _generate_concise_brief = generate_brief_for_response
 
 
+async def generate_structured_overview(
+    user_text: str,
+    resp: AnalyzeResponse,
+    llm_client: LLMClient | None,
+) -> tuple[dict, str]:
+    """Génère une synthèse exécutive ultra-scannable en 3 piliers distincts (Conformité / Risques / Mesures),
+    strictement ancrée sur les faits du graphe, avec repli déterministe instantané.
+    """
+    rr = resp.reasoning_report or {}
+    exec_sum = resp.executive_summary or {}
+    role = exec_sum.get("role") or "Organisation"
+    qual = rr.get("qualification_label") or exec_sum.get("qualification_hint") or "Système IA à qualifier"
+    rules = rr.get("applicable_rules") or []
+    scenarios = resp.risk_scenarios or []
+    actions = rr.get("recommended_actions") or []
+
+    # 1. Socle déterministe propre (0 ms, sources officielles et node_id préservés)
+    det_headline = f"{role} — {qual}."
+    if rules and scenarios:
+        det_headline = f"{role} ({qual}) : {len(rules)} repère(s) conformité et {len(scenarios)} risque(s) cyber prioritaires identifiés."
+    elif rules:
+        det_headline = f"{role} ({qual}) : {len(rules)} repère(s) réglementaire(s) AI Act identifié(s)."
+    elif scenarios:
+        det_headline = f"{role} : {len(scenarios)} scénario(s) d'attaque IA × Cyber prioritaire(s) à traiter."
+
+    def _clean_rule_title(t: str) -> str:
+        t = re.sub(r"^Art\.\s*[\d()a-zA-Z&,\s]+(?:Annexe\s+[IVX]+)?\s*[—:-]\s*", "", t or "").strip()
+        return _truncate_words(t, 95)
+
+    def _clean_sc_title(t: str) -> str:
+        t = re.sub(r"^(?:ASI|LLM)\d{2}\s*[—:-]\s*", "", t or "").strip()
+        return _truncate_words(t, 95)
+
+    det_conf: list[dict] = []
+    for r in rules[:3]:
+        det_conf.append({
+            "point": _clean_rule_title(r.get("title_fr") or r.get("gap_note") or ""),
+            "ref": r.get("article_ref") or "AI Act",
+            "node_id": r.get("node_id") or "",
+            "critical": r.get("severity") == "alerte_critique",
+        })
+
+    det_risks: list[dict] = []
+    for sc in scenarios[:3]:
+        first_sn = (sc.get("source_nodes") or [{}])[0]
+        codes = sc.get("framework_codes") or []
+        det_risks.append({
+            "point": _clean_sc_title(sc.get("title") or ""),
+            "ref": codes[0] if codes else (first_sn.get("source_ref") or "Risque IA"),
+            "node_id": first_sn.get("id") or "",
+            "critical": (sc.get("severity") or "").lower() == "critique",
+        })
+
+    det_measures: list[dict] = []
+    for a in actions[:3]:
+        srcs = a.get("sources_cited") or []
+        det_measures.append({
+            "point": _truncate_words(a.get("title_fr") or "", 95),
+            "owner": a.get("owner") or "Équipe",
+            "priority": a.get("priority") or "P1",
+            "ref": srcs[0] if srcs else "",
+            "node_id": a.get("node_id") or "",
+        })
+
+    fallback = {
+        "headline": det_headline,
+        "conformite": det_conf,
+        "risques": det_risks,
+        "mesures": det_measures,
+    }
+
+    if llm_client is None or llm_client.provider in ("none", "off", "disabled", ""):
+        return fallback, "déterministe"
+    if resp.situation.contexte.get("out_of_scope") or not resp.par_referentiel:
+        return fallback, "déterministe"
+
+    # 2. Reformulation courte & claire par le LLM (JSON strict, ~600 ms sur MLX)
+    llm_input = {
+        "situation": user_text.strip()[:260],
+        "role": role,
+        "qualification": qual,
+        "conformite_a_reformuler": [f"{i+1}. [{c['ref']}] {c['point']}" for i, c in enumerate(det_conf)],
+        "risques_a_reformuler": [f"{i+1}. [{r['ref']}] {r['point']}" for i, r in enumerate(det_risks)],
+        "mesures_a_reformuler": [f"{i+1}. [{m['priority']} · {m['owner']}] {m['point']}" for i, m in enumerate(det_measures)],
+    }
+
+    system_prompt = (
+        "Tu es Cartographe, conseiller IA × Cyber parlant à un décideur francophone. "
+        "Réponds UNIQUEMENT en JSON avec ces 4 clés exactes :\n"
+        "- \"headline\" : 1 vraie phrase complète en français naturel (15 à 25 mots) résumant le rôle, le statut réglementaire et l'enjeu principal.\n"
+        "- \"conformite\" : tableau de vraies phrases courtes avec verbe (9 à 16 mots chacune, même nombre que conformite_a_reformuler), ex. \"Informer clairement les utilisateurs qu'ils interagissent avec une IA.\"\n"
+        "- \"risques\" : tableau de vraies phrases courtes avec verbe (9 à 16 mots chacune, même nombre que risques_a_reformuler), ex. \"Un email piégé peut faire exécuter des actions non autorisées sur l'ERP.\"\n"
+        "- \"mesures\" : tableau d'actions concrètes commençant par un verbe à l'infinitif (9 à 16 mots chacune, même nombre que mesures_a_reformuler), ex. \"Limiter le serveur MCP aux seules actions autorisées en lecture ou écriture.\"\n"
+        "Règles strictes :\n"
+        "- Jamais de style télégraphique (interdit : \"Strict privilèges\", \"Isoler emails\"). Chaque point doit être une phrase claire et autonome.\n"
+        "- Zéro jargon brut, zéro anglais non traduit, zéro code technique dans le texte (les badges affichent déjà les codes).\n"
+        "- Ne jamais inventer d'article ou de risque absent des données fournies.\n"
+        "- Jamais d'avis juridique définitif ni les mots « 100 % », « certifié », « vérifié », « industriel »."
+    )
+
+    out = await llm_client.generate_json(
+        system_prompt=system_prompt,
+        user_data=json.dumps(llm_input, ensure_ascii=False),
+        max_tokens=340,
+        use_strict_schema=False,
+    )
+    if not isinstance(out, dict):
+        return fallback, "déterministe"
+
+    facts_for_guard = _build_synthesis_facts(user_text, resp)
+
+    def _safe_line(raw: object, fb: str, max_chars: int = 135, min_words: int = 5) -> str:
+        s = str(raw or "").strip()
+        s = re.sub(r"^\d+[\.)]\s*", "", s).strip()
+        if len(s) < 26 or len(s.split()) < min_words or _R6_R7_FORBIDDEN_RE.search(s):
+            return fb
+        s = verify_prose_grounding(s, facts_for_guard)
+        return _truncate_words(s, max_chars) if len(s) >= 26 else fb
+
+    headline = _safe_line(out.get("headline"), det_headline, max_chars=185, min_words=8)
+
+    def _merge_list(llm_arr: object, det_items: list[dict]) -> list[dict]:
+        arr = llm_arr if isinstance(llm_arr, list) else []
+        merged = []
+        for idx, item in enumerate(det_items):
+            cand = arr[idx] if idx < len(arr) else None
+            if isinstance(cand, dict):
+                cand = cand.get("point") or cand.get("text") or ""
+            merged.append({**item, "point": _safe_line(cand, item["point"])})
+        return merged
+
+    result = {
+        "headline": headline,
+        "conformite": _merge_list(out.get("conformite"), det_conf),
+        "risques": _merge_list(out.get("risques"), det_risks),
+        "mesures": _merge_list(out.get("mesures"), det_measures),
+    }
+    return result, llm_client.resolved_model_name
+
+
 _R6_R7_FORBIDDEN_RE = re.compile(
     r"\b(100\s*%|certifi[ée]s?|vérifi[ée]s?|industriel(?:le)?s?|officiellement\s+conforme|exempt\s+de\s+tout\s+risque\s+juridique|conforme\s+ai\s*act|certification\s+iso\s*27001\s+obligatoire)\b",
     re.I,

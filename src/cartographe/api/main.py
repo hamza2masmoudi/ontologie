@@ -50,6 +50,7 @@ from cartographe.retrieve.pipeline import (
     generate_brief_for_response,
     generate_referentiel_summaries,
     generate_risk_scenario_narratives,
+    generate_structured_overview,
     refine_analysis_live,
     stream_synthesis_markdown,
     summarize_node_plain_french,
@@ -63,6 +64,7 @@ _llm: LLMClient | None = None
 _CACHE_MAX = 64
 _analyze_cache: OrderedDict[str, AnalyzeResponse] = OrderedDict()
 _brief_cache: OrderedDict[str, BriefResponse] = OrderedDict()
+_overview_cache: OrderedDict[str, dict] = OrderedDict()
 _refsum_cache: OrderedDict[str, ReferentielSummariesResponse] = OrderedDict()
 _narrate_cache: OrderedDict[str, NarrateScenariosResponse] = OrderedDict()
 
@@ -310,6 +312,33 @@ async def referentiel_summaries_endpoint(
     out = ReferentielSummariesResponse(summaries=summaries, llm_model=model_name, elapsed_ms=elapsed_ms)
     if summaries:
         _lru_put(_refsum_cache, ckey, out)
+    return out
+
+
+@app.post("/v1/overview", tags=["Analysis"])
+async def overview_endpoint(
+    request: AnalyzeRequest,
+    repo: GraphRepo = Depends(get_repo_dep),
+    llm: LLMClient = Depends(get_llm_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Synthèse exécutive structurée en 3 piliers (Conformité / Risques / Mesures), concise et scannable."""
+    t0 = time.perf_counter()
+    ckey = _req_cache_key(request, include_brief_flag=False)
+    cached = _lru_get(_overview_cache, ckey)
+    if cached is not None:
+        return {**cached, "elapsed_ms": int((time.perf_counter() - t0) * 1000)}
+
+    base_resp = _lru_get(_analyze_cache, ckey)
+    if base_resp is None:
+        fast_req = request.model_copy(update={"options": request.options.model_copy(update={"include_brief": False})})
+        base_resp = await analyze_text(fast_req, repo, llm_client=None)
+        _lru_put(_analyze_cache, ckey, base_resp)
+
+    overview, model_name = await generate_structured_overview(request.text, base_resp, llm)
+    elapsed_ms = int((time.perf_counter() - t0) * 1000)
+    out = {**overview, "llm_model": model_name, "elapsed_ms": elapsed_ms}
+    _lru_put(_overview_cache, ckey, out)
     return out
 
 
