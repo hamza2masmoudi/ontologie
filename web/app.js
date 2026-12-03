@@ -513,18 +513,31 @@ async function streamIntoElement(payload, targetEl, modelNoteEl) {
 }
 
 // ===== FILTRAGE CONTEXTUEL DE LA CARTOGRAPHIE SELON LA VUE ACTIVE =====
+const COMPLIANCE_NODE_RE = /\b(ai[\s-]*act|art\.\s*\d+|annexe\s*(?:i|iii)|iso[\s/]*(?:iec\s*)?42001|rgpd|gdpr|nist\s*ai\s*rmf|nist\s*csf|ma[îi]trise\s+de\s+l'ia)\b/i;
+
+function isComplianceDecisionNode(n) {
+    if (!n) return false;
+    if (n.role_kind === 'obligation' || n.role_kind === 'sanction') return true;
+    if (n.referentiel && COMPLIANCE_REFERENTIELS.has(n.referentiel)) return true;
+    return COMPLIANCE_NODE_RE.test(`${n.source_ref || ''} ${n.label || ''}`);
+}
+
 function filterDecisionGraphForMode(decisionGraph, mode) {
     if (!decisionGraph || !decisionGraph.nodes?.length) return decisionGraph;
     if (mode === 'risk_direct') {
         // Vue Risques : garder uniquement Architecture (0) → Scénarios (1) ← Barrières cyber (2), zéro AI Act / ISO 42001
-        const nodes = decisionGraph.nodes.filter(n => {
+        let nodes = decisionGraph.nodes.filter(n => {
             if ((n.col ?? 0) > 2) return false;
-            if (n.role_kind === 'obligation' || n.role_kind === 'sanction') return false;
-            if (n.role_kind === 'barrier' && n.referentiel && COMPLIANCE_REFERENTIELS.has(n.referentiel)) return false;
+            if (isComplianceDecisionNode(n)) return false;
             return true;
         });
-        const ids = new Set(nodes.map(n => n.id));
-        const edges = (decisionGraph.edges || []).filter(e => ids.has(e.source) && ids.has(e.target));
+        let ids = new Set(nodes.map(n => n.id));
+        let edges = (decisionGraph.edges || []).filter(e => ids.has(e.source) && ids.has(e.target));
+        // Retirer une surface devenue orpheline si sa menace associée a été filtrée
+        const linkedSurfaces = new Set(edges.filter(e => e.kind === 'attack').map(e => e.source));
+        nodes = nodes.filter(n => n.role_kind !== 'surface' || linkedSurfaces.has(n.id));
+        ids = new Set(nodes.map(n => n.id));
+        edges = edges.filter(e => ids.has(e.source) && ids.has(e.target));
         const columns = (decisionGraph.columns || []).filter(c => c.index <= 2);
         return { columns, nodes, edges };
     }
@@ -539,7 +552,7 @@ function filterDecisionGraphForMode(decisionGraph, mode) {
             if (n.id === 'dg:context' || n.role_kind === 'obligation' || n.role_kind === 'sanction') return true;
             // En vue Conformité, ne garder que les mesures issues de référentiels de gouvernance/conformité (zéro MITRE/OWASP)
             if (n.role_kind === 'barrier') {
-                return !n.referentiel || COMPLIANCE_REFERENTIELS.has(n.referentiel);
+                return isComplianceDecisionNode(n);
             }
             return false;
         })

@@ -296,15 +296,18 @@ export function renderFullGraph(containerEl, graphData, { onNodeClick, activeMod
     let rawNodes = graphData.nodes || [];
     if (activeMode) {
         const reqSet = new Set(requestedFrameworks || []);
-        const allowed = activeMode === 'compliance_audit' ? COMPLIANCE_REFERENTIELS : RISK_REFERENTIELS;
-        const scoped = rawNodes.filter(n =>
+        const isCompliance = activeMode === 'compliance_audit';
+        const allowed = isCompliance ? COMPLIANCE_REFERENTIELS : RISK_REFERENTIELS;
+        const forbidden = isCompliance ? RISK_REFERENTIELS : COMPLIANCE_REFERENTIELS;
+        const withoutForbidden = rawNodes.filter(n => !forbidden.has(n.source_id));
+        const scoped = withoutForbidden.filter(n =>
             n.is_input_entity
             || n.source_id === 'saisie'
             || n.source_id === 'terminologie-v0.1'
             || allowed.has(n.source_id)
             || reqSet.has(n.source_id)
         );
-        if (scoped.length >= 3) rawNodes = scoped;
+        rawNodes = scoped.length >= 2 ? scoped : withoutForbidden;
     }
     const filteredNodes = rawNodes.slice(0, 60);
     const nodeIds = new Set(filteredNodes.map(n => n.id));
@@ -425,12 +428,15 @@ export function filterReferentielsForMode(parRefList, activeMode, requestedFrame
     const list = parRefList || [];
     if (!list.length) return [];
     const reqSet = new Set(requestedFrameworks || []);
-    const allowed = activeMode === 'compliance_audit' ? COMPLIANCE_REFERENTIELS : RISK_REFERENTIELS;
-    const filtered = list.filter(pr => {
+    const isCompliance = activeMode === 'compliance_audit';
+    const allowed = isCompliance ? COMPLIANCE_REFERENTIELS : RISK_REFERENTIELS;
+    const forbidden = isCompliance ? RISK_REFERENTIELS : COMPLIANCE_REFERENTIELS;
+    const withoutForbidden = list.filter(pr => !forbidden.has(pr.referentiel || pr.id));
+    const filtered = withoutForbidden.filter(pr => {
         const id = pr.referentiel || pr.id;
         return allowed.has(id) || reqSet.has(id);
     });
-    return filtered.length ? filtered : list;
+    return filtered.length ? filtered : withoutForbidden;
 }
 
 /**
