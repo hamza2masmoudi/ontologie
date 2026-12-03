@@ -1321,6 +1321,7 @@ def run_reasoning_engine(text: str, facts: SystemFactSheet | None = None) -> Rea
     else:
         for r in rules:
             queries.append(r.article_ref)
+            queries.append(f"Art. {r.article_num}")
         for t in threats:
             queries.extend(t.framework_codes)
         if "siem_soc" in facts.components or "mitre-d3fend" in facts.requested_frameworks:

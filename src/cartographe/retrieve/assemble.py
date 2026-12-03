@@ -652,6 +652,10 @@ def assemble_response(
     # 7. Couche 3 : Résoudre les règles, menaces et actions prouvées dans le graphe officiel + construire le Graphe Décisionnel
     def _find_node_by_code(code_hint: str, prefer_source: str | None = None) -> NodeBase | None:
         cl = code_hint.lower().strip()
+        if not cl:
+            return None
+        # Frontière anti-collision numérique : "Art. 5" ne doit JAMAIS matcher "Art. 50" ni "Art. 53" !
+        code_pat = _re.compile(rf"(?<!\w){_re.escape(cl)}(?!\d)", _re.I)
         best: NodeBase | None = None
         best_sc = -1.0
         for n in ref_nodes:
@@ -659,8 +663,10 @@ def assemble_response(
                 continue
             sref_l = (n.provenance.source_ref or "").lower()
             lbl_l = f"{n.label_fr} {n.label_en or ''}".lower()
-            if cl in sref_l or cl in lbl_l:
-                sc = traversal.scores.get(n.id, 0.0) + (0.5 if sref_l.startswith(cl) else 0.0)
+            in_sref = bool(code_pat.search(sref_l))
+            in_lbl = bool(code_pat.search(lbl_l))
+            if in_sref or in_lbl:
+                sc = traversal.scores.get(n.id, 0.0) + (0.6 if in_sref and sref_l.startswith(cl) else (0.3 if in_sref else 0.0))
                 if sc > best_sc:
                     best_sc = sc
                     best = n
