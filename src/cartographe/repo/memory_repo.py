@@ -135,6 +135,8 @@ class MemoryRepo(GraphRepo):
         if not query_lower:
             return []
 
+        tokens = [t for t in re.findall(r"[a-z0-9._-]{3,}", query_lower)]
+
         # Pré-filtrage exact par intersection des trigrammes les plus sélectifs
         q_trigrams = _extract_trigrams(query_lower)
         candidate_ids: set[str] | None = None
@@ -142,13 +144,36 @@ class MemoryRepo(GraphRepo):
             # Trier par fréquence croissante pour couper le set candidat dès le premier trigramme rare
             sets = [self._trigram_index.get(tg) for tg in q_trigrams]
             if any(s is None for s in sets):
-                return []
-            sets.sort(key=len)  # type: ignore[arg-type]
-            candidate_ids = set(sets[0])  # type: ignore[arg-type]
-            for s in sets[1:]:
-                candidate_ids.intersection_update(s)  # type: ignore[arg-type]
-                if not candidate_ids:
-                    return []
+                candidate_ids = set()
+            else:
+                sets.sort(key=len)  # type: ignore[arg-type]
+                candidate_ids = set(sets[0])  # type: ignore[arg-type]
+                for s in sets[1:]:
+                    candidate_ids.intersection_update(s)  # type: ignore[arg-type]
+                    if not candidate_ids:
+                        break
+
+        # Repli tokenisé sur l'index trigramme pour les requêtes multi-mots sans correspondance contiguë exacte
+        if candidate_ids is not None and not candidate_ids and len(tokens) >= 2:
+            union_ids: set[str] = set()
+            for tok in tokens[:8]:
+                t_trigs = _extract_trigrams(tok)
+                if not t_trigs:
+                    continue
+                t_sets = [self._trigram_index.get(tg) for tg in t_trigs]
+                if any(s is None for s in t_sets):
+                    continue
+                t_sets.sort(key=len)  # type: ignore[arg-type]
+                tok_ids = set(t_sets[0])  # type: ignore[arg-type]
+                for s in t_sets[1:]:
+                    tok_ids.intersection_update(s)  # type: ignore[arg-type]
+                    if not tok_ids:
+                        break
+                union_ids.update(tok_ids)
+            candidate_ids = union_ids
+
+        if candidate_ids is not None and not candidate_ids:
+            return []
 
         results: list[tuple[NodeBase, float]] = []
         fam_set = set(families) if families else None
@@ -170,6 +195,12 @@ class MemoryRepo(GraphRepo):
                 if score > 1.0:
                     score = 1.0
                 results.append((node, score))
+            elif len(tokens) >= 2:
+                # Repli tokenisé : permet aux requêtes multi-mots de matcher même sans sous-chaîne contiguë exacte
+                hits = sum(1 for t in tokens if t in searchable)
+                if hits >= min(len(tokens), 2):
+                    ratio = hits / len(tokens)
+                    results.append((node, round(0.45 + 0.45 * ratio, 4)))
 
         results.sort(key=lambda x: x[1], reverse=True)
         return results[:limit]

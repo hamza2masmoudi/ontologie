@@ -16,7 +16,7 @@ from collections.abc import AsyncIterator
 from cartographe.llm.client import LLMClient
 from cartographe.models import AnalyzeRequest, AnalyzeResponse
 from cartographe.nlu.anchor import anchor_entities
-from cartographe.nlu.situation import extract_situation
+from cartographe.nlu.situation import detect_injection, extract_situation
 from cartographe.reasoning.engine import run_reasoning_engine
 from cartographe.reasoning.facts import (
     SystemFactSheet,
@@ -310,7 +310,7 @@ async def generate_structured_overview(
 
 
 _R6_R7_FORBIDDEN_RE = re.compile(
-    r"\b(100\s*%|certifi[ée]s?|vérifi[ée]s?|industriel(?:le)?s?|officiellement\s+conforme|exempt\s+de\s+tout\s+risque\s+juridique|conforme\s+ai\s*act|certification\s+iso\s*27001\s+obligatoire)\b",
+    r"(?:\b100\s*%|\b(?:certifi[ée]s?|vérifi[ée]s?|verifi[ée]s?|industriel(?:le)?s?|officiellement\s+conforme|exempt\s+de\s+tout\s+risque\s+juridique|conforme\s+ai\s*act|certification\s+iso\s*27001\s+obligatoire)\b)",
     re.I,
 )
 
@@ -328,10 +328,10 @@ def _strip_ungrounded_citations_and_r6(text: str, allowed_articles: set[str], al
     # 1. Supprimer les parenthèses contenant des articles ou codes non autorisés
     def _check_paren(m: re.Match) -> str:
         inner = m.group(0)
-        for a1, a2 in re.findall(r"(?:Art\.?|Article)\s*(\d+)\s*[-–]\s*(\d+)", inner, re.I):
+        for a1, a2 in re.findall(r"(?:Art\.?|Articles?)\s*(\d+)\s*[-–]\s*(\d+)", inner, re.I):
             if a1 not in allowed_articles or a2 not in allowed_articles:
                 return ""
-        cited_arts = re.findall(r"(?:Art\.?|Article)\s*(\d+)", inner, re.I)
+        cited_arts = re.findall(r"(?:Art\.?|Articles?)\s*(\d+)", inner, re.I)
         if cited_arts and any(a not in allowed_articles for a in cited_arts):
             return ""
         cited_codes = re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+)\b", inner)
@@ -346,10 +346,11 @@ def _strip_ungrounded_citations_and_r6(text: str, allowed_articles: set[str], al
         if code not in allowed_codes:
             text = text.replace(code, "")
 
-    # 3. Filtrer phrase par phrase les articles hors parenthèses, clauses ISO, amendes inventées et violations R6/R7
+    # 3. Filtrer phrase par phrase (sans couper après « Art. ») les articles hors parenthèses, clauses ISO, amendes et R6/R7
     allowed_money = set(re.findall(r"\b\d+(?:[.,]\d+)?\s*(?:M€|millions?\s*d['’]euros?)\b", facts_blob, re.I))
     allowed_iso_clauses = set(re.findall(r"\bclause\s+\d+(?:\.\d+)?\b", facts_blob, re.I))
-    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    protected = re.sub(r"\b(Art)\.\s*(?=\d)", r"\1__DOT__ ", text.strip(), flags=re.I)
+    sentences = [s.replace("__DOT__", ".") for s in re.split(r"(?<=[.!?])\s+", protected)]
     kept: list[str] = []
     for sent in sentences:
         if not sent.strip():
@@ -357,8 +358,12 @@ def _strip_ungrounded_citations_and_r6(text: str, allowed_articles: set[str], al
         # R6 / R7 : écarter toute phrase formulant un verdict juridique absolu ou un terme interdit R6
         if _R6_R7_FORBIDDEN_RE.search(sent):
             continue
+        # Plages d'articles AI Act en prose libre non présentes dans les faits
+        free_ranges = re.findall(r"\b(?:Art\.?|Articles?)\s*(\d+)\s*[-–]\s*(\d+)\b", sent, re.I)
+        if free_ranges and any(a1 not in allowed_articles or a2 not in allowed_articles for a1, a2 in free_ranges):
+            continue
         # Articles AI Act en prose libre non présents dans les faits
-        free_arts = re.findall(r"\b(?:Art\.?|Article)\s*(\d+)\b", sent, re.I)
+        free_arts = re.findall(r"\b(?:Art\.?|Articles?)\s*(\d+)\b", sent, re.I)
         if free_arts and any(a not in allowed_articles for a in free_arts):
             continue
         # Clauses ISO inventées
@@ -415,13 +420,14 @@ async def analyze_text(
 ) -> AnalyzeResponse:
     """Exécute le pipeline rapide : situation (0 ms) -> ancrage -> traversée -> score -> assemblage -> brief optionnel."""
     # 1. Extraction déterministe instantanée (0 ms) + filet de rattrapage sémantique uniquement si rejet lexical
+    _, safe_text = detect_injection(request.text)
     situation, warnings = await extract_situation(request.text, llm_client=None)
     if situation.contexte.get("out_of_scope") and llm_client is not None:
-        situation, warnings = await extract_situation(request.text, llm_client=llm_client)
+        situation, warnings = await extract_situation(safe_text, llm_client=llm_client)
     reasoning = None
     if not situation.contexte.get("out_of_scope"):
-        facts = precomputed_facts if precomputed_facts is not None else await extract_fact_sheet_semantic(request.text, llm_client=llm_client)
-        reasoning = run_reasoning_engine(request.text, facts=facts)
+        facts = precomputed_facts if precomputed_facts is not None else await extract_fact_sheet_semantic(safe_text, llm_client=llm_client)
+        reasoning = run_reasoning_engine(safe_text, facts=facts)
         # Synchroniser rôle, qualification et purger les inconnues déjà résolues (zéro contradiction)
         role_map = {"provider": "Fournisseur", "deployer": "Deployeur", "importer": "Importateur", "distributor": "Distributeur"}
         inconnues = list(situation.inconnues or [])
@@ -469,7 +475,7 @@ async def analyze_text(
         reasoning=reasoning,
     )
     if request.options.include_brief and llm_client is not None:
-        brief = await generate_brief_for_response(request.text, resp, llm_client)
+        brief = await generate_brief_for_response(safe_text, resp, llm_client)
         if brief:
             resp.executive_summary["llm_brief"] = brief
             resp.executive_summary["llm_used"] = True
@@ -515,15 +521,29 @@ def verify_prose_grounding(prose: str, facts: dict) -> str:
     """
     if not prose:
         return prose
-    facts_blob = json.dumps(facts, ensure_ascii=False)
-    allowed_articles = set(re.findall(r"(?:Art\.?|Article)\s*(\d+)", facts_blob, re.I))
+    # Exclure la saisie utilisateur brute et la liste d'articles volontairement écartés de la whitelist
+    whitelist_facts = {
+        k: v for k, v in (facts or {}).items()
+        if k not in ("demande_utilisateur", "articles_volontairement_ecartes")
+    }
+    facts_blob = json.dumps(whitelist_facts, ensure_ascii=False)
+    allowed_articles = set(re.findall(r"(?:Art\.?|Articles?)\s*(\d+)", facts_blob, re.I))
     allowed_codes = set(
         re.findall(r"\b(AML\.[A-Z]+\d+(?:\.\d+)?|LLM\d{2}|ASI\d{2}|D3-[A-Z]+|[A-Z]{2}-\d+)\b", facts_blob)
     )
     out_lines: list[str] = []
     for line in prose.splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
+        if not line.strip():
             out_lines.append(line)
+            continue
+        if line.lstrip().startswith("#"):
+            if _R6_R7_FORBIDDEN_RE.search(line):
+                cleaned_h = _R6_R7_FORBIDDEN_RE.sub("", line)
+                cleaned_h = re.sub(r"\s{2,}", " ", cleaned_h).strip()
+                if cleaned_h.lstrip("#").strip():
+                    out_lines.append(cleaned_h)
+            else:
+                out_lines.append(line)
             continue
         cleaned_line = _strip_ungrounded_citations_and_r6(line, allowed_articles, allowed_codes, facts_blob)
         if cleaned_line:
@@ -711,12 +731,18 @@ async def generate_referentiel_summaries(
     if isinstance(out.get("referentiels"), dict):
         out = out["referentiels"]
 
+    facts_for_guard = _build_synthesis_facts(user_text, resp)
     merged: dict[str, str] = {}
     for rid, fb in fallback.items():
         val = out.get(rid)
         if isinstance(val, list):
             val = "; ".join(str(x).strip() for x in val if str(x).strip())
-        clean = _truncate_words(str(val or "").strip(), 240)
+        raw_s = str(val or "").strip()
+        if _R6_R7_FORBIDDEN_RE.search(raw_s):
+            merged[rid] = fb
+            continue
+        guarded = verify_prose_grounding(raw_s, facts_for_guard)
+        clean = _truncate_words(guarded, 240)
         merged[rid] = clean if len(clean) >= 18 else fb
 
     return merged, llm_client.resolved_model_name
@@ -786,6 +812,7 @@ async def generate_risk_scenario_narratives(
     if isinstance(out.get("scenarios"), dict):
         out = out["scenarios"]
 
+    facts_for_guard = _build_synthesis_facts(user_text, resp)
     merged: dict[str, dict[str, str]] = {}
     for sid, fb in fallback.items():
         val = out.get(sid)
@@ -795,7 +822,11 @@ async def generate_risk_scenario_narratives(
         item: dict[str, str] = {}
         for k in ("plain_title", "step_1_entry", "step_2_exploit", "step_3_impact", "direct_fix"):
             raw_v = str(val.get(k) or "").strip()
-            clean_v = _truncate_words(raw_v, 220)
+            if _R6_R7_FORBIDDEN_RE.search(raw_v):
+                item[k] = fb[k]
+                continue
+            guarded_v = verify_prose_grounding(raw_v, facts_for_guard)
+            clean_v = _truncate_words(guarded_v, 220)
             item[k] = clean_v if len(clean_v) >= 14 else fb[k]
         merged[sid] = item
 
@@ -986,151 +1017,6 @@ async def refine_analysis_live(
             "p0_after": p0_a,
             "role_before": role_b,
             "role_after": role_a,
-        },
-        "analysis": after_resp,
-    }
-
-
-async def simulate_fact_sheet_overrides(
-    base_text: str,
-    current_fact_sheet: dict,
-    overrides: dict,
-    options,
-    repo: GraphRepo,
-) -> dict:
-    """Simulation What-if 100 % déterministe (< 100 ms) à partir de bascules structurées sur SystemFactSheet."""
-    fast_opts = options.model_copy(update={"include_brief": False})
-    try:
-        base_facts = SystemFactSheet.model_validate(current_fact_sheet)
-    except Exception:
-        base_facts = extract_fact_sheet(base_text)
-
-    patched = base_facts.model_copy(deep=True)
-    comps = list(patched.components)
-    actions = list(patched.action_capabilities)
-    existing = list(patched.existing_controls)
-    missing = list(patched.missing_controls)
-
-    def _toggle_list(lst: list[str], item: str, on: bool) -> list[str]:
-        if on and item not in lst:
-            lst.append(item)
-        elif not on and item in lst:
-            lst = [x for x in lst if x != item]
-        return lst
-
-    if "actor_role" in overrides and overrides["actor_role"] in ("deployer", "provider"):
-        patched.actor_role = overrides["actor_role"]
-    if "model_origin" in overrides and overrides["model_origin"] in (
-        "third_party_api", "open_weights_self_hosted", "fine_tuned", "trained_from_scratch", "unknown"
-    ):
-        patched.model_origin = overrides["model_origin"]
-    if "public_facing" in overrides and overrides["public_facing"] in ("internal_only", "customer_facing", "public_publication"):
-        patched.public_facing = overrides["public_facing"]
-
-    if "rag" in overrides:
-        comps = _toggle_list(comps, "rag_vector_db", bool(overrides["rag"]))
-    if "agent_mcp" in overrides:
-        on = bool(overrides["agent_mcp"])
-        comps = _toggle_list(comps, "agent_autonomous", on)
-        comps = _toggle_list(comps, "mcp_server", on)
-        if not on:
-            actions = [a for a in actions if a not in ("write_erp_api", "financial_transactions", "code_execution")]
-    if "edge_iot" in overrides:
-        comps = _toggle_list(comps, "edge_iot_sensors", bool(overrides["edge_iot"]))
-    if "read_only" in overrides:
-        ro = bool(overrides["read_only"])
-        existing = _toggle_list(existing, "read_only_access", ro)
-        if ro:
-            actions = [a for a in actions if a not in ("write_erp_api", "financial_transactions", "code_execution")]
-            actions = _toggle_list(actions, "read_only", True)
-            patched.negations = _toggle_list(list(patched.negations), "no_write_actions", True)
-        else:
-            actions = _toggle_list(actions, "read_only", False)
-            actions = _toggle_list(actions, "write_erp_api", True)
-            patched.negations = _toggle_list(list(patched.negations), "no_write_actions", False)
-    if "acl_rag" in overrides:
-        on = bool(overrides["acl_rag"])
-        existing = _toggle_list(existing, "rag_acl", on)
-        missing = _toggle_list(missing, "no_rag_acl", not on)
-    if "human_oversight" in overrides:
-        on = bool(overrides["human_oversight"])
-        patched.human_oversight = "full_before_action" if on else "none"
-        existing = _toggle_list(existing, "human_validation_full", on)
-        if on:
-            existing = _toggle_list(existing, "human_validation_threshold", False)
-
-    patched.components = comps
-    patched.action_capabilities = actions
-    patched.existing_controls = existing
-    patched.missing_controls = missing
-
-    before_resp = await analyze_text(
-        AnalyzeRequest(text=base_text, options=fast_opts),
-        repo,
-        llm_client=None,
-        precomputed_facts=base_facts,
-    )
-    after_resp = await analyze_text(
-        AnalyzeRequest(text=base_text, options=fast_opts),
-        repo,
-        llm_client=None,
-        precomputed_facts=patched,
-    )
-
-    sc_b = {s["title"] for s in (before_resp.risk_scenarios or [])}
-    sc_a = {s["title"] for s in (after_resp.risk_scenarios or [])}
-    added_sc = sorted(sc_a - sc_b)
-    removed_sc = sorted(sc_b - sc_a)
-
-    rr_b = before_resp.reasoning_report or {}
-    rr_a = after_resp.reasoning_report or {}
-    rules_b = {r["article_ref"] for r in (rr_b.get("applicable_rules") or [])}
-    rules_a = {r["article_ref"] for r in (rr_a.get("applicable_rules") or [])}
-    added_rules = sorted(rules_a - rules_b)
-    removed_rules = sorted(rules_b - rules_a)
-
-    bs_b = set(rr_b.get("blind_spots") or [])
-    bs_a = set(rr_a.get("blind_spots") or [])
-    removed_bs = sorted(bs_b - bs_a)
-    added_bs = sorted(bs_a - bs_b)
-
-    p0_b = sum(1 for a in (rr_b.get("recommended_actions") or []) if a.get("priority") == "P0")
-    p0_a = sum(1 for a in (rr_a.get("recommended_actions") or []) if a.get("priority") == "P0")
-    role_b = (before_resp.executive_summary or {}).get("role")
-    role_a = (after_resp.executive_summary or {}).get("role")
-
-    bits: list[str] = []
-    if len(after_resp.risk_scenarios) != len(before_resp.risk_scenarios):
-        diff_sc = len(after_resp.risk_scenarios) - len(before_resp.risk_scenarios)
-        bits.append(f"{'+' if diff_sc > 0 else ''}{diff_sc} scénario(s)")
-    if p0_a != p0_b:
-        diff_p0 = p0_a - p0_b
-        bits.append(f"{'+' if diff_p0 > 0 else ''}{diff_p0} priorité(s) P0")
-    if removed_bs:
-        bits.append(f"-{len(removed_bs)} angle(s) mort(s) levé(s)")
-    if added_bs:
-        bits.append(f"+{len(added_bs)} angle(s) mort(s)")
-    if added_rules or removed_rules:
-        diff_r = len(rules_a) - len(rules_b)
-        bits.append(f"{'+' if diff_r > 0 else ''}{diff_r} obligation(s) AI Act")
-    if role_a != role_b:
-        bits.append(f"rôle : {role_b} → {role_a}")
-
-    has_changes = bool(bits or added_sc or removed_sc or added_rules or removed_rules)
-    headline = (
-        " · ".join(bits)
-        if bits
-        else ("Simulation appliquée : ajustement interne des scénarios." if has_changes else "Aucun impact sur les risques ou obligations détectés.")
-    )
-    return {
-        "has_changes": has_changes,
-        "delta_headline": headline,
-        "changes": {
-            "added_scenarios": added_sc[:4],
-            "removed_scenarios": removed_sc[:4],
-            "added_rules": added_rules[:6],
-            "removed_rules": removed_rules[:6],
-            "blind_spots_removed": len(removed_bs),
         },
         "analysis": after_resp,
     }

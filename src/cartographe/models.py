@@ -517,7 +517,7 @@ class AnalyzeResponse(BaseModel):
 
 class DocExtractRequest(BaseModel):
     filename: str = Field(..., min_length=1, max_length=255)
-    content_base64: str = Field(..., min_length=4)
+    content_base64: str = Field(..., min_length=4, max_length=24_000_000)
 
 
 class DocExtractResponse(BaseModel):
@@ -614,6 +614,8 @@ class HealthResponse(BaseModel):
     neo4j_connected: bool
     ollama_available: bool
     embeddings_available: bool
+    mlx_available: bool = False
+    ocr_available: bool = False
     version: str = "0.1.0"
 
 

@@ -279,127 +279,20 @@ export function renderDecisionGraph(containerEl, decisionGraph, { onNodeClick } 
     });
 
     setTimeout(() => {
+        if (cy.destroyed()) return;
         cy.resize();
         cy.fit(cy.elements(), 28);
     }, 30);
 
-    return cy;
-}
-
-/**
- * Vue complète détaillée (à la demande pour les experts qui cliquent "Vue complète").
- */
-export function renderFullGraph(containerEl, graphData, { onNodeClick, activeMode = null, requestedFrameworks = [] } = {}) {
-    if (typeof cytoscape === 'undefined' || !containerEl || !graphData) return null;
-
-    const FAMILY_ORDER = ['Acteur', 'SystemeIA', 'VoletAttaque', 'VoletDefense', 'Element', 'Pilotage'];
-    let rawNodes = graphData.nodes || [];
-    if (activeMode) {
-        const reqSet = new Set(requestedFrameworks || []);
-        const isCompliance = activeMode === 'compliance_audit';
-        const allowed = isCompliance ? COMPLIANCE_REFERENTIELS : RISK_REFERENTIELS;
-        const forbidden = isCompliance ? RISK_REFERENTIELS : COMPLIANCE_REFERENTIELS;
-        const withoutForbidden = rawNodes.filter(n => !forbidden.has(n.source_id));
-        const scoped = withoutForbidden.filter(n =>
-            n.is_input_entity
-            || n.source_id === 'saisie'
-            || n.source_id === 'terminologie-v0.1'
-            || allowed.has(n.source_id)
-            || reqSet.has(n.source_id)
-        );
-        rawNodes = scoped.length >= 2 ? scoped : withoutForbidden;
-    }
-    const filteredNodes = rawNodes.slice(0, 60);
-    const nodeIds = new Set(filteredNodes.map(n => n.id));
-    const filteredEdges = (graphData.edges || []).filter(e => nodeIds.has(e.source) && nodeIds.has(e.target));
-
-    const byFam = {};
-    for (const n of filteredNodes) {
-        (byFam[n.family] ||= []).push(n);
-    }
-    const positions = {};
-    FAMILY_ORDER.forEach((fam, col) => {
-        (byFam[fam] || []).sort((a, b) => b.score - a.score).forEach((n, i) => {
-            positions[n.id] = { x: 90 + col * 240, y: 50 + i * 54 };
+    if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+            if (cy.destroyed()) return;
+            cy.resize();
+            cy.fit(cy.elements(), 28);
         });
-    });
-
-    const elements = [
-        ...filteredNodes.map(n => ({
-            group: 'nodes',
-            data: {
-                id: n.id,
-                label: n.label,
-                referentiel: n.source_id || '',
-                refColor: REFERENTIEL_COLORS[n.source_id] || '#475569',
-            },
-            position: positions[n.id] || { x: 100, y: 100 },
-            classes: 'full-node',
-        })),
-        ...filteredEdges.map((e, idx) => ({
-            group: 'edges',
-            data: {
-                id: `fe-${idx}`,
-                source: e.source,
-                target: e.target,
-                color: REFERENTIEL_COLORS[e.source_id] || '#94a3b8',
-            },
-            classes: 'full-edge',
-        })),
-    ];
-
-    const cy = cytoscape({
-        container: containerEl,
-        elements,
-        layout: { name: 'preset' },
-        minZoom: 0.25,
-        maxZoom: 2.2,
-        wheelSensitivity: 0.14,
-        style: [
-            {
-                selector: 'node.full-node',
-                style: {
-                    'label': 'data(label)',
-                    'font-size': '9px',
-                    'font-family': '-apple-system, sans-serif',
-                    'text-valign': 'bottom',
-                    'text-halign': 'center',
-                    'text-margin-y': 4,
-                    'width': 22,
-                    'height': 22,
-                    'background-color': '#FFFFFF',
-                    'border-width': 2.2,
-                    'border-color': 'data(refColor)',
-                    'color': '#111214',
-                    'text-wrap': 'wrap',
-                    'text-max-width': 130,
-                    'cursor': 'pointer',
-                },
-            },
-            {
-                selector: 'edge.full-edge',
-                style: {
-                    'width': 1.2,
-                    'line-color': 'data(color)',
-                    'line-opacity': 0.55,
-                    'target-arrow-shape': 'triangle',
-                    'target-arrow-color': 'data(color)',
-                    'arrow-scale': 0.7,
-                    'curve-style': 'bezier',
-                },
-            },
-        ],
-    });
-
-    cy.on('tap', 'node.full-node', (evt) => {
-        const d = evt.target.data();
-        if (typeof onNodeClick === 'function') onNodeClick(d.id, d.referentiel);
-    });
-
-    setTimeout(() => {
-        cy.resize();
-        cy.fit(cy.elements(), 30);
-    }, 30);
+        ro.observe(containerEl);
+        cy.on('destroy', () => ro.disconnect());
+    }
 
     return cy;
 }
@@ -492,8 +385,8 @@ export function renderReferentielSpiderGraph(containerEl, analysis, { onNodeClic
 
     const nHubs = hubs.length;
     const maxLeavesPerHub = nHubs === 1 ? 8 : nHubs <= 5 ? 4 : nHubs <= 8 ? 3 : 2;
-    const R1 = nHubs === 1 ? 0 : Math.max(205, nHubs * 26);
-    const R2 = nHubs === 1 ? 235 : R1 + 195;
+    const R1 = nHubs === 1 ? 0 : Math.max(215, nHubs * 32);
+    const R2 = nHubs === 1 ? 240 : R1 + (nHubs >= 7 ? 245 : 205);
     const sectorSpan = (2 * Math.PI) / nHubs;
 
     const hexTint = (hex, ratio = 0.12) => {
@@ -862,9 +755,20 @@ export function renderReferentielSpiderGraph(containerEl, analysis, { onNodeClic
     });
 
     setTimeout(() => {
+        if (cy.destroyed()) return;
         cy.resize();
         cy.fit(cy.elements(), 26);
     }, 30);
+
+    if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+            if (cy.destroyed()) return;
+            cy.resize();
+            cy.fit(cy.elements(), 26);
+        });
+        ro.observe(containerEl);
+        cy.on('destroy', () => ro.disconnect());
+    }
 
     return cy;
 }

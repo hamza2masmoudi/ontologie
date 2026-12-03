@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     # API
     max_input_chars: int = Field(default=8000, alias="MAX_INPUT_CHARS")
     api_key: str | None = Field(default=None, alias="API_KEY")
-    host: str = Field(default="0.0.0.0", alias="HOST")
+    host: str = Field(default="127.0.0.1", alias="HOST")
     port: int = Field(default=8000, alias="PORT")
 
     # Paths

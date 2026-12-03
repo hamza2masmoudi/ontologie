@@ -24,6 +24,7 @@ let isBusy = false;
 let currentCy = null;
 let attachedDoc = null; // { filename, kind, pages_or_slides, extracted_text }
 let sessionAnalyses = []; // Historique RAM uniquement (R8 : max 6 entrées, zéro stockage disque)
+let bgAbortController = null;
 
 // ===== DOM =====
 const welcomeView = document.getElementById('welcome-view');
@@ -117,12 +118,30 @@ function setupListeners() {
         inputError.hidden = true;
     });
     inputText.addEventListener('keydown', e => {
-        if ((e.metaKey || e.ctrlKey || !e.shiftKey) && e.key === 'Enter' && !btnAnalyze.disabled) {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !btnAnalyze.disabled) {
             e.preventDefault();
             startNewAnalysis(buildCombinedInput(inputText.value), inputText.value.trim());
         }
     });
     btnAnalyze.addEventListener('click', () => startNewAnalysis(buildCombinedInput(inputText.value), inputText.value.trim()));
+
+    // Glisser-déposer de document / image sur le composer d'accueil
+    const composerHero = document.querySelector('.composer-hero');
+    if (composerHero) {
+        const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+        ['dragenter', 'dragover'].forEach(ev => composerHero.addEventListener(ev, (e) => {
+            stop(e);
+            composerHero.classList.add('composer-dragover');
+        }));
+        ['dragleave', 'drop'].forEach(ev => composerHero.addEventListener(ev, (e) => {
+            stop(e);
+            composerHero.classList.remove('composer-dragover');
+        }));
+        composerHero.addEventListener('drop', (e) => {
+            const file = e.dataTransfer?.files?.[0];
+            if (file) handleDocFileSelected(file);
+        });
+    }
 
     btnAttachDoc?.addEventListener('click', () => docFileInput?.click());
     docFileInput?.addEventListener('change', () => {
@@ -159,12 +178,17 @@ function setupListeners() {
 
     // Nouvelle analyse / Brand reset
     const resetHome = () => {
+        if (bgAbortController) { bgAbortController.abort(); bgAbortController = null; }
         if (currentCy) { currentCy.destroy(); currentCy = null; }
         activeBaseText = '';
         currentAnalysis = null;
         attachedDoc = null;
         if (attachedDocPill) attachedDocPill.hidden = true;
         chatHistory = [];
+        if (qaInput) qaInput.value = '';
+        if (qaAnswerWrap) qaAnswerWrap.hidden = true;
+        if (qaAnswerBody) qaAnswerBody.innerHTML = '';
+        if (qaAnswerMeta) qaAnswerMeta.textContent = '';
         chatThread.innerHTML = '';
         welcomeView.hidden = false;
         conversationView.hidden = true;
@@ -187,7 +211,6 @@ function setupListeners() {
     document.getElementById('resource-modal-close')?.addEventListener('click', () => resModal.close());
     resModal?.addEventListener('click', e => { if (e.target === resModal) resModal.close(); });
     document.getElementById('nav-sources')?.addEventListener('click', openSourcesModal);
-    document.getElementById('btn-validate-item')?.addEventListener('click', validateCurrentModalItem);
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') { itemModal.close(); resModal?.close(); qaModal?.close(); }
     });
@@ -219,9 +242,15 @@ function renderSessionHistoryMenu() {
         btn.addEventListener('click', () => {
             const found = sessionAnalyses.find(x => String(x.id) === btn.dataset.recentId);
             if (!found) return;
+            if (bgAbortController) { bgAbortController.abort(); bgAbortController = null; }
             recentMenu.open = false;
             activeBaseText = found.text;
             currentAnalysis = found.analysis;
+            chatHistory = [{ role: 'user', content: found.displayPrompt || found.text }];
+            if (qaInput) qaInput.value = '';
+            if (qaAnswerWrap) qaAnswerWrap.hidden = true;
+            if (qaAnswerBody) qaAnswerBody.innerHTML = '';
+            if (qaAnswerMeta) qaAnswerMeta.textContent = '';
             indexAnalysisItems(currentAnalysis);
             welcomeView.hidden = true;
             conversationView.hidden = false;
@@ -241,15 +270,23 @@ function renderSessionHistoryMenu() {
 // ===== 1. NOUVELLE ANALYSE =====
 async function startNewAnalysis(text, displayPrompt = null) {
     if (!text || isBusy) return;
+    if (bgAbortController) { bgAbortController.abort(); }
+    bgAbortController = new AbortController();
+    const runSignal = bgAbortController.signal;
+
     isBusy = true;
     btnAnalyze.disabled = true;
     inputError.hidden = true;
 
-    activeBaseText = text;
+    activeBaseText = text.slice(0, 7950);
     const bubbleText = displayPrompt
         ? (attachedDoc ? `${displayPrompt}\n📎 ${attachedDoc.filename} (${attachedDoc.kind})` : displayPrompt)
-        : (attachedDoc ? `📎 ${attachedDoc.filename} (${attachedDoc.kind})` : text);
+        : (attachedDoc ? `📎 ${attachedDoc.filename} (${attachedDoc.kind})` : activeBaseText);
     chatHistory = [{ role: 'user', content: bubbleText }];
+    if (qaInput) qaInput.value = '';
+    if (qaAnswerWrap) qaAnswerWrap.hidden = true;
+    if (qaAnswerBody) qaAnswerBody.innerHTML = '';
+    if (qaAnswerMeta) qaAnswerMeta.textContent = '';
 
     // Basculer immédiatement sur l'atelier d'analyse (l'écran d'accueil disparaît complètement)
     welcomeView.hidden = true;
@@ -280,33 +317,42 @@ async function startNewAnalysis(text, displayPrompt = null) {
         currentAnalysis = await resp.json();
         indexAnalysisItems(currentAnalysis);
 
-        // Hors périmètre : réponse simple et honnête
+        // Hors périmètre : réponse simple et honnête + bouton pour réessayer
         if (currentAnalysis.situation?.contexte?.out_of_scope || !currentAnalysis.par_referentiel?.length) {
             turnEl.innerHTML = `
-                <div class="prose-block">
-                    <p>${escapeHtml(currentAnalysis.summary)}</p>
+                <div class="empty-tab-card" style="max-width:680px;margin:2rem auto;text-align:left;">
+                    <p style="margin-bottom:1rem;color:var(--ink-1);line-height:1.55;">${escapeHtml(currentAnalysis.summary)}</p>
+                    <button type="button" class="btn-primary btn-send-sm" id="btn-retry-oos">Modifier la saisie</button>
                 </div>
             `;
+            turnEl.querySelector('#btn-retry-oos')?.addEventListener('click', () => {
+                welcomeView.hidden = false;
+                conversationView.hidden = true;
+                btnNewChat.hidden = true;
+                inputText.value = displayPrompt || activeBaseText;
+                updateAnalyzeButtonState();
+                inputText.focus();
+            });
             isBusy = false;
             return;
         }
 
         // Afficher immédiatement l'onglet Synthèse puis précharger en silence les vues détaillées et les pancartes
         currentAnalysis._displayPrompt = bubbleText;
-        saveToSessionHistory(text, bubbleText, currentAnalysis);
+        saveToSessionHistory(activeBaseText, bubbleText, currentAnalysis);
         renderMainAnalysisTurn(turnEl, currentAnalysis, 'summary');
 
-        const bgPayload = { text, options: reqOptions };
+        const bgPayload = { text: activeBaseText, options: reqOptions };
         const activeRef = currentAnalysis;
-        fetchExecutiveSummary(turnEl, bgPayload, activeRef).finally(() => {
-            if (activeRef !== currentAnalysis) return;
+        fetchExecutiveSummary(turnEl, bgPayload, activeRef, runSignal).finally(() => {
+            if (activeRef !== currentAnalysis || runSignal.aborted) return;
             let secondaryBg = Promise.resolve();
             if ((activeRef.risk_scenarios || []).length && !activeRef._scenarioNarratives) {
-                secondaryBg = fetchScenarioNarratives(turnEl, bgPayload, activeRef);
+                secondaryBg = fetchScenarioNarratives(turnEl, bgPayload, activeRef, runSignal);
             } else if (!activeRef._refSummaries) {
-                secondaryBg = fetchReferentielSummaries(turnEl, bgPayload, activeRef);
+                secondaryBg = fetchReferentielSummaries(turnEl, bgPayload, activeRef, runSignal);
             }
-            secondaryBg.finally(() => prefetchVisibleNodeSummaries(activeRef));
+            secondaryBg.finally(() => prefetchVisibleNodeSummaries(activeRef, runSignal));
         });
     } catch (err) {
         turnEl.innerHTML = `<div class="error-banner">${escapeHtml(err.message)}</div>`;
@@ -335,62 +381,83 @@ function applyScenarioNarrativesToDom(turnEl, narratives) {
     });
 }
 
-async function fetchScenarioNarratives(turnEl, payload, analysisRef) {
-    const statusNote = turnEl.querySelector('.turn-model-note');
-    try {
-        const resp = await fetch(`${API_BASE}/narrate-scenarios`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-        });
-        if (!resp.ok || analysisRef !== currentAnalysis) return;
-        const data = await resp.json();
-        if (analysisRef !== currentAnalysis) return;
-        analysisRef._scenarioNarratives = data.narratives || {};
-        const sec = data.elapsed_ms != null ? ` · ${(data.elapsed_ms / 1000).toFixed(1)} s` : '';
-        analysisRef._scenarioMeta = `Scénarios reformulés en langage clair (${data.llm_model || 'local'}${sec}) · Ancrés sur le graphe officiel`;
-        applyScenarioNarrativesToDom(turnEl, analysisRef._scenarioNarratives);
-        if (statusNote && analysisRef._activeTab === 'risks') {
-            statusNote.textContent = analysisRef._scenarioMeta;
-        }
-    } catch {
-        // Les scénarios déterministes issus du graphe sont déjà affichés
+async function fetchScenarioNarratives(turnEl, payload, analysisRef, signal = null) {
+    if (!analysisRef || analysisRef._scenarioNarrativesPromise) {
+        return analysisRef?._scenarioNarrativesPromise || Promise.resolve();
     }
+    const statusNote = turnEl.querySelector('.turn-model-note');
+    const run = (async () => {
+        try {
+            const resp = await fetch(`${API_BASE}/narrate-scenarios`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: signal || bgAbortController?.signal,
+            });
+            if (!resp.ok || analysisRef !== currentAnalysis) return;
+            const data = await resp.json();
+            if (analysisRef !== currentAnalysis) return;
+            analysisRef._scenarioNarratives = data.narratives || {};
+            const sec = data.elapsed_ms != null ? ` · ${(data.elapsed_ms / 1000).toFixed(1)} s` : '';
+            analysisRef._scenarioMeta = `Scénarios reformulés en langage clair (${data.llm_model || 'local'}${sec}) · Ancrés sur le graphe officiel`;
+            applyScenarioNarrativesToDom(turnEl, analysisRef._scenarioNarratives);
+            if (statusNote && analysisRef._activeTab === 'risks') {
+                statusNote.textContent = analysisRef._scenarioMeta;
+            }
+        } catch {
+            // Les scénarios déterministes issus du graphe sont déjà affichés
+        } finally {
+            analysisRef._scenarioNarrativesPromise = null;
+        }
+    })();
+    analysisRef._scenarioNarrativesPromise = run;
+    return run;
 }
 
-async function fetchReferentielSummaries(turnEl, payload, analysisRef) {
-    const statusNote = turnEl.querySelector('.turn-model-note');
-    try {
-        const resp = await fetch(`${API_BASE}/referentiel-summaries`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-        });
-        if (!resp.ok || analysisRef !== currentAnalysis) return;
-        const data = await resp.json();
-        if (analysisRef !== currentAnalysis) return;
-
-        const summaries = data.summaries || {};
-        analysisRef._refSummaries = summaries;
-
-        turnEl.querySelectorAll('[data-ref-summary]').forEach(el => {
-            const rid = el.dataset.refSummary;
-            if (summaries[rid]) {
-                el.classList.remove('ref-summary-loading');
-                el.textContent = summaries[rid];
-            }
-        });
-        if (statusNote) {
-            const sec = data.elapsed_ms != null ? ` · ${(data.elapsed_ms / 1000).toFixed(1)} s` : '';
-            statusNote.textContent = `Résumés en langage clair (${data.llm_model || 'local'}${sec}) · Cliquez sur un référentiel pour voir les textes officiels`;
-        }
-    } catch {
-        turnEl.querySelectorAll('.ref-summary-loading').forEach(el => {
-            el.classList.remove('ref-summary-loading');
-            el.textContent = el.dataset.fallback || 'Cliquez ci-dessous pour consulter les éléments officiels retenus.';
-        });
-        if (statusNote) statusNote.textContent = 'Mode déterministe actif · Cliquez sur un référentiel pour voir les textes officiels';
+async function fetchReferentielSummaries(turnEl, payload, analysisRef, signal = null) {
+    if (!analysisRef || analysisRef._refSummariesPromise) {
+        return analysisRef?._refSummariesPromise || Promise.resolve();
     }
+    const statusNote = turnEl.querySelector('.turn-model-note');
+    const run = (async () => {
+        try {
+            const resp = await fetch(`${API_BASE}/referentiel-summaries`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: signal || bgAbortController?.signal,
+            });
+            if (!resp.ok || analysisRef !== currentAnalysis) return;
+            const data = await resp.json();
+            if (analysisRef !== currentAnalysis) return;
+
+            const summaries = data.summaries || {};
+            analysisRef._refSummaries = summaries;
+
+            turnEl.querySelectorAll('[data-ref-summary]').forEach(el => {
+                const rid = el.dataset.refSummary;
+                if (summaries[rid]) {
+                    el.classList.remove('ref-summary-loading');
+                    el.textContent = summaries[rid];
+                }
+            });
+            if (statusNote) {
+                const sec = data.elapsed_ms != null ? ` · ${(data.elapsed_ms / 1000).toFixed(1)} s` : '';
+                statusNote.textContent = `Résumés en langage clair (${data.llm_model || 'local'}${sec}) · Cliquez sur un référentiel pour voir les textes officiels`;
+            }
+        } catch {
+            if (analysisRef !== currentAnalysis) return;
+            turnEl.querySelectorAll('.ref-summary-loading').forEach(el => {
+                el.classList.remove('ref-summary-loading');
+                el.textContent = el.dataset.fallback || 'Cliquez ci-dessous pour consulter les éléments officiels retenus.';
+            });
+            if (statusNote) statusNote.textContent = 'Mode déterministe actif · Cliquez sur un référentiel pour voir les textes officiels';
+        } finally {
+            analysisRef._refSummariesPromise = null;
+        }
+    })();
+    analysisRef._refSummariesPromise = run;
+    return run;
 }
 
 // ===== 2. QUESTION À LA DEMANDE (MODALE CODIR / EXPLICATION ANCRÉE SUR L'ANALYSE) =====
@@ -683,7 +750,7 @@ function renderComplianceBlock(rules, excludedReasons, posture) {
                 </div>
                 ${moreRules.length ? `
                     <details class="excluded-compact">
-                        <summary>+ ${moreRules.length} autre${moreRules.length > 1 ? 's' : ''} obligation${moreRules.length > 1 ? 's' : ''} applicable${moreRules.length > 1 ? 's' : ''} (${moreRules.map(r => r.article_ref).join(', ')}) ▾</summary>
+                        <summary>+ ${moreRules.length} autre${moreRules.length > 1 ? 's' : ''} obligation${moreRules.length > 1 ? 's' : ''} applicable${moreRules.length > 1 ? 's' : ''} (${moreRules.map(r => escapeHtml(r.article_ref)).join(', ')}) ▾</summary>
                         <div class="compliance-rules-grid" style="margin-top:0.6rem;">
                             ${moreRules.map(renderComplianceRuleCard).join('')}
                         </div>
@@ -769,7 +836,7 @@ function applyOverviewToDom(turnEl, overview, metaText) {
     if (meta && metaText) meta.textContent = metaText;
 }
 
-async function fetchExecutiveSummary(turnEl, payload, analysisRef) {
+async function fetchExecutiveSummary(turnEl, payload, analysisRef, signal = null) {
     if (!analysisRef || analysisRef._overviewPromise) return analysisRef?._overviewPromise || Promise.resolve();
     const run = (async () => {
         try {
@@ -777,6 +844,7 @@ async function fetchExecutiveSummary(turnEl, payload, analysisRef) {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
+                signal: signal || bgAbortController?.signal,
             });
             if (!resp.ok || analysisRef !== currentAnalysis) return;
             const data = await resp.json();
@@ -792,6 +860,8 @@ async function fetchExecutiveSummary(turnEl, payload, analysisRef) {
             analysisRef._overviewMeta = metaText;
             const meta = turnEl.querySelector('#exec-summary-meta');
             if (meta) meta.textContent = metaText;
+        } finally {
+            analysisRef._overviewPromise = null;
         }
     })();
     analysisRef._overviewPromise = run;
@@ -1163,8 +1233,11 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedTab = null) {
         if (editBox) editBox.hidden = true;
     });
     turnEl.querySelector('#btn-apply-edit')?.addEventListener('click', () => {
-        const updated = editTa?.value.trim() || '';
-        if (updated) startNewAnalysis(updated, updated);
+        const updated = (editTa?.value.trim() || '').slice(0, 7950);
+        if (!updated) return;
+        attachedDoc = null;
+        if (attachedDocPill) attachedDocPill.hidden = true;
+        startNewAnalysis(updated, updated);
     });
 
     const switchTab = (nextTab) => {
@@ -1230,24 +1303,66 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedTab = null) {
         }
     });
 
-    // Filtre par famille & recherche instantanée sur l'onglet Référentiels
+    // Filtre par famille & recherche instantanée EN PLACE sur l'onglet Référentiels (sans perdre le focus ni fermer les <details>)
+    const applyRefFiltersInPlace = () => {
+        const fType = analysis._refFilter || 'all';
+        const q = (analysis._refQuery || '').trim().toLowerCase();
+        const listKeys = [
+            'obligations_exigences', 'recommandations_methodes', 'risques_techniques_attaque',
+            'vulnerabilites', 'dommages', 'objectifs_controle', 'mesures', 'sanctions_echeances',
+        ];
+        const cards = turnEl.querySelectorAll('details.ref-summary-card[data-ref-card]');
+        let shown = 0;
+        cards.forEach(card => {
+            const rid = card.dataset.refCard;
+            const rc = refCounts.find(x => x.id === rid);
+            let ok = Boolean(rc);
+            if (ok && fType === 'risk' && !RISK_REFERENTIELS.has(rid)) ok = false;
+            if (ok && fType === 'compliance' && !COMPLIANCE_REFERENTIELS.has(rid)) ok = false;
+            if (ok && q) {
+                const lbl = (REFERENTIEL_LABELS[rid] || rid).toLowerCase();
+                let hit = lbl.includes(q) || rid.toLowerCase().includes(q) || (analysis._refSummaries?.[rid] || '').toLowerCase().includes(q);
+                if (!hit) {
+                    outer: for (const k of listKeys) {
+                        for (const it of (rc.data?.[k] || [])) {
+                            if (`${it.title || ''} ${it.source_ref || ''} ${it.short_summary || ''}`.toLowerCase().includes(q)) {
+                                hit = true;
+                                break outer;
+                            }
+                        }
+                    }
+                }
+                ok = hit;
+            }
+            card.hidden = !ok;
+            if (ok) shown += 1;
+        });
+        let emptyEl = turnEl.querySelector('#ref-empty-filter');
+        if (shown === 0) {
+            if (!emptyEl) {
+                emptyEl = document.createElement('div');
+                emptyEl.id = 'ref-empty-filter';
+                emptyEl.className = 'empty-tab-card';
+                emptyEl.textContent = 'Aucun référentiel ne correspond à ce filtre.';
+                turnEl.querySelector('.ref-summary-cards')?.after(emptyEl);
+            }
+            emptyEl.hidden = false;
+        } else if (emptyEl) {
+            emptyEl.hidden = true;
+        }
+    };
     turnEl.querySelectorAll('[data-ref-filter]').forEach(btn => {
         btn.addEventListener('click', () => {
             analysis._refFilter = btn.dataset.refFilter;
-            renderMainAnalysisTurn(turnEl, analysis, 'referentiels');
+            turnEl.querySelectorAll('[data-ref-filter]').forEach(b => b.classList.toggle('active', b === btn));
+            applyRefFiltersInPlace();
         });
     });
     const refSearchEl = turnEl.querySelector('#ref-search-input');
     if (refSearchEl) {
         refSearchEl.addEventListener('input', () => {
             analysis._refQuery = refSearchEl.value;
-            const caret = refSearchEl.selectionStart ?? refSearchEl.value.length;
-            renderMainAnalysisTurn(turnEl, analysis, 'referentiels');
-            const nextInput = turnEl.querySelector('#ref-search-input');
-            if (nextInput) {
-                nextInput.focus();
-                nextInput.setSelectionRange(caret, caret);
-            }
+            applyRefFiltersInPlace();
         });
     }
 
@@ -1401,17 +1516,7 @@ function renderRefDrawer(drawerEl, refData) {
     });
 }
 
-// ===== UTILITAIRES : BULLES, MARKDOWN SÛR, INDEXATION, MODALE, EXPORTS =====
-function appendUserBubble(text) {
-    const div = document.createElement('div');
-    div.className = 'user-turn';
-    div.innerHTML = `<div class="user-bubble user-bubble-clamp" title="Cliquer pour afficher tout le texte">${escapeHtml(text)}</div>`;
-    div.querySelector('.user-bubble')?.addEventListener('click', e => {
-        e.currentTarget.classList.toggle('user-bubble-clamp');
-    });
-    chatThread.appendChild(div);
-}
-
+// ===== UTILITAIRES : MARKDOWN SÛR, INDEXATION, MODALE, EXPORTS =====
 function indexAnalysisItems(analysis) {
     itemsById = new Map();
     const listKeys = [
@@ -1472,9 +1577,12 @@ function renderTrustTag(badges) {
 }
 
 function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text ?? '';
-    return div.innerHTML;
+    return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 // ===== MODALE PROVENANCE ÉPURÉE (RÉSUMÉ LLM 1-2 LIGNES + EXTRAIT DÉROULANT + PRÉCHARGEMENT FOND) =====
@@ -1517,8 +1625,8 @@ function fetchOrGetNodeSummary(item, referentiel) {
     return req;
 }
 
-async function prefetchVisibleNodeSummaries(analysisRef) {
-    if (!analysisRef || analysisRef !== currentAnalysis) return;
+async function prefetchVisibleNodeSummaries(analysisRef, signal = null) {
+    if (!analysisRef || analysisRef !== currentAnalysis || signal?.aborted) return;
     const ids = [];
     const seen = new Set();
     const pushId = (id) => {
@@ -1538,7 +1646,7 @@ async function prefetchVisibleNodeSummaries(analysisRef) {
 
     // 2. Précharger silencieusement 1 par 1 (max 10) pour rendre chaque clic instantané sans saturer MLX
     for (const id of ids.slice(0, 10)) {
-        if (analysisRef !== currentAnalysis) return;
+        if (analysisRef !== currentAnalysis || signal?.aborted) return;
         const found = itemsById.get(id);
         if (!found) continue;
         await fetchOrGetNodeSummary(found.item, found.referentiel);
@@ -1547,8 +1655,6 @@ async function prefetchVisibleNodeSummaries(analysisRef) {
 
 function openModal(item, referentiel) {
     currentModalItemId = item.id;
-    const revFb = document.getElementById('review-feedback');
-    if (revFb) revFb.textContent = '';
     document.getElementById('modal-title').textContent = item.title;
 
     const officialSub = document.getElementById('modal-official-sub');
@@ -1577,8 +1683,9 @@ function openModal(item, referentiel) {
     document.getElementById('modal-version').textContent = `Version : ${item.badges?.version || '—'}`;
 
     const urlLink = document.getElementById('modal-url');
-    if (item.source_url) { urlLink.href = item.source_url; urlLink.hidden = false; }
-    else urlLink.hidden = true;
+    const safeUrl = /^https?:\/\//i.test(item.source_url || '') ? item.source_url : '';
+    if (safeUrl) { urlLink.href = safeUrl; urlLink.hidden = false; }
+    else { urlLink.removeAttribute('href'); urlLink.hidden = true; }
     document.getElementById('modal-status').textContent = `Statut : ${item.badges?.trust_label || item.review_status || '—'}`;
 
     // Résumé LLM en 1 à 2 lignes (instantané si déjà préchargé en fond)
@@ -1609,23 +1716,6 @@ function openModal(item, referentiel) {
     itemModal.showModal();
 }
 
-async function validateCurrentModalItem() {
-    if (!currentModalItemId) return;
-    const fb = document.getElementById('review-feedback');
-    try {
-        const resp = await fetch(`${API_BASE}/review`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ target_id: currentModalItemId, decision: 'validated', reviewer: 'human-ui' }),
-        });
-        if (!resp.ok) throw new Error();
-        document.getElementById('modal-status').textContent = 'Statut : Validé humain';
-        if (fb) fb.textContent = 'Enregistré';
-    } catch {
-        if (fb) fb.textContent = 'Erreur d\'enregistrement';
-    }
-}
-
 async function openSourcesModal() {
     const modal = document.getElementById('resource-modal');
     const title = document.getElementById('resource-modal-title');
@@ -1637,12 +1727,17 @@ async function openSourcesModal() {
     try {
         const r = await fetch(`${API_BASE}/sources`);
         const rows = await r.json();
+        const badgeFor = (st) => {
+            if (st === 'loaded') return '<span class="tag tag-validated">Chargé</span>';
+            if (st === 'partial') return '<span class="tag tag-official">IDs publics</span>';
+            return '<span class="tag tag-inferred">Non chargé (R9)</span>';
+        };
         body.innerHTML = `<table class="resource-table">
             <thead><tr><th>Référentiel</th><th>Version</th><th>Statut</th><th>Éléments</th></tr></thead>
             <tbody>${rows.map(s => `<tr>
                 <td><strong>${escapeHtml(REFERENTIEL_LABELS[s.source_id] || s.name)}</strong></td>
                 <td style="font-family:var(--font-mono);font-size:0.75rem;">${escapeHtml(s.version)}</td>
-                <td><span class="tag ${s.status === 'loaded' ? 'tag-validated' : 'tag-inferred'}">${s.status === 'loaded' ? 'Chargé' : 'Non chargé'}</span></td>
+                <td>${badgeFor(s.status)}</td>
                 <td style="font-family:var(--font-mono);"><strong>${s.loaded_count}</strong></td>
             </tr>`).join('')}</tbody>
         </table>`;
@@ -1666,15 +1761,29 @@ function exportMarkdown() {
     const rr = a.reasoning_report || {};
     const exec = a.executive_summary || {};
     const narr = a._scenarioNarratives || {};
+    const ov = a._overview || buildDeterministicOverview(a);
+    const notices = [...(rr.r9_notices || []), ...(rr.scope_notices || [])];
     const lines = [
         '# Analyse IA × Cyber — Cartographe',
         '',
         '> **Aide à l\'analyse, pas un avis juridique.**',
         '',
+        `- **Contexte analysé :** ${(a._displayPrompt || activeBaseText || '').replace(/\s+/g, ' ').slice(0, 400)}`,
         `- **Rôle détecté :** ${exec.role || 'Non précisé'}`,
         `- **Repère réglementaire :** ${rr.qualification_label || exec.qualification_hint || '—'}`,
         '',
+        '## Synthèse exécutive',
+        '',
+        ov.headline || '',
+        '',
+        `- **Conformité :** ${ov.conformite_synthese || (ov.conformite || []).map(c => `${c.ref} ${c.point}`).join(' ; ')}`,
+        `- **Risques clés :** ${ov.risques_synthese || (ov.risques || []).map(r => `${r.ref} ${r.point}`).join(' ; ')}`,
+        `- **Mesures prioritaires :** ${ov.mesures_synthese || (ov.mesures || []).map(m => `${m.priority} ${m.point}`).join(' ; ')}`,
+        '',
     ];
+    if (rr.compliance_posture) {
+        lines.push(`> ${rr.compliance_posture}`, '');
+    }
     if ((rr.blind_spots || []).length) {
         lines.push('## Angles morts détectés');
         rr.blind_spots.forEach(b => lines.push(`- ${b}`));
@@ -1703,6 +1812,16 @@ function exportMarkdown() {
         }
         lines.push('');
     }
+    if ((rr.excluded_reasons || []).length) {
+        lines.push('## Articles volontairement écartés');
+        rr.excluded_reasons.forEach(ex => lines.push(`- ${ex}`));
+        lines.push('');
+    }
+    if (notices.length) {
+        lines.push('## Périmètre & transparence des sources');
+        notices.forEach(n => lines.push(`- ${n}`));
+        lines.push('');
+    }
     lines.push('## Référentiels mobilisés');
     (a.par_referentiel || []).forEach(r => {
         const sum = a._refSummaries?.[r.referentiel];
@@ -1717,9 +1836,13 @@ function openPrintableDossier() {
     const rr = a.reasoning_report || {};
     const exec = a.executive_summary || {};
     const narr = a._scenarioNarratives || {};
+    const ov = a._overview || buildDeterministicOverview(a);
     const scenarios = a.risk_scenarios || [];
     const rules = rr.applicable_rules || [];
+    const excluded = rr.excluded_reasons || [];
+    const notices = [...(rr.r9_notices || []), ...(rr.scope_notices || [])];
     const now = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+    const promptCtx = (a._displayPrompt || activeBaseText || '').replace(/\s+/g, ' ').slice(0, 420);
 
     const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Note d'analyse Cartographe</title>
     <style>
@@ -1729,6 +1852,10 @@ function openPrintableDossier() {
       h2{font-family:ui-monospace,Menlo,monospace;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:#4B4E56;margin-top:1.35rem;border-bottom:1px solid #E5E4DF;padding-bottom:0.25rem;}
       .disc{border:1px solid #D6D5CE;background:#F9F9F7;color:#4B4E56;padding:0.22rem 0.55rem;border-radius:3px;font-size:0.72rem;}
       .print-btn{background:#111214;color:#fff;border:none;padding:0.42rem 0.85rem;border-radius:4px;cursor:pointer;font-size:0.78rem;}
+      .ctx-box{background:#F9F9F7;border:1px solid #E5E4DF;border-radius:4px;padding:0.65rem 0.85rem;margin-bottom:1rem;color:#333;}
+      .pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin:0.75rem 0 1rem;}
+      .pillar{border:1px solid #E5E4DF;border-radius:4px;padding:0.65rem 0.75rem;page-break-inside:avoid;}
+      .pillar strong{display:block;font-family:ui-monospace,Menlo,monospace;font-size:0.7rem;text-transform:uppercase;color:#4B4E56;margin-bottom:0.35rem;}
       .sc-box{border:1px solid #E5E4DF;border-left:3px solid #991B1B;border-radius:5px;padding:0.75rem 0.9rem;margin-bottom:0.75rem;page-break-inside:avoid;}
       .sc-title{font-weight:600;font-size:0.92rem;margin-bottom:0.35rem;}
       .mit-list{margin:0.45rem 0 0 1.1rem;color:#065F46;}
@@ -1741,6 +1868,15 @@ function openPrintableDossier() {
       <div><h1>Note d'analyse IA × Cyber</h1><div style="color:#4B4E56;font-size:0.78rem;margin-top:0.2rem;">Cartographe · ${escapeHtml(now)} · Rôle : ${escapeHtml(exec.role || 'Non précisé')}</div></div>
       <div style="display:flex;gap:0.5rem;align-items:center;"><span class="disc">Aide à l'analyse, pas un avis juridique</span><button class="print-btn" onclick="window.print()">Imprimer / PDF</button></div>
     </header>
+    <div class="ctx-box"><strong>Contexte analysé :</strong> ${escapeHtml(promptCtx)}</div>
+    <h2>Synthèse exécutive</h2>
+    <p style="font-size:0.95rem;font-weight:500;margin:0.4rem 0 0.65rem;">${escapeHtml(ov.headline || '')}</p>
+    <div class="pillars">
+      <div class="pillar"><strong>Conformité</strong>${escapeHtml(ov.conformite_synthese || (ov.conformite || []).map(c => `${c.ref} ${c.point}`).join(' ; '))}</div>
+      <div class="pillar"><strong>Risques clés</strong>${escapeHtml(ov.risques_synthese || (ov.risques || []).map(r => `${r.ref} ${r.point}`).join(' ; '))}</div>
+      <div class="pillar"><strong>Mesures prioritaires</strong>${escapeHtml(ov.mesures_synthese || (ov.mesures || []).map(m => `${m.priority} ${m.point}`).join(' ; '))}</div>
+    </div>
+    ${rr.compliance_posture ? `<p style="color:#4B4E56;margin-bottom:0.85rem;"><em>${escapeHtml(rr.compliance_posture)}</em></p>` : ''}
     ${(rr.blind_spots || []).length ? `<div style="background:#FEF2F2;border:1px solid #FECACA;padding:0.65rem 0.85rem;border-radius:4px;color:#991B1B;margin-bottom:1rem;"><strong>Angle mort :</strong> ${escapeHtml(rr.blind_spots.join(' · '))}</div>` : ''}
     ${scenarios.length ? `
       <h2>Scénarios de risque &amp; sécurisation directe (${scenarios.length})</h2>
@@ -1761,8 +1897,22 @@ function openPrintableDossier() {
         ${rules.map(r => `<tr><td><strong>${escapeHtml(r.article_ref)}</strong></td><td>${escapeHtml(r.effective_date || '—')}</td><td><strong>${escapeHtml(r.title_fr)}</strong><br>${escapeHtml(r.gap_note)}${r.deliverable_fr ? `<br><em>Livrable : ${escapeHtml(r.deliverable_fr)}</em>` : ''}</td></tr>`).join('')}
       </tbody></table>
     ` : ''}
+    ${excluded.length ? `
+      <h2>Articles volontairement écartés (${excluded.length})</h2>
+      <ul style="color:#4B4E56;font-size:0.82rem;">${excluded.map(ex => `<li>${escapeHtml(ex)}</li>`).join('')}</ul>
+    ` : ''}
+    ${notices.length ? `
+      <h2>Périmètre &amp; transparence des sources</h2>
+      <ul style="color:#4B4E56;font-size:0.82rem;">${notices.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
+    ` : ''}
     </body></html>`;
 
     const w = window.open('', '_blank');
-    if (w) { w.document.open(); w.document.write(html); w.document.close(); }
+    if (w) {
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+    } else {
+        alert('Impossible d\'ouvrir la fenêtre d\'impression : autorisez les fenêtres pop-up pour ce site ou utilisez l\'export Markdown.');
+    }
 }

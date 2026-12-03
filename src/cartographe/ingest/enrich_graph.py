@@ -198,13 +198,13 @@ def build_structural_edges(all_nodes: list[NodeBase], existing_edges: list[EdgeB
             if n.provenance.source_id != "ai-act" or n.family != Family.ELEMENT or n.kind != "Norm":
                 continue
             m = re.search(r"Art\.\s*(\d+)", n.provenance.source_ref or "")
-            if m and int(m.group(1)) in {9, 10, 11, 12, 13, 14, 15, 16, 17, 26, 27}:
+            if m and int(m.group(1)) in {8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27}:
                 _add(EdgeBase(
                     source_id=exc_6_3.id,
                     target_id=n.id,
                     type=EdgeType.EXCEPTION_TO,
-                    condition="Tâche préparatoire étroite ne présentant pas de risque significatif (hors profilage — Art. 6(3))",
-                    defeasible=True,
+                    exception_condition="Tâche préparatoire étroite ne présentant pas de risque significatif (hors profilage — Art. 6(3))",
+                    exception_defeasible=True,
                     provenance=Provenance(
                         source_id="ai-act",
                         source_version=n.provenance.source_version,
@@ -260,7 +260,9 @@ def build_structural_edges(all_nodes: list[NodeBase], existing_edges: list[EdgeB
         ("nist-ai-600-1:2024:risk-information-integrity", re.compile(r"\b(deepfake|phishing|spearphishing|poison\w*|improper\s+output)\b", re.I)),
     ]
     for n in all_nodes:
-        if n.id.startswith("concept:") or n.family != Family.VOLET_ATTAQUE or n.kind not in ("Technique", "Vulnerability"):
+        if n.id.startswith("concept:") or n.family != Family.VOLET_ATTAQUE or n.kind not in ("Technique", "Vulnerability", "Harm"):
+            continue
+        if n.provenance.source_id == "nist-ai-600-1":
             continue
         blob = f"{n.label_fr} {n.label_en or ''} {(n.definition or '')[:160]}"
         for harm_id, pat in harm_rules:
@@ -299,15 +301,17 @@ def build_structural_edges(all_nodes: list[NodeBase], existing_edges: list[EdgeB
         ("nist-800-53-r5:rev5:control-AC-6", "preventive", re.compile(r"\b(excessive\s+agency|tool\s+invocation|tool\s+misuse|privilege|full\s+ai\s+model\s+access|data\s+destruction|rag\s+credential)\b", re.I), None),
         ("nist-800-53-r5:rev5:control-AC-2", "preventive", re.compile(r"\b(valid\s+accounts|compromise\s+accounts|credential|create\s+account|identity|impersonation)\b", re.I), None),
         ("nist-800-53-r5:rev5:control-IA-2", "preventive", re.compile(r"\b(phishing|impersonation|deepfake|masquerading|credential|valid\s+accounts)\b", re.I), None),
-        ("nist-800-53-r5:rev5:control-SC-7", "preventive", re.compile(r"\b(exfiltration|inference\s+api|public-facing|exposed\s+ai\s+services|denial\s+of\s+ai|remote\s+services)\b", re.I), None),
-        ("nist-800-53-r5:rev5:control-SI-4", "detective", re.compile(r"\b(exfiltration|evade\s+ai\s+model|adversarial|prompt\s+injection|jailbreak|cost\s+harvesting|extraction|membership\s+inference)\b", re.I), None),
+        ("nist-800-53-r5:rev5:control-SC-7", "preventive", re.compile(r"\b(exfiltration|inference\s+api|exposed\s+ai\s+services|denial\s+of\s+ai|remote\s+services|inter-agent\s+communication)\b", re.I), re.compile(r"\b(acquire\s+public|AML\.T0002)\b", re.I)),
+        ("nist-800-53-r5:rev5:control-SI-4", "detective", re.compile(r"\b(exfiltration|evade\s+ai\s+model|adversarial|prompt\s+injection|jailbreak|cost\s+harvesting|extraction|membership\s+inference|cascading\s+failures)\b", re.I), None),
         ("nist-800-53-r5:rev5:control-SI-7", "preventive", re.compile(r"\b(supply\s+chain|poison\w*|model\s+artifact|model\s+integrity|dataset\s+integrity|corrupt\s+ai\s+model|rug\s+pull)\b", re.I), _EXCLUDE_FILE_INTEGRITY),
         ("nist-800-53-r5:rev5:control-AU-6", "detective", re.compile(r"\b(excessive\s+agency|exfiltration|tool\s+invocation|data\s+destruction|hidden\s+context|system\s+prompt)\b", re.I), None),
-        ("nist-800-53-r5:rev5:control-RA-5", "detective", re.compile(r"\b(supply\s+chain|misconfigured|publicly\s+exposed|exploit\s+public-facing|vulnerability)\b", re.I), None),
-        ("nist-800-53-r5:rev5:control-IR-4", "corrective", re.compile(r"\b(phishing|deepfake|denial\s+of\s+ai|data\s+destruction|exfiltration|supply\s+chain)\b", re.I), None),
+        ("nist-800-53-r5:rev5:control-RA-5", "detective", re.compile(r"\b(supply\s+chain|misconfigured|publicly\s+exposed|exploit\s+public-facing|code\s+execution|rce)\b", re.I), re.compile(r"\b(search\s+open|AML\.T0001|AML\.T0010\.000)\b", re.I)),
+        ("nist-800-53-r5:rev5:control-IR-4", "corrective", re.compile(r"\b(phishing|deepfake|denial\s+of\s+ai|data\s+destruction|exfiltration|supply\s+chain|cascading\s+failures)\b", re.I), re.compile(r"\bAML\.T0010\.000\b", re.I)),
     ]
     for n in all_nodes:
-        if n.id.startswith("concept:") or n.family != Family.VOLET_ATTAQUE or n.kind not in ("Technique", "Vulnerability"):
+        if n.id.startswith("concept:") or n.family != Family.VOLET_ATTAQUE or n.kind not in ("Technique", "Vulnerability", "Harm"):
+            continue
+        if n.provenance.source_id == "nist-ai-600-1":
             continue
         blob = f"{n.label_fr} {n.label_en or ''} {(n.definition or '')[:140]}"
         for ctrl_id, mtype, pat, excl_pat in cyber_mitigation_rules:
@@ -347,7 +351,9 @@ def build_structural_edges(all_nodes: list[NodeBase], existing_edges: list[EdgeB
         ("concept:SystemeIA:Component:InterfaceUtilisateur", re.compile(r"\b(web\s+interface|user\s+interface|response\s+rendering|improper\s+output|assistant\s+links|clickbait)\b", re.I), None),
     ]
     for n in all_nodes:
-        if n.id.startswith("concept:") or n.family != Family.VOLET_ATTAQUE or n.kind not in ("Technique", "Vulnerability"):
+        if n.id.startswith("concept:") or n.family != Family.VOLET_ATTAQUE or n.kind not in ("Technique", "Vulnerability", "Harm"):
+            continue
+        if n.provenance.source_id == "nist-ai-600-1":
             continue
         blob = f"{n.label_fr} {n.label_en or ''} {(n.definition or '')[:120]}"
         for comp_id, pat, excl_pat in target_component_rules:
@@ -367,6 +373,36 @@ def build_structural_edges(all_nodes: list[NodeBase], existing_edges: list[EdgeB
                         review_status=ReviewStatus.NEEDS_HUMAN_REVIEW,
                     ),
                 ))
+
+    # 9. APPLIES_TO — Relier nist-cyber-ai-profile (109 nœuds Guidance/Method) aux concepts SystemeIA / Pilotage
+    nist_cyber_targets: list[tuple[str, re.Pattern[str]]] = [
+        ("concept:SystemeIA:Component:InfrastructureInference", re.compile(r"\b(api|inference|deploy|cloud|service|availability|resilience|protect)\b", re.I)),
+        ("concept:SystemeIA:Component:PipelineMLOps", re.compile(r"\b(supply\s+chain|model|training|data|integrity|artifact|develop|lifecycle)\b", re.I)),
+        ("concept:SystemeIA:Component:OutilAPI", re.compile(r"\b(agent|tool|access|identity|privilege|detect|respond|recover|monitor)\b", re.I)),
+        ("concept:SystemeIA:AISystem:SystemeIA", re.compile(r".", re.I)),
+    ]
+    for n in all_nodes:
+        if n.provenance.source_id != "nist-cyber-ai-profile":
+            continue
+        blob = f"{n.label_fr} {n.label_en or ''} {(n.definition or '')[:180]}"
+        for tgt_id, pat in nist_cyber_targets:
+            if tgt_id in nodes_by_id and pat.search(blob):
+                _add(EdgeBase(
+                    source_id=n.id,
+                    target_id=tgt_id,
+                    type=EdgeType.APPLIES_TO,
+                    applicability_level="direct",
+                    provenance=Provenance(
+                        source_id=n.provenance.source_id,
+                        source_version=n.provenance.source_version,
+                        source_ref=n.provenance.source_ref,
+                        source_url=n.provenance.source_url,
+                        asserted_by=AssertedBy.RULE,
+                        confidence=0.82,
+                        review_status=ReviewStatus.NEEDS_HUMAN_REVIEW,
+                    ),
+                ))
+                break
 
     return new_edges
 

@@ -18,6 +18,7 @@ from typing import Any
 from cartographe.models import (
     AssertedBy,
     EdgeBase,
+    EdgeType,
     EntityAnchor,
     NodeBase,
     ReviewStatus,
@@ -56,11 +57,13 @@ def _is_valid_at(node: NodeBase, as_of: str | None) -> bool:
 def _edge_allowed(edge: EdgeBase, include_unreviewed: bool) -> bool:
     if include_unreviewed:
         return True
-    # Les arêtes issues directement de la source officielle ou validées par humain passent ;
-    # les assertions inférées (rule/llm) non revues sont masquées si include_unreviewed=False.
+    # Les arêtes issues directement de la source officielle, de la spec, validées par humain,
+    # ou les arêtes structurelles déterministes (hors MAPS_TO candidats non revus) passent.
     if edge.provenance.review_status == ReviewStatus.VALIDATED:
         return True
     if edge.provenance.asserted_by in (AssertedBy.SOURCE, AssertedBy.SPEC):
+        return True
+    if edge.provenance.asserted_by == AssertedBy.RULE and edge.type != EdgeType.MAPS_TO:
         return True
     return False
 
@@ -181,8 +184,17 @@ async def traverse_graph(
                 m_para = re.search(r"Art\.\s*\d+\((\d+)\)", rule.article_ref or "")
                 wanted_para = int(m_para.group(1)) if m_para else 1
                 para_pat = re.compile(rf"^\s*{wanted_para}\.\s+")
-                # Prioriser Norm (texte prescriptif FR) puis Provision
-                cands_sorted = sorted(cands, key=lambda n: (0 if n.kind == "Norm" else (1 if n.kind == "Provision" else 2), n.id))
+                # Pour Art. 99 / Art. 101 (amendes), prioriser les nœuds Sanction ;
+                # pour Art. 113 (calendrier), écarter les nœuds d'Annexes rangés sous Art. 113(x).
+                if art_num == 113:
+                    cands = [
+                        n for n in cands
+                        if re.search(r"(?:applicable|vigueur|2025|2026|2027|2028|application|août|février)", (n.text or n.label_fr or ""), re.I)
+                    ] or cands
+                if art_num in (99, 101):
+                    cands_sorted = sorted(cands, key=lambda n: (0 if n.kind == "Sanction" else (1 if n.kind == "Norm" else 2), n.id))
+                else:
+                    cands_sorted = sorted(cands, key=lambda n: (0 if n.kind == "Norm" else (1 if n.kind == "Provision" else 2), n.id))
                 for n in cands_sorted:
                     body = re.sub(r"\s+", " ", (n.text or "").replace("\xa0", " ")).strip()
                     if para_pat.match(body):
@@ -265,13 +277,11 @@ async def traverse_graph(
     if not is_ext_def_trav:
         if has_agent_trav or (not comps_trav and re.search(r"\b(agent\s+ia|mcp|tool\s*use|appel\w*\s+d['’]outils?)\b", low_safe)):
             extra_queries.extend(["ASI01", "ASI02", "ASI03", "ASI05", "Tool Misuse", "Excessive Agency", "Agent Goal Hijack", "Prompt Injection"])
-            requested_refs.add("owasp-agentic-2026")
         if has_llm_trav or (not comps_trav and re.search(r"\b(llm|rag|vectoriel|embedding|chatbot|prompt)\b", low_safe)):
             llm_qs = ["LLM01", "LLM02", "LLM03", "Prompt Injection", "Sensitive Information Disclosure"]
             if has_rag_trav:
                 llm_qs.extend(["LLM09", "Vector and Embedding"])
             extra_queries.extend(llm_qs)
-            requested_refs.add("owasp-llm-2026")
 
     # Injecter les requêtes ciblées prouvées par le moteur d'applicabilité (Couche 2)
     if reasoning is not None:

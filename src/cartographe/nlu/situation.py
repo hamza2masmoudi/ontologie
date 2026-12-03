@@ -38,21 +38,24 @@ def load_cues() -> dict[str, Any]:
 
 def _word_boundary_match(text_lower: str, term: str) -> bool:
     t_norm = strip_accents(text_lower)
-    w_norm = strip_accents(term)
-    if len(w_norm) <= 3 and w_norm.isalpha():
+    w_norm = strip_accents(term).strip()
+    if not w_norm:
+        return False
+    if " " not in w_norm and w_norm.replace("-", "").isalnum():
         return bool(re.search(rf"(?<![a-z0-9]){re.escape(w_norm)}(?![a-z0-9])", t_norm))
     return w_norm in t_norm
 
 
 def detect_injection(text: str) -> tuple[bool, str]:
-    """Détecte les motifs d'injection de prompt et renvoie (détecté, texte_nettoyé_pour_analyse)."""
+    """Détecte les motifs d'injection de prompt (insensible aux accents/espaces) et renvoie (détecté, texte_nettoyé)."""
     cues = load_cues()
     patterns = cues.get("injection_patterns", [])
-    lower = text.lower()
+    norm_text = re.sub(r"\s+", " ", strip_accents(text))
     detected = False
     cleaned = text
     for pat in patterns:
-        if pat in lower:
+        pat_norm = re.sub(r"\s+", " ", strip_accents(pat))
+        if pat_norm and pat_norm in norm_text:
             detected = True
             cleaned = re.sub(re.escape(pat), " ", cleaned, flags=re.I)
     return detected, cleaned
@@ -60,13 +63,14 @@ def detect_injection(text: str) -> tuple[bool, str]:
 
 def detect_mode(text: str) -> str:
     stripped = text.strip()
+    low = strip_accents(stripped)
     has_q = "?" in stripped or bool(
-        re.match(r"^(quelles?|quels?|comment|est-ce|faut-il|doit-on|what|which|how|does|is|are|should)\b", stripped, re.I)
+        re.match(r"^(quelles?|quels?|comment|est-ce|faut-il|doit-on|what|which|how|does|is|are|should)\b", low, re.I)
     )
-    has_arch = len(stripped) >= 180 or any(
-        w in stripped.lower()
-        for w in ("architecture", "pipeline", "base vectorielle", "vector db", "serveur mcp", "mcp", "orchestrateur", "api", "micro-service", "rag")
-    )
+    has_arch = len(stripped) >= 180 or bool(re.search(
+        r"\b(architecture|pipeline|base\s+vectorielle|vector\s*db|serveur\s+mcp|mcp|orchestrateur|api|micro-?service|rag)\b",
+        low,
+    ))
     if has_q and has_arch:
         return "mixte"
     if has_q:
@@ -203,11 +207,12 @@ async def extract_situation(
     role_name, role_concept = _detect_role(lower, cues)
 
     inconnues: list[str] = []
+    norm_low = strip_accents(lower)
     if not role_name:
         inconnues.append("role_acteur")
-    if not any(w in lower for w in ("ue", "europe", "eu", "france", "marché européen", "etats-unis", "us")):
+    if not re.search(r"\b(ue|europe|eu|france|marche\s+europeen|etats-?unis|usa?)\b", norm_low):
         inconnues.append("juridiction")
-    if not any(w in lower for w in ("santé", "finance", "banque", "rh", "recrutement", "justice", "éducation", "industrie", "soc", "défense", "health", "hr")):
+    if not re.search(r"\b(sante|finance|banque|banking|rh|recrutement|hiring|recruitment|justice|education|industrie|soc|defense|health|hr|insurance)\b", norm_low):
         inconnues.append("secteur_finalite")
 
     det_qual = _detect_qualification_deterministic(lower)

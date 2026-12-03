@@ -101,6 +101,13 @@ def _has_negated(low: str, pattern: str) -> bool:
     ))
 
 
+_CONTROL_NEGATION_BRIDGE_RE = re.compile(
+    r"\b(?:sans|aucun\w*|pas\s+d[e']|without|no)\s+"
+    r"(?:controle\s+d'acces|cloisonnement|acl|rbac|chiffrement|cryptage|supervision|validation\s+humain\w*|humain\s+ne\s+valide|rate\s*limit\w*|limitation\s+de\s+debit|filtrage|dlp|journalisation|monitoring|garde-?fou\w*|signature|scan|isolation|sandbox)\b",
+    re.I,
+)
+
+
 def _has_affirmative(low: str, pattern: str) -> bool:
     """Vérifie si un motif apparaît de manière affirmative (insensible aux accents, respecte négations et corrections)."""
     low_a = _norm_ascii(low)
@@ -111,6 +118,10 @@ def _has_affirmative(low: str, pattern: str) -> bool:
 
     for m in re.finditer(pat_a, low_a):
         prefix = low_a[max(0, m.start() - 55) : m.start()]
+        # Ne pas supprimer le composant/donnée/action quand la négation porte sur un CONTRÔLE manquant
+        # (ex. "sans contrôle d'accès sur le RAG", "aucun humain ne valide les virements").
+        if _CONTROL_NEGATION_BRIDGE_RE.search(prefix):
+            return True
         if _re_search(
             r"\b(?:sans|aucun\w*|pas\s+de|ce\s+n'est\s+pas|n'est\s+pas|hors|jamais|ne\s+\w+\s+pas|n'\w+\s+pas|without|no|not|never)\b[^.,;!?()]*$",
             prefix,
@@ -160,10 +171,16 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     if has_shadow_ai:
         f.secondary_signals.append("shadow_ai")
 
-    # 2. Rôle acteur (corrigé : gère importateur, distributeur, marque blanche & tournures passives)
+    # 2. Rôle acteur (corrigé : évite faux positifs "importer des PDF" / "distributed training")
     has_white_label = bool(_re_search(r"\b(marque\s+blanche|sous\s+notre\s+(?:nom|marque)|white-?label|under\s+our\s+(?:brand|name)|rebrand\w*)\b", low))
-    has_import = _has_affirmative(low_self, r"\b(importateur|import\w*\s+(?:en|dans|un|une|des)|importer|importing)\b")
-    has_distrib = _has_affirmative(low_self, r"\b(distributeur|revend\w*|distrib\w*|distributor|resell\w*)\b")
+    has_import = _has_affirmative(
+        low_self,
+        r"\b(importateur|importer\s+(?:un|une|des|le|la|l')\s*(?:syst[èe]me|outil|logiciel|solution|mod[èe]le|sia|ia)|importons\s+(?:en\s+ue|un\s+syst[èe]me|une\s+ia)|eu\s+importer|importing\s+(?:an?\s+)?ai\s+system)\b",
+    )
+    has_distrib = _has_affirmative(
+        low_self,
+        r"\b(distributeur|revend\w*|distributor|resell\w*|distribuer\s+(?:un|une|des|le|la|l')\s*(?:syst[èe]me|outil|solution|ia|sia))\b",
+    )
     has_buy_or_deploy = _has_affirmative(
         low_self,
         r"\b(déployeur|deployeur|déplo[iy]\w*|deplo[iy]\w*|achèt\w*|achet\w*|souscri\w*|mise\s+en\s+prod\w*\s+d['’]un\s+assistant\s+interne|nos\s+\d+\s+conseillers|utilis\w*\s+(?:en\s+interne|une\s+ia|un\s+outil)|en\s+interne|notre\s+(?:soc|dsi|drh|clinique|hôpital|ministère|équipe|banque)|deployer|deploying|we\s+use|internally|purchasing)\b",
@@ -197,7 +214,11 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.org_type = "private_enterprise"
 
     # 4. Juridiction & transferts hors UE
-    if _has_affirmative(low, r"\b(france|française|francaise|europe|européen\w*|eu|ue|ai\s*act|rgpd|gdpr|cnil|anssi|european)\b"):
+    if _has_affirmative(low, r"\b(france|française|francaise|europe|européen\w*|union\s+européenne|marché\s+européen|rgpd|gdpr|cnil|anssi|european\s+union|in\s+the\s+eu)\b"):
+        f.jurisdiction = "eu"
+    elif _has_affirmative(low, r"\b(uniquement\s+aux\s+[ée]tats-?unis|only\s+in\s+the\s+us|hors\s+ue\s+uniquement|outside\s+the\s+eu\s+only)\b"):
+        f.jurisdiction = "non_eu"
+    elif _has_affirmative(low, r"\b(ai\s*act|ue|eu)\b"):
         f.jurisdiction = "eu"
     has_non_eu_vendor = bool(_re_search(r"\b(américain\w*|us\s+vendor|éditeur\s+us|saas\s+américain|hors\s+ue|non-?eu|openai|anthropic|azure\s+openai|bedrock)\b", low))
     if has_non_eu_vendor:
@@ -230,7 +251,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         ("edge_iot", r"\b(edge\s*ai|ia\s+embarquée|embarqu[ée]\w*|embedded\s+ai|iot|vision\s+par\s+ordinateur|computer\s+vision|chariots?\s+autonomes?|robots?\s+industriels?|véhicule\w*\s+autonome\w*|drone\w*|on-?device|dispositif\s+médical|jouets?\b|int[ée]gr[ée]r?\s+dans\s+un\s+jouet)\b"),
         ("third_party_saas", r"\b(saas|fournisseur\s+tiers|éditeur\s+(?:tiers|américain)|audit\s+fournisseur|vendor\s+ai|crm\s+ia|sirh|ai-?bom|marque\s+blanche)\b"),
         ("predictive_scoring", r"\b(scoring|notation|pré-?sélection|classement\s+automatis|prédictif|predictif|credit\s+score|cv\s+screening|resume\s+screening)\b"),
-        ("biometrics", r"\b(biométri\w*|biometri\w*|reconnaissance\s+faciale|facial\s+recognition|empreinte)\b"),
+        ("biometrics", r"\b(biométri\w*|biometri\w*|reconnaissance\s+faciale|facial\s+recognition|empreintes?\s+(?:digitales?|biométriques?|vocales?)|fingerprint\s+(?:recognition|biometric))\b"),
         ("media_generation", r"\b(deepfakes?|vid[ée]os?\s+synth[ée]tiques?|voix\s+clon\w*|voice\s+clon\w*|synthetic\s+(?:media|video|audio|voice)|g[ée]n[éeè]r(?:ation|e|ent|er|\w*)\s+(?:des\s+|d['’])?(?:images?|photos?|vid[ée]os?|audio|voix|contenus?\s+synth[ée]tiques?)|synth[èe]se\s+vocale)\b"),
         ("siem_soc", r"\b(soc|siem|edr|xdr|cti|triage\s+d['’]alertes|alert\s+triage|confinement\s+edr)\b"),
     ]
@@ -387,8 +408,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     elif _has_affirmative(low, r"\b(police|justice|maintien\s+de\s+l['’]ordre|frontières?|asile|migration|law\s+enforcement|asylum)\b"):
         f.annex_iii_domain = "law_enforcement"
     elif (not is_medical_device_ce) and (
-        _has_affirmative(low, r"\b(triage\s+médical|diagnostic\s+médical|prestations?\s+sociales?|social\s+benefits?|medical\s+diagnos\w*|healthcare\s+triage)\b")
-        or (f.org_type == "healthcare" and _re_search(r"\b(diagnostic\s+médical|comptes?-?rendus?\s+médicaux|dossiers?\s+patients?|soins)\b", low))
+        _has_affirmative(low, r"\b(triage\s+médical|triage\s+d['’]urgence|urgences?\s+médicales?|samu|prestations?\s+sociales?|social\s+benefits?|emergency\s+(?:triage|dispatch)|healthcare\s+triage)\b")
     ):
         f.annex_iii_domain = "essential_services"
 

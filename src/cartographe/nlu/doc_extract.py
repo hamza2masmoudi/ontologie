@@ -14,15 +14,25 @@ import io
 import re
 import shutil
 import subprocess
+import time
+import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from dataclasses import dataclass
 
 MAX_FILE_BYTES = 16 * 1024 * 1024  # 16 Mo
+MAX_UNCOMPRESSED_BYTES = 48 * 1024 * 1024  # 48 Mo (anti ZIP bomb)
+MAX_IMAGE_PIXELS = 25_000_000  # 25 MP (anti decompression bomb)
 MAX_EXTRACTED_CHARS = 7500
 MAX_OCR_PDF_PAGES = 12
 MAX_OCR_PPTX_IMAGES = 6
+MAX_OCR_BUDGET_SECONDS = 35.0
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"}
+
+
+def is_ocr_available() -> bool:
+    return bool(shutil.which("tesseract"))
 
 
 @dataclass
@@ -43,10 +53,14 @@ def _clean_block(text: str) -> str:
 
 def _normalize_image_for_ocr(raw: bytes) -> bytes:
     """Convertit en RAM toute image (PNG/JPG/WebP/TIFF/BMP) en PNG niveaux de gris optimisé pour l'OCR."""
-    try:
-        from PIL import Image, ImageOps
+    from PIL import Image, ImageOps
 
+    Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+    try:
         with Image.open(io.BytesIO(raw)) as im:
+            w0, h0 = im.size
+            if w0 * h0 > MAX_IMAGE_PIXELS:
+                raise ValueError("Image trop volumineuse (résolution maximale 25 mégapixels).")
             if im.mode in ("RGBA", "LA", "P"):
                 bg = Image.new("RGB", im.size, (255, 255, 255))
                 conv = im.convert("RGBA")
@@ -63,8 +77,12 @@ def _normalize_image_for_ocr(raw: bytes) -> bytes:
             out = io.BytesIO()
             im.save(out, format="PNG")
             return out.getvalue()
+    except Image.DecompressionBombError as exc:
+        raise ValueError("Image refusée : résolution excessive (protection anti-bombe).") from exc
+    except ValueError:
+        raise
     except Exception:
-        return raw
+        return b""
 
 
 def _ocr_image_bytes(raw: bytes) -> str:
@@ -73,6 +91,8 @@ def _ocr_image_bytes(raw: bytes) -> str:
     if not tess:
         return ""
     png_bytes = _normalize_image_for_ocr(raw)
+    if not png_bytes:
+        return ""
     for lang in ("fra+eng", "eng"):
         try:
             proc = subprocess.run(
@@ -117,6 +137,9 @@ def _extract_pptx_bytes(raw: bytes) -> tuple[str, int, bool]:
     slide_count = 0
     used_ocr = False
     with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        total_uncompressed = sum(info.file_size for info in zf.infolist())
+        if total_uncompressed > MAX_UNCOMPRESSED_BYTES:
+            raise ValueError("Archive PPTX refusée : taille décompressée excessive (limite 48 Mo).")
         names = zf.namelist()
 
         def _slide_num(p: str) -> int:
@@ -157,18 +180,21 @@ def _extract_pptx_bytes(raw: bytes) -> tuple[str, int, bool]:
             if txts:
                 parts.append(f"[Schéma {idx}] " + " → ".join(txts))
 
-        ocr_done = 0
+        ocr_attempts = 0
+        ocr_found = 0
+        deadline = time.monotonic() + MAX_OCR_BUDGET_SECONDS
         for mp in media_imgs:
-            if ocr_done >= MAX_OCR_PPTX_IMAGES:
+            if ocr_attempts >= MAX_OCR_PPTX_IMAGES or time.monotonic() > deadline:
                 break
             img_bytes = zf.read(mp)
             if len(img_bytes) < 12_000:  # ignorer les petites icônes/logos
                 continue
+            ocr_attempts += 1
             ocr_txt = _ocr_image_bytes(img_bytes)
             if len(ocr_txt) >= 18:
-                ocr_done += 1
+                ocr_found += 1
                 used_ocr = True
-                parts.append(f"[Image intégrée {ocr_done} — OCR] {ocr_txt}")
+                parts.append(f"[Image intégrée {ocr_found} — OCR] {ocr_txt}")
 
     return _clean_block("\n".join(parts)), slide_count, used_ocr
 
@@ -183,16 +209,17 @@ def _extract_pdf_bytes(raw: bytes) -> tuple[str, int, bool]:
     used_ocr = False
     ocr_pages_done = 0
 
+    deadline = time.monotonic() + MAX_OCR_BUDGET_SECONDS
     for idx, page in enumerate(reader.pages[:40], 1):
         txt = (page.extract_text() or "").strip()
         if len(txt) >= 40:
             pages_txt.append(f"[Page {idx}] {txt}")
-        elif ocr_pages_done < MAX_OCR_PDF_PAGES:
+        elif ocr_pages_done < MAX_OCR_PDF_PAGES and time.monotonic() <= deadline:
+            ocr_pages_done += 1
             png = _render_pdf_page_png(raw, idx)
             if png:
                 ocr_txt = _ocr_image_bytes(png)
                 if ocr_txt:
-                    ocr_pages_done += 1
                     used_ocr = True
                     pages_txt.append(f"[Page {idx} — OCR] {ocr_txt}")
                 elif txt:
@@ -220,18 +247,35 @@ def _extract_svg_bytes(raw: bytes) -> tuple[str, int]:
 
 
 def _extract_drawio_bytes(raw: bytes) -> tuple[str, int]:
-    """Extrait les boîtes et libellés d'un diagramme .drawio / XML."""
+    """Extrait les boîtes et libellés d'un diagramme .drawio / XML (y compris payloads <diagram> compressés deflate+base64)."""
     root = ET.fromstring(raw)
     labels: list[str] = []
     seen: set[str] = set()
+
+    def _collect_from_tree(node: ET.Element) -> None:
+        for elem in node.iter():
+            val = elem.attrib.get("value") or elem.attrib.get("label") or ""
+            if val:
+                val_clean = re.sub(r"<[^>]+>", " ", html.unescape(val))
+                val_clean = re.sub(r"\s+", " ", val_clean).strip()
+                if val_clean and len(val_clean) >= 2 and val_clean not in seen:
+                    seen.add(val_clean)
+                    labels.append(val_clean)
+
+    _collect_from_tree(root)
+    # Décompresser les blocs <diagram> compressés (format par défaut de diagrams.net / draw.io)
     for elem in root.iter():
-        val = elem.attrib.get("value") or elem.attrib.get("label") or ""
-        if val:
-            val_clean = re.sub(r"<[^>]+>", " ", html.unescape(val))
-            val_clean = re.sub(r"\s+", " ", val_clean).strip()
-            if val_clean and len(val_clean) >= 2 and val_clean not in seen:
-                seen.add(val_clean)
-                labels.append(val_clean)
+        tag = elem.tag.rsplit("}", 1)[-1].lower()
+        if tag == "diagram" and elem.text and elem.text.strip():
+            payload = elem.text.strip()
+            try:
+                inflated = zlib.decompress(base64.b64decode(payload), -15)
+                decoded_xml = urllib.parse.unquote(inflated.decode("utf-8", errors="replace"))
+                inner_root = ET.fromstring(decoded_xml)
+                _collect_from_tree(inner_root)
+            except Exception:
+                continue
+
     return _clean_block("Diagramme d'architecture — éléments extraits : " + " · ".join(labels)), 1
 
 
@@ -250,31 +294,38 @@ def extract_document_from_base64(filename: str, content_base64: str) -> Extracte
     if len(raw) > MAX_FILE_BYTES:
         raise ValueError("Fichier trop volumineux (limite 16 Mo).")
 
-    if ext == ".pptx":
-        text, count, used_ocr = _extract_pptx_bytes(raw)
-        kind = "PowerPoint + OCR (.pptx)" if used_ocr else "PowerPoint (.pptx)"
-    elif ext == ".pdf":
-        text, count, used_ocr = _extract_pdf_bytes(raw)
-        kind = "PDF + OCR (.pdf)" if used_ocr else "PDF (.pdf)"
-    elif ext in IMAGE_EXTS:
-        ocr_txt = _ocr_image_bytes(raw)
-        text = _clean_block(f"Schéma / image analysé par OCR local :\n{ocr_txt}") if ocr_txt else ""
-        count = 1
-        kind = f"Image OCR ({ext})"
-    elif ext == ".svg":
-        text, count = _extract_svg_bytes(raw)
-        kind = "Schéma SVG (.svg)"
-    elif ext in (".drawio", ".xml"):
-        text, count = _extract_drawio_bytes(raw)
-        kind = "Diagramme (.drawio/.xml)"
-    elif ext in (".txt", ".md", ".yaml", ".yml", ".json", ".csv"):
-        text = _clean_block(raw.decode("utf-8", errors="replace"))
-        count = 1
-        kind = f"Document texte ({ext})"
-    else:
-        raise ValueError(
-            f"Format non pris en charge ({ext}). Formats acceptés : .pdf, .pptx, .png, .jpg, .webp, .svg, .drawio, .md, .txt, .yaml, .json."
-        )
+    try:
+        if ext == ".pptx":
+            text, count, used_ocr = _extract_pptx_bytes(raw)
+            kind = "PowerPoint + OCR (.pptx)" if used_ocr else "PowerPoint (.pptx)"
+        elif ext == ".pdf":
+            text, count, used_ocr = _extract_pdf_bytes(raw)
+            kind = "PDF + OCR (.pdf)" if used_ocr else "PDF (.pdf)"
+        elif ext in IMAGE_EXTS:
+            ocr_txt = _ocr_image_bytes(raw)
+            text = _clean_block(f"Schéma / image analysé par OCR local :\n{ocr_txt}") if ocr_txt else ""
+            count = 1
+            kind = f"Image OCR ({ext})"
+        elif ext == ".svg":
+            text, count = _extract_svg_bytes(raw)
+            kind = "Schéma SVG (.svg)"
+        elif ext in (".drawio", ".xml"):
+            text, count = _extract_drawio_bytes(raw)
+            kind = "Diagramme (.drawio/.xml)"
+        elif ext in (".txt", ".md", ".yaml", ".yml", ".json", ".csv"):
+            text = _clean_block(raw.decode("utf-8", errors="replace"))
+            count = 1
+            kind = f"Document texte ({ext})"
+        else:
+            raise ValueError(
+                f"Format non pris en charge ({ext}). Formats acceptés : .pdf, .pptx, .png, .jpg, .webp, .svg, .drawio, .md, .txt, .yaml, .json."
+            )
+    except ValueError:
+        raise
+    except (zipfile.BadZipFile, ET.ParseError) as exc:
+        raise ValueError(f"Fichier « {clean_name} » corrompu ou illisible ({type(exc).__name__}).") from exc
+    except Exception as exc:
+        raise ValueError(f"Impossible de lire le document « {clean_name} » : {exc}") from exc
 
     if not text:
         raise ValueError(

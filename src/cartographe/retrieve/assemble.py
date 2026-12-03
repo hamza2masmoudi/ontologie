@@ -730,9 +730,14 @@ def assemble_response(
                     th.node_ids.append(nd.id)
 
         for act in reasoning.recommended_actions:
-            for src_code in act.sources_cited:
-                # Extraire le code court (ex: "MITRE ATLAS AML.M0028" -> "AML.M0028", "AI Act Art. 4" -> "Art. 4")
-                m_c = _re.search(r"(AML\.[A-Z]+\d+(?:\.\d+)?|D3-[A-Z]+|ASI\d{2}|LLM\d{2}|[A-Z]{2}-\d+|Art\.\s*\d+(?:\(\d+\))?|NIST AI 600-1|ISO/IEC 42001)", src_code)
+            # Prioriser les codes défensifs/normatifs (AML.M*, D3-*, NIST 800-53, Art.*) avant les codes d'attaque (ASI/LLM/AML.T*)
+            def _code_priority(src_code: str) -> int:
+                if _re.search(r"\b(AML\.M\d+|D3-[A-Z]+|[A-Z]{2}-\d+|Art\.\s*\d+|ISO/IEC 42001)\b", src_code):
+                    return 0
+                return 1
+
+            for src_code in sorted(act.sources_cited, key=_code_priority):
+                m_c = _re.search(r"(AML\.[A-Z]+\d+(?:\.\d+)?|D3-[A-Z]+|ASI\d{2}|LLM\d{2}(?::202[56])?|[A-Z]{2}-\d+|Art\.\s*\d+(?:\(\d+\))?|NIST AI 600-1|ISO/IEC 42001)", src_code)
                 tok = m_c.group(1) if m_c else src_code
                 nd = _find_node_by_code(tok)
                 if nd:
@@ -1136,6 +1141,13 @@ def assemble_response(
         for m in (sc.get("direct_mitigations") or []):
             if m.get("node_id"):
                 referenced_click_ids.add(m["node_id"])
+    if reasoning is not None:
+        for r in reasoning.applicable_rules:
+            if r.node_id:
+                referenced_click_ids.add(r.node_id)
+        for act in reasoning.recommended_actions:
+            if act.node_id:
+                referenced_click_ids.add(act.node_id)
     missing_click_ids = [cid for cid in referenced_click_ids if cid not in indexed_ids and cid in traversal.nodes]
     if missing_click_ids:
         pr_by_src = {pr.referentiel: pr for pr in par_referentiel}

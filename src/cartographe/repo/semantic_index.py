@@ -60,6 +60,8 @@ def _select_indexable_nodes(nodes: list[NodeBase]) -> list[NodeBase]:
             continue
         if n.family == Family.VOLET_ATTAQUE and n.kind in ("Technique", "Vulnerability", "Harm", "ProhibitedUse"):
             selected.append(n)
+        elif n.family == Family.ELEMENT and src == "nist-cyber-ai-profile":
+            selected.append(n)
         elif n.family == Family.VOLET_DEFENSE and n.kind in ("ControlObjective", "ControlImplementation"):
             if src in (
                 "mitre-atlas",
@@ -68,12 +70,14 @@ def _select_indexable_nodes(nodes: list[NodeBase]) -> list[NodeBase]:
                 "nist-ai-600-1",
                 "nist-cyber-ai-profile",
                 "nist-800-53-r5",
+                "nist-ai-rmf",
+                "nist-csf-2-0",
                 "iso-42001",
             ):
                 selected.append(n)
             elif src == "mitre-d3fend" and not n.is_subtechnique:
                 # Garder les techniques défensives D3FEND de premier niveau
-                if len(selected) < 1600:
+                if len(selected) < 2200:
                     selected.append(n)
     return selected
 

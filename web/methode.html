@@ -804,6 +804,12 @@
     <script>
         (async function hydrateDocs() {
             const fmtNum = n => (typeof n === 'number' ? n.toLocaleString('fr-FR') : '—');
+            const esc = (s) => String(s || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
             try {
                 const [statsResp, srcResp] = await Promise.all([
                     fetch('/v1/stats'),
@@ -813,8 +819,10 @@
                     const stats = await statsResp.json();
                     const elN = document.getElementById('kpi-nodes');
                     const elE = document.getElementById('kpi-edges');
-                    if (elN) elN.textContent = fmtNum(stats.total_nodes);
-                    if (elE) elE.textContent = fmtNum(stats.total_edges);
+                    const totalNodes = stats.node_counts?.total ?? stats.total_nodes;
+                    const totalEdges = stats.edge_counts?.total ?? stats.total_edges;
+                    if (elN) elN.textContent = fmtNum(totalNodes);
+                    if (elE) elE.textContent = fmtNum(totalEdges);
                 }
                 if (srcResp.ok) {
                     const sources = await srcResp.json();
@@ -830,9 +838,9 @@
                         };
                         tbody.innerHTML = sources.map(s => `
                             <tr>
-                                <td><strong>${s.name}</strong>${s.reason ? `<div class="td-muted" style="margin-top:0.2rem;">${s.reason}</div>` : ''}</td>
-                                <td class="td-muted">${s.editor || '—'}</td>
-                                <td class="td-mono">${s.version || '—'}</td>
+                                <td><strong>${esc(s.name)}</strong>${s.reason ? `<div class="td-muted" style="margin-top:0.2rem;">${esc(s.reason)}</div>` : ''}</td>
+                                <td class="td-muted">${esc(s.editor || '—')}</td>
+                                <td class="td-mono">${esc(s.version || '—')}</td>
                                 <td>${statusTag(s.status)}</td>
                                 <td class="td-mono">${s.loaded_count ? fmtNum(s.loaded_count) : '0'}</td>
                             </tr>

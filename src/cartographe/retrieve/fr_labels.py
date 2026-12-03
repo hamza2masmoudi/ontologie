@@ -28,14 +28,25 @@ AI_ACT_ARTICLE_TOPICS: dict[int, str] = {
     19: "Journaux générés automatiquement",
     20: "Mesures correctives et devoir d'information",
     21: "Coopération avec les autorités compétentes",
+    22: "Mandataires des fournisseurs de SIA à haut risque",
+    23: "Obligations des importateurs",
+    24: "Obligations des distributeurs",
+    25: "Responsabilités tout au long de la chaîne de valeur IA",
     26: "Obligations des déployeurs (haut risque)",
     27: "Analyse d'impact sur les droits fondamentaux (FRIA)",
+    43: "Évaluation de la conformité",
+    47: "Déclaration UE de conformité",
+    48: "Marquage CE de conformité",
+    49: "Enregistrement dans la base de données de l'UE",
     50: "Obligations de transparence (interactions & contenus IA)",
+    51: "Classification des modèles GPAI à risque systémique",
+    52: "Procédure de notification (modèles GPAI à risque systémique)",
     53: "Obligations des fournisseurs de modèles GPAI",
     54: "Mandataires des fournisseurs de modèles GPAI",
     55: "Modèles GPAI présentant un risque systémique",
     72: "Surveillance après commercialisation",
     73: "Signalement des incidents graves",
+    86: "Droit à une explication des décisions individuelles",
     99: "Sanctions administratives",
     101: "Amendes applicables aux modèles GPAI",
     113: "Entrée en vigueur et calendrier d'application",
@@ -137,22 +148,23 @@ CODE_FR_TITLES: dict[str, str] = {
     "AML.T0138": "Effacement de traces d'attaque (Indicator Removal)",
     "AML.T0144": "Récupération des paramètres internes du modèle IA",
     "AML.T0145": "Empoisonnement de l'environnement d'apprentissage d'agent",
-    # MITRE ATLAS Mitigations majeures
+    # MITRE ATLAS Mitigations majeures (vérifiées 1:1 contre ATLAS 2026.10 officiel)
+    "AML.M0000": "Limitation de la divulgation publique d'informations",
+    "AML.M0002": "Obfuscation des sorties du modèle IA prédictif",
+    "AML.M0003": "Durcissement du modèle contre l'évasion",
+    "AML.M0004": "Limitation du débit et des requêtes vers le service IA",
+    "AML.M0007": "Assainissement des données d'entraînement",
+    "AML.M0015": "Détection des entrées adversariales (IA prédictive)",
+    "AML.M0016": "Analyse et scan de vulnérabilités",
     "AML.M0018": "Formation et sensibilisation des équipes IA",
+    "AML.M0019": "Contrôle d'accès aux modèles et données IA en production",
     "AML.M0020": "Garde-fous (Guardrails) pour IA générative",
-    "AML.M0022": "Contrôle d'accès aux modèles et données",
-    "AML.M0024": "Alignement de sécurité du modèle génératif",
+    "AML.M0022": "Alignement de sécurité du modèle génératif",
+    "AML.M0023": "Inventaire des composants IA (AI-BOM)",
+    "AML.M0024": "Journalisation et télémétrie IA (Monitoring)",
     "AML.M0028": "Contrôle d'accès aux outils de l'agent IA",
     "AML.M0033": "Validation des entrées et sorties de l'agent",
-    "AML.M0042": "Journalisation et télémétrie IA (Monitoring)",
-    "AML.M0019": "Limitation de débit et quotas sur le service IA",
-    "AML.M0007": "Inventaire des composants IA (AI-BOM)",
-    "AML.M0000": "Limitation de la divulgation publique d'informations",
-    "AML.M0002": "Analyse passive des entrées et modèles",
-    "AML.M0003": "Durcissement du modèle contre l'évasion",
-    "AML.M0004": "Restriction de l'accès aux artefacts du modèle",
-    "AML.M0015": "Entraînement adversarial de robustesse",
-    "AML.M0016": "Filtrage et détection des données empoisonnées",
+    "AML.M0042": "Programme de veille sur les menaces IA (Threat Intelligence)",
     # MITRE D3FEND
     "D3-NTA": "Analyse du trafic réseau (Network Traffic Analysis)",
     "D3-OSM": "Supervision du système d'exploitation (OS Monitoring)",
@@ -223,7 +235,9 @@ def format_display_title(
         display_ref = sref
         body_check = re.sub(r"\s+", " ", (raw_text or "").replace("\xa0", " ")).strip()
         m_real = re.match(r"^(\d+)\.\s+", body_check) or re.search(r"Art\.\s*\d+\(\d+\):\s*(\d+)\.\s+", clean_raw)
-        if art_num and m_real:
+        # Ne jamais réécrire un nœud d'Annexe rangé par erreur sous Art. 113(x) en faux Art. 113(3)
+        is_art113_annex_leak = art_num == 113 and bool(re.search(r"(?:système\s+de\s+gestion|annexe|fournisseur|documentation\s+technique)", body_check, re.I))
+        if art_num and m_real and not is_art113_annex_leak:
             display_ref = f"Art. {art_num}({m_real.group(1)})"
         elif art_num and re.search(r"exploite\s+les\s+[ée]ventuelles\s+vuln[ée]rabilit", body_check, re.I):
             display_ref = f"Art. {art_num}(1)(b)"

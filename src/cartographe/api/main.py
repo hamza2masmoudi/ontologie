@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import hmac
 import json
 import time
 from collections import Counter, OrderedDict
@@ -42,7 +43,7 @@ from cartographe.models import (
     StatsResponse,
     SynthesizeRequest,
 )
-from cartographe.nlu.doc_extract import extract_document_from_base64
+from cartographe.nlu.doc_extract import extract_document_from_base64, is_ocr_available
 from cartographe.repo import MemoryRepo, Neo4jRepo
 from cartographe.repo.base import GraphRepo
 from cartographe.retrieve.pipeline import (
@@ -52,7 +53,6 @@ from cartographe.retrieve.pipeline import (
     generate_risk_scenario_narratives,
     generate_structured_overview,
     refine_analysis_live,
-    simulate_fact_sheet_overrides,
     stream_synthesis_markdown,
     summarize_node_plain_french,
     verify_prose_grounding,
@@ -61,13 +61,14 @@ from cartographe.retrieve.pipeline import (
 _repo: GraphRepo | None = None
 _llm: LLMClient | None = None
 
-# Cache LRU strictement en RAM (jamais sur disque — R8), indexé par SHA-256
+# Cache LRU strictement en RAM (jamais sur disque — R8), indexé par SHA-256, TTL 30 min
 _CACHE_MAX = 64
-_analyze_cache: OrderedDict[str, AnalyzeResponse] = OrderedDict()
-_brief_cache: OrderedDict[str, BriefResponse] = OrderedDict()
-_overview_cache: OrderedDict[str, dict] = OrderedDict()
-_refsum_cache: OrderedDict[str, ReferentielSummariesResponse] = OrderedDict()
-_narrate_cache: OrderedDict[str, NarrateScenariosResponse] = OrderedDict()
+_CACHE_TTL_SECONDS = 1800.0
+_analyze_cache: OrderedDict[str, tuple[float, AnalyzeResponse]] = OrderedDict()
+_brief_cache: OrderedDict[str, tuple[float, BriefResponse]] = OrderedDict()
+_overview_cache: OrderedDict[str, tuple[float, dict]] = OrderedDict()
+_refsum_cache: OrderedDict[str, tuple[float, ReferentielSummariesResponse]] = OrderedDict()
+_narrate_cache: OrderedDict[str, tuple[float, NarrateScenariosResponse]] = OrderedDict()
 
 
 def _req_cache_key(request: AnalyzeRequest, *, include_brief_flag: bool) -> str:
@@ -80,13 +81,17 @@ def _req_cache_key(request: AnalyzeRequest, *, include_brief_flag: bool) -> str:
 
 def _lru_get(cache: OrderedDict, key: str):
     if key in cache:
+        ts, val = cache[key]
+        if (time.monotonic() - ts) > _CACHE_TTL_SECONDS:
+            cache.pop(key, None)
+            return None
         cache.move_to_end(key)
-        return cache[key]
+        return val
     return None
 
 
 def _lru_put(cache: OrderedDict, key: str, value) -> None:
-    cache[key] = value
+    cache[key] = (time.monotonic(), value)
     cache.move_to_end(key)
     while len(cache) > _CACHE_MAX:
         cache.popitem(last=False)
@@ -137,10 +142,15 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[
+        "http://127.0.0.1:8080",
+        "http://localhost:8080",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-API-Key"],
 )
 
 if settings.web_path.exists():
@@ -163,8 +173,8 @@ def get_llm_dep() -> LLMClient:
 
 def verify_api_key(request: Request):
     if settings.api_key:
-        api_key = request.headers.get("X-API-Key")
-        if api_key != settings.api_key:
+        api_key = request.headers.get("X-API-Key") or ""
+        if not hmac.compare_digest(api_key, settings.api_key):
             raise HTTPException(status_code=401, detail="Invalid API key")
 
 
@@ -187,6 +197,7 @@ async def methode_page():
 @app.get("/v1/health", response_model=HealthResponse, tags=["System"])
 async def health(repo: GraphRepo = Depends(get_repo_dep), llm: LLMClient = Depends(get_llm_dep)):
     repo_ok = await repo.health_check()
+    mlx_ok = await llm.is_mlx_available()
     ollama_ok = await llm.is_ollama_available()
     embed_ok = await llm.is_embeddings_available()
     return HealthResponse(
@@ -194,6 +205,8 @@ async def health(repo: GraphRepo = Depends(get_repo_dep), llm: LLMClient = Depen
         neo4j_connected=repo_ok and isinstance(repo, Neo4jRepo),
         ollama_available=ollama_ok,
         embeddings_available=embed_ok,
+        mlx_available=mlx_ok,
+        ocr_available=is_ocr_available(),
     )
 
 
@@ -251,12 +264,13 @@ async def brief_endpoint(
     return out
 
 
-_node_summary_cache: OrderedDict[str, NodeSummaryResponse] = OrderedDict()
+_node_summary_cache: OrderedDict[str, tuple[float, NodeSummaryResponse]] = OrderedDict()
 
 
 @app.post("/v1/summarize-node", response_model=NodeSummaryResponse, tags=["Analysis"])
 async def summarize_node_endpoint(
     request: NodeSummaryRequest,
+    repo: GraphRepo = Depends(get_repo_dep),
     llm: LLMClient = Depends(get_llm_dep),
     _auth=Depends(verify_api_key),
 ):
@@ -270,16 +284,26 @@ async def summarize_node_endpoint(
             llm_model=cached.llm_model,
             elapsed_ms=int((time.perf_counter() - t0) * 1000),
         )
+    # Anti cache-poisoning : privilégier les champs canoniques issus du graphe local
+    node = await repo.get_node(ckey)
+    title = node.label_fr if node is not None else request.title
+    referentiel = node.provenance.source_id if node is not None else request.referentiel
+    source_ref = (node.provenance.source_ref or "") if node is not None else request.source_ref
+    excerpt = (
+        (node.source_excerpt or node.definition or request.excerpt)
+        if node is not None
+        else request.excerpt
+    )
     summary, model_name = await summarize_node_plain_french(
-        title=request.title,
-        referentiel=request.referentiel,
-        source_ref=request.source_ref,
-        excerpt=request.excerpt,
+        title=title,
+        referentiel=referentiel,
+        source_ref=source_ref,
+        excerpt=excerpt,
         llm_client=llm,
     )
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     out = NodeSummaryResponse(summary=summary, llm_model=model_name, elapsed_ms=elapsed_ms)
-    if model_name:
+    if model_name and node is not None:
         _lru_put(_node_summary_cache, ckey, out)
     return out
 
@@ -311,7 +335,7 @@ async def referentiel_summaries_endpoint(
     summaries, model_name = await generate_referentiel_summaries(request.text, base_resp, llm)
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     out = ReferentielSummariesResponse(summaries=summaries, llm_model=model_name, elapsed_ms=elapsed_ms)
-    if summaries:
+    if summaries and model_name and model_name != "déterministe":
         _lru_put(_refsum_cache, ckey, out)
     return out
 
@@ -339,7 +363,8 @@ async def overview_endpoint(
     overview, model_name = await generate_structured_overview(request.text, base_resp, llm)
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     out = {**overview, "llm_model": model_name, "elapsed_ms": elapsed_ms}
-    _lru_put(_overview_cache, ckey, out)
+    if model_name and model_name != "déterministe":
+        _lru_put(_overview_cache, ckey, out)
     return out
 
 
@@ -370,7 +395,7 @@ async def narrate_scenarios_endpoint(
     narratives, model_name = await generate_risk_scenario_narratives(request.text, base_resp, llm)
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     out = NarrateScenariosResponse(narratives=narratives, llm_model=model_name, elapsed_ms=elapsed_ms)
-    if narratives:
+    if narratives and model_name and model_name != "déterministe":
         _lru_put(_narrate_cache, ckey, out)
     return out
 
@@ -380,9 +405,9 @@ async def extract_doc_endpoint(
     request: DocExtractRequest,
     _auth=Depends(verify_api_key),
 ):
-    """Extrait le texte d'un support d'architecture (.pptx, .pdf, .svg, .drawio, .md, .txt) strictement en RAM (R8)."""
+    """Extrait le texte d'un support d'architecture (.pptx, .pdf, .png, .jpg, .svg, .drawio, .md, .txt) strictement en RAM (R8)."""
     try:
-        doc = extract_document_from_base64(request.filename, request.content_base64)
+        doc = await asyncio.to_thread(extract_document_from_base64, request.filename, request.content_base64)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return DocExtractResponse(
@@ -392,32 +417,6 @@ async def extract_doc_endpoint(
         extracted_text=doc.extracted_text,
         truncated=doc.truncated,
     )
-
-
-@app.post("/v1/simulate", tags=["Analysis"])
-async def simulate_endpoint(
-    payload: dict,
-    repo: GraphRepo = Depends(get_repo_dep),
-    _auth=Depends(verify_api_key),
-):
-    """Simulation What-if 100 % déterministe sur la fiche d'architecture (SystemFactSheet)."""
-    from cartographe.models import AnalyzeOptions
-
-    base_text = str(payload.get("text") or "").strip()
-    if not base_text:
-        raise HTTPException(status_code=400, detail="Texte de base requis pour la simulation.")
-    opts = AnalyzeOptions(**(payload.get("options") or {}))
-    res = await simulate_fact_sheet_overrides(
-        base_text=base_text,
-        current_fact_sheet=payload.get("current_fact_sheet") or {},
-        overrides=payload.get("overrides") or {},
-        options=opts,
-        repo=repo,
-    )
-    return {
-        **res,
-        "analysis": res["analysis"].model_dump(mode="json"),
-    }
 
 
 @app.post("/v1/refine", response_model=RefineResponse, tags=["Analysis"])

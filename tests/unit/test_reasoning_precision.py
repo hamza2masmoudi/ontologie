@@ -80,11 +80,10 @@ async def test_scenario_1_bank_mcp_agent_zero_false_positives(loaded_repo):
     assert fs["human_oversight"] == "threshold_partial"
     assert fs["generates_synthetic_media"] is False
 
-    # Aucun faux positif deepfake / presse / autorité publique / training model
+    # Aucun faux positif deepfake / presse (Art. 50(4)) / autorité publique (Art. 26(8)) / training model
     ai_act_refs = _all_source_refs(resp, "ai-act")
-    assert not any(r.startswith("Art. 50(5)") for r in ai_act_refs), f"Art. 50(5) deepfake leaked: {ai_act_refs}"
-    assert not any(r.startswith("Art. 50(6)") for r in ai_act_refs), f"Art. 50(6) presse leaked: {ai_act_refs}"
-    assert not any(r.startswith("Art. 26(11)") for r in ai_act_refs), f"Art. 26(11) autorité publique leaked: {ai_act_refs}"
+    assert not any(r.startswith("Art. 50(4)") for r in ai_act_refs), f"Art. 50(4) deepfake/presse leaked: {ai_act_refs}"
+    assert not any(r.startswith("Art. 26(8)") for r in ai_act_refs), f"Art. 26(8) autorité publique leaked: {ai_act_refs}"
     assert "collaborative model development" not in _all_titles_lower(resp)
 
     # Preuves attendues : Art. 4, Trifecta T-01, Angle mort seuil > 10k€, actions A/B/C en français
@@ -136,7 +135,7 @@ async def test_scenario_3_bank_credit_scoring_deployer_triggers_fria_art27(loade
     assert "Art. 27" in rule_refs  # FRIA obligatoire banque + scoring crédit !
     assert "Art. 16" not in rule_refs  # Pas fournisseur !
     ai_act_refs = _all_source_refs(resp, "ai-act")
-    assert not any(r.startswith("Art. 26(11)") for r in ai_act_refs)
+    assert not any(r.startswith("Art. 26(8)") for r in ai_act_refs)
 
 
 @pytest.mark.asyncio
@@ -154,8 +153,8 @@ async def test_scenario_4_soc_siem_edr_d3fend_nist(loaded_repo):
     assert "mitre-d3fend" in refs_present
     assert "nist-800-53-r5" in refs_present
     ai_act_refs = _all_source_refs(resp, "ai-act")
-    assert not any(r.startswith("Art. 50(5)") for r in ai_act_refs)
-    assert not any(r.startswith("Art. 26(11)") for r in ai_act_refs)
+    assert not any(r.startswith("Art. 50(4)") for r in ai_act_refs)
+    assert not any(r.startswith("Art. 26(8)") for r in ai_act_refs)
 
 
 @pytest.mark.asyncio
