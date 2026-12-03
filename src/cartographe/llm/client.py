@@ -10,6 +10,8 @@ Règles respectées :
 from __future__ import annotations
 
 import json
+import re
+import time
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -18,10 +20,36 @@ import httpx
 from cartographe.config import settings
 
 
+def _extract_json_object(raw: str) -> dict[str, Any] | None:
+    """Parse un objet JSON même entouré de balises markdown ```json ... ``` (cas fréquent MLX)."""
+    if not raw:
+        return None
+    txt = raw.strip()
+    if txt.startswith("```"):
+        txt = re.sub(r"^```(?:json)?\s*", "", txt, flags=re.I)
+        txt = re.sub(r"\s*```$", "", txt)
+    try:
+        obj = json.loads(txt)
+        return obj if isinstance(obj, dict) else None
+    except Exception:
+        pass
+    start = txt.find("{")
+    end = txt.rfind("}")
+    if start != -1 and end > start:
+        try:
+            obj = json.loads(txt[start : end + 1])
+            return obj if isinstance(obj, dict) else None
+        except Exception:
+            return None
+    return None
+
+
 class LLMClient:
     def __init__(
         self,
         provider: str | None = None,
+        mlx_url: str | None = None,
+        mlx_model: str | None = None,
         ollama_url: str | None = None,
         ollama_model: str | None = None,
         openai_base_url: str | None = None,
@@ -32,6 +60,8 @@ class LLMClient:
         timeout: float = 25.0,
     ):
         self.provider = (provider or settings.llm_provider or "none").lower()
+        self.mlx_url = (mlx_url or settings.mlx_url).rstrip("/")
+        self.mlx_model = mlx_model or settings.mlx_model
         self.ollama_url = (ollama_url or settings.ollama_url).rstrip("/")
         self.ollama_model = ollama_model or settings.ollama_model
         self.openai_base_url = (openai_base_url or settings.openai_base_url).rstrip("/")
@@ -41,6 +71,9 @@ class LLMClient:
         self.embed_model = embed_model or settings.embed_model
         self.timeout = timeout
         self._resolved_ollama_model: str | None = None
+        self._resolved_mlx_model: str | None = None
+        self._mlx_ok: bool | None = None
+        self._mlx_checked_at: float = 0.0
         self._http: httpx.AsyncClient | None = None
 
     def _client(self) -> httpx.AsyncClient:
@@ -60,7 +93,32 @@ class LLMClient:
     def resolved_model_name(self) -> str:
         if self.provider == "openai":
             return self.openai_model
+        if self._mlx_ok and self._resolved_mlx_model:
+            return f"mlx:{self._resolved_mlx_model.split('/')[-1]}"
         return self._resolved_ollama_model or self.ollama_model
+
+    async def _is_mlx_ready(self) -> bool:
+        """Détecte en < 5 ms (cache 15 s) si un serveur local mlx_lm.server est actif sur Apple Silicon."""
+        if self.provider not in ("mlx", "auto"):
+            return False
+        now = time.monotonic()
+        if self._mlx_ok is not None and (now - self._mlx_checked_at) < 15.0:
+            return self._mlx_ok
+        self._mlx_checked_at = now
+        try:
+            r = await self._client().get(f"{self.mlx_url}/v1/models", timeout=0.35)
+            if r.status_code == 200:
+                data = r.json().get("data") or []
+                if data and isinstance(data[0], dict) and data[0].get("id"):
+                    self._resolved_mlx_model = str(data[0]["id"])
+                else:
+                    self._resolved_mlx_model = self.mlx_model
+                self._mlx_ok = True
+                return True
+        except Exception:
+            pass
+        self._mlx_ok = False
+        return False
 
     async def _resolve_ollama_model(self, prefer_quality: bool = False) -> str:
         """Sélectionne le modèle Ollama optimal (qwen2.5:7b pour rédaction fluide en streaming, 3b sinon)."""
@@ -116,7 +174,39 @@ class LLMClient:
         })
 
         try:
-            if self.provider == "ollama":
+            if await self._is_mlx_ready():
+                mlx_model = self._resolved_mlx_model or self.mlx_model
+                mlx_label = f"mlx:{mlx_model.split('/')[-1]}"
+                payload = {
+                    "model": mlx_model,
+                    "temperature": 0.12,
+                    "max_tokens": max_tokens,
+                    "stream": True,
+                    "messages": messages,
+                }
+                async with self._client().stream(
+                    "POST",
+                    f"{self.mlx_url}/v1/chat/completions",
+                    json=payload,
+                    timeout=35.0,
+                ) as resp:
+                    if resp.status_code == 200:
+                        async for line in resp.aiter_lines():
+                            if not line.startswith("data: "):
+                                continue
+                            body = line[6:].strip()
+                            if body == "[DONE]":
+                                break
+                            try:
+                                obj = json.loads(body)
+                                delta = obj["choices"][0]["delta"].get("content", "")
+                                if delta:
+                                    yield delta, mlx_label
+                            except Exception:
+                                continue
+                        return
+
+            if self.provider in ("ollama", "auto"):
                 # Respecter self.ollama_model (qwen2.5:3b rapide par défaut ; OLLAMA_MODEL=qwen2.5:7b si souhaité)
                 model_name = await self._resolve_ollama_model(prefer_quality=False)
                 payload: dict[str, Any] = {
@@ -234,7 +324,29 @@ class LLMClient:
         )
 
         try:
-            if self.provider == "ollama":
+            if await self._is_mlx_ready():
+                mlx_model = self._resolved_mlx_model or self.mlx_model
+                payload_mlx = {
+                    "model": mlx_model,
+                    "temperature": 0.0,
+                    "max_tokens": max_tokens,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": wrapped_user},
+                    ],
+                }
+                resp = await self._client().post(
+                    f"{self.mlx_url}/v1/chat/completions",
+                    json=payload_mlx,
+                    timeout=self.timeout,
+                )
+                if resp.status_code == 200:
+                    content = resp.json()["choices"][0]["message"]["content"]
+                    parsed = _extract_json_object(content)
+                    if parsed is not None:
+                        return parsed
+
+            if self.provider in ("ollama", "auto"):
                 model_name = await self._resolve_ollama_model()
                 payload: dict[str, Any] = {
                     "model": model_name,

@@ -253,12 +253,13 @@ async function startNewAnalysis(text, displayPrompt = null) {
         // Afficher immédiatement la vue adaptée dynamiquement à l'input (Risques directs OU Conformité)
         renderMainAnalysisTurn(turnEl, currentAnalysis);
 
-        // En arrière-plan (non-bloquant) : reformulation des chemins d'attaque + résumés par référentiel
+        // En arrière-plan (non-bloquant) : lancer UNIQUEMENT la génération utile à la vue active (2x moins de charge LLM)
         const bgPayload = { text, options: reqOptions };
-        if ((currentAnalysis.risk_scenarios || []).length) {
+        if (currentAnalysis._activeMode === 'compliance_audit') {
+            fetchReferentielSummaries(turnEl, bgPayload, currentAnalysis);
+        } else if ((currentAnalysis.risk_scenarios || []).length) {
             fetchScenarioNarratives(turnEl, bgPayload, currentAnalysis);
         }
-        fetchReferentielSummaries(turnEl, bgPayload, currentAnalysis);
     } catch (err) {
         turnEl.innerHTML = `<div class="error-banner">${escapeHtml(err.message)}</div>`;
     } finally {
@@ -886,9 +887,16 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
     // Réappliquer immédiatement les reformulations déjà en mémoire lors d'une bascule
     if (analysis._scenarioNarratives) applyScenarioNarrativesToDom(turnEl, analysis._scenarioNarratives);
 
-    // Bascule 1 clic entre vue Risques et vue Conformité
+    // Bascule 1 clic entre vue Risques et vue Conformité (+ chargement paresseux des résumés si non encore générés)
     turnEl.querySelector('#btn-switch-lens')?.addEventListener('click', () => {
-        renderMainAnalysisTurn(turnEl, analysis, isRiskMode ? 'compliance_audit' : 'risk_direct');
+        const nextMode = isRiskMode ? 'compliance_audit' : 'risk_direct';
+        renderMainAnalysisTurn(turnEl, analysis, nextMode);
+        const bgPayload = { text: activeBaseText, options: { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' } };
+        if (nextMode === 'compliance_audit' && !analysis._refSummaries) {
+            fetchReferentielSummaries(turnEl, bgPayload, analysis);
+        } else if (nextMode === 'risk_direct' && !analysis._scenarioNarratives && (analysis.risk_scenarios || []).length) {
+            fetchScenarioNarratives(turnEl, bgPayload, analysis);
+        }
     });
 
     // Cartographie focalisée sur le mode actif

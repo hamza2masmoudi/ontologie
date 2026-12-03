@@ -19,8 +19,10 @@ class Settings(BaseSettings):
     neo4j_user: str = Field(default="neo4j", alias="NEO4J_USER")
     neo4j_password: str = Field(default="password", alias="NEO4J_PASSWORD")
 
-    # LLM Provider (qwen2.5:3b par défaut : ~75 tok/s sur Apple Silicon, repli auto vers qwen2.5:7b)
-    llm_provider: str = Field(default="ollama", alias="LLM_PROVIDER")
+    # LLM Provider ("auto" = MLX Apple Silicon en priorité si actif, sinon Ollama qwen2.5:3b)
+    llm_provider: str = Field(default="auto", alias="LLM_PROVIDER")
+    mlx_url: str = Field(default="http://127.0.0.1:8088", alias="MLX_URL")
+    mlx_model: str = Field(default="mlx-community/Qwen2.5-3B-Instruct-4bit", alias="MLX_MODEL")
     ollama_url: str = Field(default="http://localhost:11434", alias="OLLAMA_URL")
     ollama_model: str = Field(default="qwen2.5:3b", alias="OLLAMA_MODEL")
     openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
@@ -60,7 +62,11 @@ class Settings(BaseSettings):
 
     @property
     def is_ollama(self) -> bool:
-        return self.llm_provider.lower() == "ollama"
+        return self.llm_provider.lower() in ("ollama", "auto")
+
+    @property
+    def is_mlx(self) -> bool:
+        return self.llm_provider.lower() in ("mlx", "auto")
 
     @property
     def is_openai(self) -> bool:
@@ -68,7 +74,7 @@ class Settings(BaseSettings):
 
     @property
     def has_llm(self) -> bool:
-        return self.llm_provider.lower() in ("ollama", "openai")
+        return self.llm_provider.lower() in ("auto", "mlx", "ollama", "openai")
 
     @property
     def has_embeddings(self) -> bool:
