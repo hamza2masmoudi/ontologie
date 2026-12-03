@@ -814,17 +814,17 @@ function buildDeterministicOverview(analysis) {
 
 function applyOverviewToDom(turnEl, overview, metaText) {
     if (!overview) return;
-    const hl = turnEl.querySelector('#ov-headline');
-    if (hl && overview.headline) hl.textContent = overview.headline;
-    const fillList = (selector, items) => {
-        const nodes = turnEl.querySelectorAll(selector);
-        (items || []).forEach((it, idx) => {
-            if (nodes[idx] && it?.point) nodes[idx].textContent = it.point;
-        });
+    const setTxt = (sel, val) => {
+        const el = turnEl.querySelector(sel);
+        if (el && val) {
+            el.textContent = val;
+            el.classList.remove('ov-prose-loading');
+        }
     };
-    fillList('[data-ov-conf]', overview.conformite);
-    fillList('[data-ov-risk]', overview.risques);
-    fillList('[data-ov-meas]', overview.mesures);
+    setTxt('#ov-headline', overview.headline);
+    setTxt('#ov-conf-syn', overview.conformite_synthese);
+    setTxt('#ov-risk-syn', overview.risques_synthese);
+    setTxt('#ov-meas-syn', overview.mesures_synthese);
     const meta = turnEl.querySelector('#exec-summary-meta');
     if (meta && metaText) meta.textContent = metaText;
 }
@@ -998,17 +998,18 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
 
     if (activeStage === 'summary') {
         const ov = analysis._overview || buildDeterministicOverview(analysis);
-        const renderOvItem = (item, dataAttr, badgeHtml) => {
-            const clickable = item.node_id ? `data-open-id="${escapeHtml(item.node_id)}"` : '';
-            const tag = item.node_id ? 'button' : 'div';
-            const typeAttr = item.node_id ? 'type="button"' : '';
-            return `
-                <${tag} ${typeAttr} class="ov-item ${item.node_id ? 'ov-item-click' : ''}" ${clickable}>
-                    <span class="ov-item-badges">${badgeHtml}</span>
-                    <span class="ov-item-text" ${dataAttr}>${escapeHtml(item.point)}</span>
-                </${tag}>
-            `;
+        const isPolished = Boolean(analysis._overview);
+        const renderChip = (item, label, extraCls = '') => {
+            if (!label) return '';
+            if (item.node_id) {
+                return `<button type="button" class="ov-chip ${extraCls}" data-open-id="${escapeHtml(item.node_id)}" title="${escapeHtml(item.point || '')}">${escapeHtml(label)}</button>`;
+            }
+            return `<span class="ov-chip ${extraCls}" title="${escapeHtml(item.point || '')}">${escapeHtml(label)}</span>`;
         };
+        const confProse = ov.conformite_synthese || (ov.conformite.length ? 'Synthèse conformité par MLX en cours…' : 'Aucune obligation AI Act spécifique détectée sur cette saisie.');
+        const riskProse = ov.risques_synthese || (ov.risques.length ? 'Synthèse des risques par MLX en cours…' : 'Question réglementaire pure — décrivez une architecture technique pour évaluer les risques cyber.');
+        const measProse = ov.mesures_synthese || (ov.mesures.length ? 'Synthèse des mesures prioritaires par MLX en cours…' : 'Consultez les référentiels officiels pour les mesures de contrôle détaillées.');
+
         stageBodyHtml = `
             <section class="ov-hero">
                 <div class="ov-hero-top">
@@ -1018,7 +1019,7 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
                     </div>
                     <span class="exec-disclaimer">Aide à l'analyse, pas un avis juridique</span>
                 </div>
-                <p class="ov-headline" id="ov-headline">${escapeHtml(ov.headline)}</p>
+                <p class="ov-headline ${isPolished ? '' : 'ov-prose-loading'}" id="ov-headline">${escapeHtml(ov.headline)}</p>
             </section>
 
             ${critRules.length ? `
@@ -1042,14 +1043,13 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
                         <span class="ov-pillar-kicker">Conformité</span>
                         <span class="ov-pillar-count">${rules.length} obligation${rules.length > 1 ? 's' : ''}</span>
                     </header>
-                    <div class="ov-pillar-list">
-                        ${ov.conformite.length
-                            ? ov.conformite.map(c => renderOvItem(
-                                c,
-                                'data-ov-conf',
-                                `<span class="tag ${c.critical ? 'tag-p0' : 'tag-official'}">${escapeHtml(c.ref)}</span>`
-                            )).join('')
-                            : '<p class="ov-empty">Aucune obligation AI Act spécifique détectée sur cette saisie.</p>'}
+                    <div class="ov-pillar-body">
+                        <p class="ov-pillar-prose ${(!isPolished && ov.conformite.length) ? 'ov-prose-loading' : ''}" id="ov-conf-syn">${escapeHtml(confProse)}</p>
+                        ${ov.conformite.length ? `
+                            <div class="ov-chips-row">
+                                ${ov.conformite.map(c => renderChip(c, c.ref, c.critical ? 'ov-chip-crit' : 'ov-chip-conf')).join('')}
+                            </div>
+                        ` : ''}
                     </div>
                     <footer class="ov-pillar-foot">
                         <button type="button" class="ov-pillar-link" data-jump-lens="compliance_audit">
@@ -1064,14 +1064,13 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
                         <span class="ov-pillar-kicker">Risques clés</span>
                         <span class="ov-pillar-count">${scenarios.length} scénario${scenarios.length > 1 ? 's' : ''}</span>
                     </header>
-                    <div class="ov-pillar-list">
-                        ${ov.risques.length
-                            ? ov.risques.map(r => renderOvItem(
-                                r,
-                                'data-ov-risk',
-                                `<span class="tag ${r.critical ? 'tag-p0' : 'tag-p1'}">${escapeHtml(r.ref)}</span>`
-                            )).join('')
-                            : '<p class="ov-empty">Question réglementaire pure — décrivez une architecture technique pour les scénarios cyber.</p>'}
+                    <div class="ov-pillar-body">
+                        <p class="ov-pillar-prose ${(!isPolished && ov.risques.length) ? 'ov-prose-loading' : ''}" id="ov-risk-syn">${escapeHtml(riskProse)}</p>
+                        ${ov.risques.length ? `
+                            <div class="ov-chips-row">
+                                ${ov.risques.map(r => renderChip(r, r.ref, r.critical ? 'ov-chip-crit' : 'ov-chip-risk')).join('')}
+                            </div>
+                        ` : ''}
                     </div>
                     <footer class="ov-pillar-foot">
                         <button type="button" class="ov-pillar-link" data-jump-lens="risk_direct">
@@ -1086,14 +1085,13 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
                         <span class="ov-pillar-kicker">Mesures prioritaires</span>
                         <span class="ov-pillar-count">${p0Count ? `${p0Count} P0 · ` : ''}${actions.length} action${actions.length > 1 ? 's' : ''}</span>
                     </header>
-                    <div class="ov-pillar-list">
-                        ${ov.mesures.length
-                            ? ov.mesures.map(m => renderOvItem(
-                                m,
-                                'data-ov-meas',
-                                `<span class="tag tag-${(m.priority || 'P1').toLowerCase()}">${escapeHtml(m.priority || 'P1')}</span><span class="tag tag-owner">${escapeHtml(m.owner || 'Équipe')}</span>`
-                            )).join('')
-                            : '<p class="ov-empty">Consultez les référentiels officiels pour les mesures de contrôle détaillées.</p>'}
+                    <div class="ov-pillar-body">
+                        <p class="ov-pillar-prose ${(!isPolished && ov.mesures.length) ? 'ov-prose-loading' : ''}" id="ov-meas-syn">${escapeHtml(measProse)}</p>
+                        ${ov.mesures.length ? `
+                            <div class="ov-chips-row">
+                                ${ov.mesures.map(m => renderChip(m, `${m.priority || 'P1'} · ${m.owner || 'Équipe'}`, 'ov-chip-meas')).join('')}
+                            </div>
+                        ` : ''}
                     </div>
                     <footer class="ov-pillar-foot">
                         <button type="button" class="ov-pillar-link" data-jump-stage="referentiels">
@@ -1105,7 +1103,7 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
 
             <div class="stage-cta-row">
                 <span class="turn-model-note" id="exec-summary-meta">
-                    ${escapeHtml(analysis._overviewMeta || 'Affinage en langage clair en cours…')}
+                    ${escapeHtml(analysis._overviewMeta || 'Synthèse en cours par le LLM local (ancrée sur le graphe officiel)…')}
                 </span>
                 <div class="ov-cta-actions">
                     <button type="button" class="btn-primary-stage" data-jump-stage="workbench">

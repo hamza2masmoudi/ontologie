@@ -214,8 +214,27 @@ async def generate_structured_overview(
             "node_id": a.get("node_id") or "",
         })
 
+    det_conf_syn = (
+        " ; ".join(f"{c['point']} ({c['ref']})" for c in det_conf[:2]) + "."
+        if det_conf
+        else "Aucune obligation AI Act spécifique détectée sur cette saisie."
+    )
+    det_risk_syn = (
+        " ; ".join(r["point"] for r in det_risks[:2]) + "."
+        if det_risks
+        else "Question réglementaire pure — décrivez une architecture technique pour évaluer les risques cyber."
+    )
+    det_meas_syn = (
+        " ; ".join(m["point"] for m in det_measures[:2]) + "."
+        if det_measures
+        else "Consultez les référentiels officiels pour sélectionner les mesures adaptées."
+    )
+
     fallback = {
         "headline": det_headline,
+        "conformite_synthese": det_conf_syn,
+        "risques_synthese": det_risk_syn,
+        "mesures_synthese": det_meas_syn,
         "conformite": det_conf,
         "risques": det_risks,
         "mesures": det_measures,
@@ -226,48 +245,68 @@ async def generate_structured_overview(
     if resp.situation.contexte.get("out_of_scope") or not resp.par_referentiel:
         return fallback, "déterministe"
 
-    # 2. Synthèse exécutive ciblée (2 phrases courtes en français naturel, ~1 s sur MLX)
-    # Les 3 colonnes (Conformité / Risques / Mesures) conservent leurs intitulés français curés et exacts
-    # afin d'éviter toute déformation juridique, franglais ou inversion de clé par le modèle 3B.
+    # 2. Synthèse MLX dédiée et contextualisée pour le chapeau + chacun des 3 piliers
+    # (Conformité / Risques / Mesures), strictement ancrée sur les faits du graphe.
     llm_input = {
-        "situation": user_text.strip()[:260],
+        "projet_utilisateur": user_text.strip()[:300],
         "role": role,
         "qualification": qual,
-        "conformite": [f"{c['ref']} : {c['point']}" for c in det_conf],
-        "risques": [f"{r['ref']} : {r['point']}" for r in det_risks],
-        "mesures": [f"[{m['priority']}] {m['point']}" for m in det_measures],
+        "faits_conformite": [
+            f"{r.get('article_ref', '')} — {r.get('title_fr', '')} : {(r.get('gap_note') or '')[:110]}"
+            for r in rules[:3]
+        ],
+        "faits_risques": [
+            f"{sc.get('title', '')} — {(sc.get('step_3_impact') or '')[:100]}"
+            for sc in scenarios[:3]
+        ],
+        "faits_mesures": [
+            f"[{a.get('priority', 'P1')} · {a.get('owner', '')}] {a.get('title_fr', '')}"
+            for a in actions[:3]
+        ],
     }
 
     system_prompt = (
         "Tu es Cartographe, conseiller senior IA × Cyber parlant à un décideur francophone. "
-        "Réponds UNIQUEMENT en JSON : {\"headline\": \"...\"}.\n"
-        "Rédige exactement 2 phrases courtes et directes en français impeccable (25 à 45 mots au total) :\n"
-        "- Phrase 1 : résume la posture du système décrit (rôle + statut conformité / enjeu réglementaire principal).\n"
-        "- Phrase 2 : indique le risque cyber prioritaire et la première action concrète à lancer.\n"
+        "Réponds UNIQUEMENT par un objet JSON avec ces 4 clés exactes :\n"
+        "- \"headline\" : 1 phrase directe et personnalisée (14 à 24 mots) résumant le rôle, le statut et l'enjeu majeur du projet décrit.\n"
+        "- \"conformite_synthese\" : 1 à 2 phrases courtes en français naturel (22 à 40 mots) expliquant concrètement ce que la réglementation impose à CE projet (s'il n'y a aucun fait conformité, dis-le simplement).\n"
+        "- \"risques_synthese\" : 1 à 2 phrases courtes en français concret (22 à 40 mots) expliquant ce qu'un attaquant peut vraiment compromettre sur CE système et quel serait l'impact métier (s'il n'y a aucun fait risque, dis-le simplement).\n"
+        "- \"mesures_synthese\" : 1 à 2 phrases courtes orientées action (22 à 40 mots) indiquant par quelles actions concrètes commencer dès cette semaine.\n"
         "Règles strictes :\n"
-        "- Français naturel et éditorial (zéro franglais, zéro jargon brut, zéro liste à puces).\n"
-        "- N'invente AUCUN article ou risque absent des faits fournis.\n"
+        "- Ne recopie jamais mot pour mot les titres des faits : synthétise-les en langage clair, fluide et contextualisé au projet.\n"
+        "- Formule toujours en exigences ou points de vigilance (« doit vérifier… », « implique de… », « à mettre en place… ») — jamais comme si le projet était déjà conforme.\n"
+        "- Zéro franglais, zéro jargon brut, zéro liste à puces, zéro code technique (les badges s'affichent à part).\n"
+        "- N'invente AUCUN article, AUCUN risque et AUCUNE mesure absents des faits fournis.\n"
         "- Pas d'avis juridique définitif ni les mots « 100 % », « certifié », « vérifié », « industriel »."
     )
 
     out = await llm_client.generate_json(
         system_prompt=system_prompt,
         user_data=json.dumps(llm_input, ensure_ascii=False),
-        max_tokens=140,
+        max_tokens=320,
         use_strict_schema=False,
     )
     if not isinstance(out, dict):
         return fallback, "déterministe"
 
     facts_for_guard = _build_synthesis_facts(user_text, resp)
-    raw_hl = str(out.get("headline") or "").strip()
-    if len(raw_hl) >= 35 and len(raw_hl.split()) >= 8 and not _R6_R7_FORBIDDEN_RE.search(raw_hl):
-        clean_hl = verify_prose_grounding(raw_hl, facts_for_guard)
-        headline = _truncate_words(clean_hl, 320) if len(clean_hl) >= 35 else det_headline
-    else:
-        headline = det_headline
 
-    return {**fallback, "headline": headline}, llm_client.resolved_model_name
+    def _safe_prose(raw: object, fb: str, max_chars: int = 340, min_words: int = 7) -> str:
+        s = str(raw or "").strip()
+        s = re.sub(r"^[-•*]\s+", "", s).strip()
+        if len(s) < 30 or len(s.split()) < min_words or _R6_R7_FORBIDDEN_RE.search(s):
+            return fb
+        clean = verify_prose_grounding(s, facts_for_guard)
+        return _truncate_words(clean, max_chars) if len(clean) >= 30 else fb
+
+    result = {
+        **fallback,
+        "headline": _safe_prose(out.get("headline"), det_headline, max_chars=210, min_words=7),
+        "conformite_synthese": _safe_prose(out.get("conformite_synthese"), det_conf_syn) if det_conf else det_conf_syn,
+        "risques_synthese": _safe_prose(out.get("risques_synthese"), det_risk_syn) if det_risks else det_risk_syn,
+        "mesures_synthese": _safe_prose(out.get("mesures_synthese"), det_meas_syn) if det_measures else det_meas_syn,
+    }
+    return result, llm_client.resolved_model_name
 
 
 _R6_R7_FORBIDDEN_RE = re.compile(
