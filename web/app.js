@@ -1122,8 +1122,9 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-// ===== MODALE PROVENANCE =====
+// ===== MODALE PROVENANCE ÉPURÉE (RÉSUMÉ LLM 1-2 LIGNES + EXTRAIT DÉROULANT) =====
 let currentModalItemId = null;
+const nodeSummaryCache = new Map();
 
 function openModal(item, referentiel) {
     currentModalItemId = item.id;
@@ -1141,29 +1142,65 @@ function openModal(item, referentiel) {
         }
     }
 
+    const refLabel = REFERENTIEL_LABELS[referentiel] || referentiel;
     document.getElementById('modal-badges').innerHTML = `
-        <span class="tag">${escapeHtml(REFERENTIEL_LABELS[referentiel] || referentiel)}</span>
+        <span class="tag">${escapeHtml(refLabel)}</span>
         ${item.badges?.force ? `<span class="tag">${escapeHtml(item.badges.force)}</span>` : ''}
         ${renderTrustTag(item.badges)}
     `;
-    document.getElementById('modal-relevance').textContent = item.relevance_phrase;
-    document.getElementById('modal-excerpt').textContent = item.source_excerpt || 'Extrait non affiché (licence restrictive ou référence d\'indexation uniquement).';
+
+    const excerptText = item.source_excerpt || 'Extrait non affiché (licence restrictive ou référence d\'indexation uniquement).';
+    document.getElementById('modal-excerpt').textContent = excerptText;
+    const excerptDetails = document.getElementById('modal-excerpt-details');
+    if (excerptDetails) excerptDetails.open = false;
+
     document.getElementById('modal-ref').textContent = `Réf. : ${item.source_ref || '—'}`;
     document.getElementById('modal-version').textContent = `Version : ${item.badges?.version || '—'}`;
-    document.getElementById('modal-date').textContent = `Récupéré : ${(item.retrieved_at || '—').slice(0, 10)}`;
 
     const urlLink = document.getElementById('modal-url');
     if (item.source_url) { urlLink.href = item.source_url; urlLink.hidden = false; }
     else urlLink.hidden = true;
     document.getElementById('modal-status').textContent = `Statut : ${item.badges?.trust_label || item.review_status || '—'}`;
 
-    const pourquoiList = document.getElementById('modal-pourquoi');
-    if (item.pourquoi?.length) {
-        pourquoiList.innerHTML = item.pourquoi.map(p => `<li>${escapeHtml(p)}</li>`).join('');
-        pourquoiList.hidden = false;
+    // Résumé LLM en 1 à 2 lignes (cache RAM instantané si déjà résumé)
+    const sumEl = document.getElementById('modal-llm-summary');
+    const metaEl = document.getElementById('modal-summary-meta');
+    const cached = nodeSummaryCache.get(item.id);
+    if (cached) {
+        sumEl.classList.remove('ref-summary-loading');
+        sumEl.textContent = cached.summary;
+        if (metaEl) metaEl.textContent = cached.llm_model ? `Synthèse (${cached.llm_model})` : '';
     } else {
-        pourquoiList.innerHTML = '';
-        pourquoiList.hidden = true;
+        sumEl.classList.add('ref-summary-loading');
+        sumEl.textContent = 'Résumé en langage clair…';
+        if (metaEl) metaEl.textContent = '';
+        const targetId = item.id;
+        fetch(`${API_BASE}/summarize-node`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                node_id: item.id,
+                title: item.title || '',
+                referentiel: refLabel,
+                source_ref: item.source_ref || '',
+                excerpt: item.source_excerpt || '',
+            }),
+        })
+            .then(r => (r.ok ? r.json() : null))
+            .then(data => {
+                if (!data || !data.summary) throw new Error('empty');
+                nodeSummaryCache.set(targetId, data);
+                if (currentModalItemId !== targetId) return;
+                sumEl.classList.remove('ref-summary-loading');
+                sumEl.textContent = data.summary;
+                if (metaEl) metaEl.textContent = data.llm_model ? `Synthèse (${data.llm_model})` : '';
+            })
+            .catch(() => {
+                if (currentModalItemId !== targetId) return;
+                sumEl.classList.remove('ref-summary-loading');
+                sumEl.textContent = item.short_summary || excerptText.slice(0, 220);
+                if (metaEl) metaEl.textContent = '';
+            });
     }
     itemModal.showModal();
 }

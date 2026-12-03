@@ -99,7 +99,7 @@
         </section>
     </main>
 
-    <!-- MODALE SOURCE OFFICIELLE / PROVENANCE -->
+    <!-- MODALE SOURCE OFFICIELLE / RÉSUMÉ CLAIR -->
     <dialog id="item-modal" class="modal" aria-labelledby="modal-title">
         <div class="modal-content">
             <div class="modal-header">
@@ -110,20 +110,21 @@
                 <button class="modal-close" aria-label="Fermer">&times;</button>
             </div>
             <div id="modal-badges" class="modal-badges"></div>
-            <p id="modal-relevance" class="modal-relevance"></p>
-            <div class="modal-section">
-                <h3>Extrait officiel</h3>
+            <div class="modal-summary-box">
+                <div class="modal-summary-head">
+                    <span>En bref</span>
+                    <span id="modal-summary-meta" class="modal-summary-meta"></span>
+                </div>
+                <p id="modal-llm-summary" class="modal-llm-summary"></p>
+            </div>
+            <details id="modal-excerpt-details" class="modal-excerpt-details">
+                <summary>Voir l'extrait officiel ▾</summary>
                 <blockquote id="modal-excerpt"></blockquote>
-            </div>
-            <div class="modal-section">
-                <h3>Chemin de provenance dans le graphe</h3>
-                <ol id="modal-pourquoi" class="pourquoi-list"></ol>
-            </div>
+            </details>
             <div class="modal-footer">
                 <div class="modal-provenance">
                     <span id="modal-ref"></span>
                     <span id="modal-version"></span>
-                    <span id="modal-date"></span>
                     <a id="modal-url" target="_blank" rel="noopener">Texte officiel ↗</a>
                 </div>
                 <div class="modal-status-row">

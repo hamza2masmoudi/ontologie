@@ -29,6 +29,53 @@ from cartographe.retrieve.assemble import _truncate_words, assemble_response
 from cartographe.retrieve.traverse import traverse_graph
 
 
+async def summarize_node_plain_french(
+    title: str,
+    referentiel: str,
+    source_ref: str,
+    excerpt: str,
+    llm_client: LLMClient | None,
+) -> tuple[str, str | None]:
+    """Résume en 1 à 2 phrases claires en français naturel ce que demande ou décrit un élément de référentiel."""
+    clean_excerpt = re.sub(r"\s+", " ", (excerpt or "").strip())
+    fallback = (
+        _truncate_words(clean_excerpt, 240)
+        if clean_excerpt and "Extrait non affiché" not in clean_excerpt
+        else f"Élément « {title} » ({referentiel} {source_ref}). Consultez le texte officiel pour le détail complet."
+    )
+    if llm_client is None or llm_client.provider in ("none", "off", "disabled", "") or not clean_excerpt:
+        return fallback, None
+
+    system_prompt = (
+        "Tu es un expert cybersécurité IA et conformité parlant à un décideur francophone. "
+        "Réponds UNIQUEMENT en JSON : {\"summary\": \"...\"}.\n"
+        "Règles strictes :\n"
+        "- Rédige 1 à 2 phrases courtes en français naturel et concret (20 à 42 mots max) expliquant ce que ce point de référentiel exige, couvre ou recommande.\n"
+        "- Ne recopie pas de flèches de graphe, ni de métadonnées techniques, ni d'anglais brut.\n"
+        "- Aucun avis juridique définitif, n'emploie jamais les mots « 100 % », « certifié », « vérifié » ou « industriel »."
+    )
+    user_payload = json.dumps(
+        {
+            "referentiel": referentiel,
+            "reference": source_ref,
+            "titre": title[:200],
+            "extrait_officiel": clean_excerpt[:900],
+        },
+        ensure_ascii=False,
+    )
+    out = await llm_client.generate_json(
+        system_prompt=system_prompt,
+        user_data=user_payload,
+        max_tokens=115,
+        use_strict_schema=False,
+    )
+    if isinstance(out, dict) and out.get("summary"):
+        raw = str(out["summary"]).strip()
+        if len(raw) >= 18 and not _R6_R7_FORBIDDEN_RE.search(raw):
+            return _truncate_words(raw, 280), llm_client.resolved_model_name
+    return fallback, None
+
+
 async def generate_brief_for_response(
     user_text: str,
     resp: AnalyzeResponse,

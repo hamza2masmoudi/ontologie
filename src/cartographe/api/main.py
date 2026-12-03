@@ -33,6 +33,8 @@ from cartographe.models import (
     HealthResponse,
     NarrateScenariosResponse,
     NodeDetail,
+    NodeSummaryRequest,
+    NodeSummaryResponse,
     ReferentielSummariesResponse,
     RefineRequest,
     RefineResponse,
@@ -50,6 +52,7 @@ from cartographe.retrieve.pipeline import (
     generate_risk_scenario_narratives,
     refine_analysis_live,
     stream_synthesis_markdown,
+    summarize_node_plain_french,
     verify_prose_grounding,
 )
 
@@ -242,6 +245,39 @@ async def brief_endpoint(
     )
     if brief:
         _lru_put(_brief_cache, ckey, out)
+    return out
+
+
+_node_summary_cache: OrderedDict[str, NodeSummaryResponse] = OrderedDict()
+
+
+@app.post("/v1/summarize-node", response_model=NodeSummaryResponse, tags=["Analysis"])
+async def summarize_node_endpoint(
+    request: NodeSummaryRequest,
+    llm: LLMClient = Depends(get_llm_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Résume en 1 à 2 lignes en français clair un élément de référentiel (cache RAM sur node_id, R8)."""
+    t0 = time.perf_counter()
+    ckey = request.node_id.strip()
+    cached = _lru_get(_node_summary_cache, ckey)
+    if cached is not None:
+        return NodeSummaryResponse(
+            summary=cached.summary,
+            llm_model=cached.llm_model,
+            elapsed_ms=int((time.perf_counter() - t0) * 1000),
+        )
+    summary, model_name = await summarize_node_plain_french(
+        title=request.title,
+        referentiel=request.referentiel,
+        source_ref=request.source_ref,
+        excerpt=request.excerpt,
+        llm_client=llm,
+    )
+    elapsed_ms = int((time.perf_counter() - t0) * 1000)
+    out = NodeSummaryResponse(summary=summary, llm_model=model_name, elapsed_ms=elapsed_ms)
+    if model_name:
+        _lru_put(_node_summary_cache, ckey, out)
     return out
 
 

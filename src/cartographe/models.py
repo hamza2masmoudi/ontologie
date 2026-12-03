@@ -390,6 +390,20 @@ class ReferentielSummariesResponse(BaseModel):
     elapsed_ms: int = 0
 
 
+class NodeSummaryRequest(BaseModel):
+    node_id: str = Field(..., min_length=1, max_length=255)
+    title: str = Field(..., min_length=1, max_length=400)
+    referentiel: str = Field(default="", max_length=120)
+    source_ref: str = Field(default="", max_length=160)
+    excerpt: str = Field(default="", max_length=2000)
+
+
+class NodeSummaryResponse(BaseModel):
+    summary: str
+    llm_model: Optional[str] = None
+    elapsed_ms: int = 0
+
+
 class SynthesizeRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=8000)
     options: "AnalyzeOptions" = Field(default_factory=lambda: AnalyzeOptions(include_brief=False))
