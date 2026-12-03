@@ -812,3 +812,97 @@ body {
 .delta-risk { background: var(--p0-bg); border-color: var(--p0-border); color: var(--p0-ink); }
 .delta-foot { display: flex; justify-content: flex-end; }
 .turn-foot-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+
+/* ===== NAVIGATION PROGRESSIVE 3 NIVEAUX (1. L'ESSENTIEL → 2. ANALYSE & CARTO → 3. RÉFÉRENTIELS) ===== */
+.stage-bar-wrap {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+    padding: 0.45rem 0.65rem;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+}
+.stage-stepper { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.stage-step {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    background: transparent; border: 1px solid transparent; border-radius: var(--r-sm);
+    padding: 0.42rem 0.78rem; font-family: inherit; font-size: 0.82rem; font-weight: 500;
+    color: var(--ink-2); cursor: pointer; transition: all 0.14s ease;
+}
+.stage-step:hover { background: var(--surface-subtle); color: var(--ink-1); }
+.stage-step.active {
+    background: var(--obsidian); color: #FFFFFF; border-color: var(--obsidian); font-weight: 600;
+}
+.stage-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 999px;
+    font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+    background: var(--surface-subtle); color: var(--ink-2); border: 1px solid var(--border-strong);
+}
+.stage-step.active .stage-num {
+    background: #FFFFFF; color: var(--obsidian); border-color: #FFFFFF;
+}
+.stage-count {
+    font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600;
+    padding: 0.06rem 0.36rem; border-radius: 999px;
+    background: var(--surface-subtle); color: var(--ink-2);
+}
+.stage-step.active .stage-count { background: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
+.stage-sep { color: var(--ink-3); font-size: 0.78rem; user-select: none; }
+
+/* Niveau 1 : Synthèse exécutive LLM */
+.exec-snapshot-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap;
+    padding: 0.6rem 0.95rem;
+    background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--r-md);
+}
+.exec-snap-qual { font-size: 0.82rem; font-weight: 600; color: var(--ink-1); }
+.exec-snap-metrics { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.crit-alert-strip {
+    display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+    padding: 0.65rem 0.95rem;
+    background: var(--p0-bg); border: 1px solid var(--p0-border); border-left: 4px solid var(--p0-ink);
+    border-radius: var(--r-sm); font-size: 0.83rem; color: var(--p0-ink); font-weight: 500;
+}
+.exec-summary-card {
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+    padding: 1.25rem 1.4rem;
+    display: flex; flex-direction: column; gap: 0.8rem;
+}
+.exec-summary-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;
+    padding-bottom: 0.65rem; border-bottom: 1px solid var(--border);
+}
+.exec-disclaimer { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-3); }
+.exec-summary-body { font-size: 0.93rem; line-height: 1.66; color: var(--ink-1); max-width: 84ch; }
+.exec-summary-body h3 {
+    font-family: var(--font-display); font-size: 0.98rem; font-weight: 600;
+    color: var(--ink-1); margin: 0.95rem 0 0.35rem;
+}
+.exec-summary-body ul { padding-left: 1.2rem; margin: 0.25rem 0 0.5rem; }
+.exec-summary-body li { margin-bottom: 0.32rem; }
+.exec-summary-foot {
+    padding-top: 0.55rem; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end;
+}
+
+.stage-cta-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+    padding-top: 0.25rem;
+}
+.btn-primary-stage {
+    background: var(--obsidian); color: #FFFFFF; border: 1px solid var(--obsidian);
+    border-radius: var(--r-sm); padding: 0.56rem 1.05rem;
+    font-family: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.btn-primary-stage:hover { opacity: 0.9; transform: translateY(-1px); }
+
+.stage-inline-next {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+    padding-top: 0.45rem; border-top: 1px solid var(--border);
+}
+
+/* Niveau 3 : Bibliothèque complète des référentiels */
+.all-refs-stage { display: flex; flex-direction: column; gap: 0.85rem; }
+.all-refs-head {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+}
+.ref-filter-pills { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
