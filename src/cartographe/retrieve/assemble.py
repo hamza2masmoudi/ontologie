@@ -82,6 +82,7 @@ def _clean_title(node: NodeBase, language: str = "fr", parent_label: str | None 
             node.provenance.source_ref,
             raw,
             parent_label=parent_label,
+            raw_text=node.text or node.definition or "",
         )
         return _truncate_words(fr_title, 92), (_truncate_words(official, 96) if official else None)
     clean = _clean_text(raw)
@@ -221,14 +222,16 @@ def assemble_response(
         if not n.id.startswith("concept:")
     )
 
+    pinned_rule_map = traversal.pinned_rule_nodes or {}
+    pinned_ids = set(pinned_rule_map.values())
     ref_nodes = [
         n for n in traversal.nodes.values()
         if not n.id.startswith("concept:")
-        and not is_node_excluded_by_reasoning(n, reasoning)
+        and (n.id in pinned_ids or not is_node_excluded_by_reasoning(n, reasoning))
         and n.id not in superseded_ids
         and not (has_owasp_2026 and n.provenance.source_id == "owasp-llm-2025")
     ]
-    ref_nodes.sort(key=lambda n: (-traversal.scores.get(n.id, 0.0), n.id))
+    ref_nodes.sort(key=lambda n: (0 if n.id in pinned_ids else 1, -traversal.scores.get(n.id, 0.0), n.id))
 
     grouped: dict[tuple[str, str], dict[str, list[RelevanceItem]]] = defaultdict(
         lambda: {
@@ -251,7 +254,7 @@ def assemble_response(
             has_inferred = True
         key = (node.provenance.source_id, node.provenance.source_version)
         bucket = _bucket_for_node(node)
-        if len(grouped[key][bucket]) >= max_per_cat:
+        if len(grouped[key][bucket]) >= max_per_cat and node.id not in pinned_ids:
             continue
         path = traversal.paths.get(node.id, [])
         excerpt = (node.text or node.definition or "")[:max_excerpt] or None
@@ -672,10 +675,50 @@ def assemble_response(
                     best = n
         return best
 
+    def _find_ai_act_rule_node(rule) -> NodeBase | None:
+        """Résout une règle AI Act sur le VRAI paragraphe légal dans le texte officiel
+        (évite le décalage d'index <p> HTML où Art. 50(2) porte en réalité le texte '1. ...')."""
+        art_num = int(rule.article_num or 0)
+        if not art_num:
+            return _find_node_by_code(rule.article_ref, prefer_source="ai-act")
+        art_pat = _re.compile(rf"^Art\.\s*{art_num}(?!\d)", _re.I)
+        cands = [
+            n for n in ref_nodes
+            if n.provenance.source_id == "ai-act" and art_pat.search((n.provenance.source_ref or "").strip())
+        ]
+        if not cands:
+            return None
+
+        # 1. Alinéas spécifiques Art. 5(1)(b) (vulnérabilités âge/handicap) ou Art. 5(1)(ba)/(bb)
+        ref_l = (rule.article_ref or "").lower()
+        if art_num == 5 and "(b)" in ref_l:
+            for n in cands:
+                body = _re.sub(r"\s+", " ", (n.text or n.label_fr or "").replace("\xa0", " ")).lower()
+                if "vulnérabilit" in body or "vulnerabilit" in body:
+                    return n
+
+        # 2. Numéro de paragraphe légal explicite dans rule.article_ref (ex: Art. 50(1) -> texte commençant par "1. ")
+        m_para = _re.search(r"Art\.\s*\d+\((\d+)\)", rule.article_ref or "")
+        wanted_para = int(m_para.group(1)) if m_para else 1
+        para_pat = _re.compile(rf"^\s*{wanted_para}\.\s+")
+        norm_first = sorted(cands, key=lambda n: (0 if n.kind == "Norm" else 1, -traversal.scores.get(n.id, 0.0)))
+        for n in norm_first:
+            body = _re.sub(r"\s+", " ", (n.text or "").replace("\xa0", " ")).strip()
+            if para_pat.match(body):
+                return n
+        # Repli sur le paragraphe 1. de l'article si le paragraphe exact n'est pas dans ref_nodes
+        p1_pat = _re.compile(r"^\s*1\.\s+")
+        for n in norm_first:
+            body = _re.sub(r"\s+", " ", (n.text or "").replace("\xa0", " ")).strip()
+            if p1_pat.match(body):
+                return n
+        return norm_first[0]
+
     reasoning_report: dict = {}
     if reasoning is not None:
         for rule in reasoning.applicable_rules:
-            nd = _find_node_by_code(rule.article_ref, prefer_source="ai-act") or _find_node_by_code(f"Art. {rule.article_num}", prefer_source="ai-act")
+            pinned_nid = pinned_rule_map.get(rule.rule_id)
+            nd = traversal.nodes.get(pinned_nid) if pinned_nid else _find_ai_act_rule_node(rule)
             if nd:
                 rule.node_id = nd.id
                 rule.source_url = nd.provenance.source_url
@@ -1075,6 +1118,64 @@ def assemble_response(
         "nodes": dg_nodes,
         "edges": dg_edges,
     }
+
+    # Garantir que TOUT item_id cliquable dans decision_graph ou risk_scenarios figure dans par_referentiel (zéro clic mort / incohérent)
+    indexed_ids: set[str] = set()
+    for pr in par_referentiel:
+        for b in ("obligations_exigences", "recommandations_methodes", "risques_techniques_attaque", "vulnerabilites", "dommages", "objectifs_controle", "mesures", "sanctions_echeances"):
+            for it in getattr(pr, b, []):
+                indexed_ids.add(it.id)
+    referenced_click_ids: set[str] = set()
+    for dn in dg_nodes:
+        if dn.get("item_id"):
+            referenced_click_ids.add(dn["item_id"])
+    for sc in risk_scenarios:
+        for sn in (sc.get("source_nodes") or []):
+            if sn.get("id"):
+                referenced_click_ids.add(sn["id"])
+        for m in (sc.get("direct_mitigations") or []):
+            if m.get("node_id"):
+                referenced_click_ids.add(m["node_id"])
+    missing_click_ids = [cid for cid in referenced_click_ids if cid not in indexed_ids and cid in traversal.nodes]
+    if missing_click_ids:
+        pr_by_src = {pr.referentiel: pr for pr in par_referentiel}
+        for cid in missing_click_ids:
+            node = traversal.nodes[cid]
+            trust_tier, trust_label = _trust_metadata(node)
+            bucket = _bucket_for_node(node)
+            path = traversal.paths.get(node.id, [])
+            excerpt = (node.text or node.definition or "")[:max_excerpt] or None
+            disp_title, official_sub = _clean_title(node, options.language, parent_label=parent_labels.get(node.id))
+            item = RelevanceItem(
+                id=node.id,
+                title=disp_title,
+                short_summary=_short_summary(node),
+                badges={
+                    "kind": node.kind,
+                    "family": node.family.value,
+                    "force": node.force.value if node.force else None,
+                    "review_status": node.provenance.review_status.value,
+                    "asserted_by": node.provenance.asserted_by.value,
+                    "trust_tier": trust_tier,
+                    "trust_label": trust_label,
+                    "official_title": official_sub,
+                    "version": node.provenance.source_version,
+                    "score": traversal.scores.get(node.id, 0.0),
+                },
+                relevance_phrase=_template_relevance_phrase(node, path, options.language),
+                source_excerpt=excerpt,
+                source_ref=node.provenance.source_ref,
+                source_url=node.provenance.source_url,
+                retrieved_at=node.provenance.retrieved_at.isoformat() if node.provenance.retrieved_at else None,
+                review_status=node.provenance.review_status,
+                pourquoi=path,
+            )
+            pr_obj = pr_by_src.get(node.provenance.source_id)
+            if pr_obj is None:
+                pr_obj = ParReferentiel(referentiel=node.provenance.source_id, version=node.provenance.source_version)
+                par_referentiel.append(pr_obj)
+                pr_by_src[node.provenance.source_id] = pr_obj
+            getattr(pr_obj, bucket).append(item)
 
     return AnalyzeResponse(
         situation=clean_situation,

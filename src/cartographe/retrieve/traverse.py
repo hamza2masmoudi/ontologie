@@ -38,6 +38,7 @@ class TraversalResult:
     trace: list[dict[str, Any]]
     parent_labels: dict[str, str] | None = None  # subtechnique_id -> parent label
     requested_refs: set[str] | None = None
+    pinned_rule_nodes: dict[str, str] | None = None  # rule_id -> exact official node_id
 
 
 def _is_valid_at(node: NodeBase, as_of: str | None) -> bool:
@@ -143,6 +144,70 @@ async def traverse_graph(
             queue.append(anc_node.id)
 
     trace.append({"step": "seed_anchors", "anchors": seed_count, "with_ancestors": len(nodes)})
+
+    # 1b. Résolution exacte des règles AI Act prouvées (garantit le VRAI paragraphe juridique, jamais un alinéa au hasard)
+    pinned_rule_nodes: dict[str, str] = {}
+    if reasoning is not None and reasoning.applicable_rules:
+        all_ai_act_nodes: list[NodeBase] = []
+        raw_store = getattr(repo, "_nodes", None)
+        if isinstance(raw_store, dict):
+            all_ai_act_nodes = [
+                n for n in raw_store.values()
+                if n.provenance.source_id == "ai-act" and not n.id.startswith("concept:")
+            ]
+        for rule in reasoning.applicable_rules:
+            art_num = int(rule.article_num or 0)
+            if not art_num:
+                continue
+            art_pat = re.compile(rf"^Art\.\s*{art_num}(?!\d)", re.I)
+            if all_ai_act_nodes:
+                cands = [n for n in all_ai_act_nodes if art_pat.search((n.provenance.source_ref or "").strip())]
+            else:
+                hits = await repo.fulltext_search(f"Art. {art_num}", limit=30)
+                cands = [n for n, _ in hits if n.provenance.source_id == "ai-act" and art_pat.search((n.provenance.source_ref or "").strip())]
+            if not cands:
+                continue
+
+            chosen: NodeBase | None = None
+            ref_l = (rule.article_ref or "").lower()
+            # Cas spécifique Art. 5(1)(b) (vulnérabilité âge / handicap)
+            if art_num == 5 and "(b)" in ref_l:
+                for n in cands:
+                    body = re.sub(r"\s+", " ", (n.text or n.label_fr or "").replace("\xa0", " ")).lower()
+                    if "vulnérabilit" in body or "vulnerabilit" in body:
+                        chosen = n
+                        break
+            if chosen is None:
+                m_para = re.search(r"Art\.\s*\d+\((\d+)\)", rule.article_ref or "")
+                wanted_para = int(m_para.group(1)) if m_para else 1
+                para_pat = re.compile(rf"^\s*{wanted_para}\.\s+")
+                # Prioriser Norm (texte prescriptif FR) puis Provision
+                cands_sorted = sorted(cands, key=lambda n: (0 if n.kind == "Norm" else (1 if n.kind == "Provision" else 2), n.id))
+                for n in cands_sorted:
+                    body = re.sub(r"\s+", " ", (n.text or "").replace("\xa0", " ")).strip()
+                    if para_pat.match(body):
+                        chosen = n
+                        break
+                if chosen is None:
+                    p1_pat = re.compile(r"^\s*1\.\s+")
+                    for n in cands_sorted:
+                        body = re.sub(r"\s+", " ", (n.text or "").replace("\xa0", " ")).strip()
+                        if p1_pat.match(body):
+                            chosen = n
+                            break
+                if chosen is None:
+                    chosen = cands_sorted[0]
+
+            if chosen is not None and _is_valid_at(chosen, as_of):
+                pinned_rule_nodes[rule.rule_id] = chosen.id
+                _register(
+                    chosen,
+                    0,
+                    [f"Article AI Act applicable : {rule.article_ref}"],
+                    0.96,
+                    [],
+                )
+                queue.append(chosen.id)
 
     # 2. Recherche directe fulltext sur le texte saisi + expansion bilingue FR->EN + ciblage contextuel
     direct_hits = await repo.fulltext_search(safe_text, limit=30)
@@ -396,4 +461,5 @@ async def traverse_graph(
         trace=trace,
         parent_labels=parent_labels,
         requested_refs=requested_refs,
+        pinned_rule_nodes=pinned_rule_nodes,
     )

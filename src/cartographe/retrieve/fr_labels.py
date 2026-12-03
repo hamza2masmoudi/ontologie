@@ -210,23 +210,32 @@ def format_display_title(
     source_ref: str,
     raw_title: str,
     parent_label: str | None = None,
+    raw_text: str | None = None,
 ) -> tuple[str, str | None]:
     """Retourne (titre_fr_clair, sous_titre_officiel_si_different)."""
     sref = (source_ref or "").strip()
     clean_raw = re.sub(r"\s+", " ", (raw_title or "").replace("\xa0", " ")).strip()
 
-    # 1. AI Act : préfixer par le thème officiel de l'article si la phrase est un fragment ou un alinéa brut
+    # 1. AI Act : corriger le numéro de paragraphe HTML (<p> index) par le VRAI numéro juridique en début de texte ("1. ...", "2. ...")
     if source_id == "ai-act":
         m = re.search(r"Art\.\s*(\d+)", sref)
         art_num = int(m.group(1)) if m else 0
+        display_ref = sref
+        body_check = re.sub(r"\s+", " ", (raw_text or "").replace("\xa0", " ")).strip()
+        m_real = re.match(r"^(\d+)\.\s+", body_check) or re.search(r"Art\.\s*\d+\(\d+\):\s*(\d+)\.\s+", clean_raw)
+        if art_num and m_real:
+            display_ref = f"Art. {art_num}({m_real.group(1)})"
+        elif art_num and re.search(r"exploite\s+les\s+[ée]ventuelles\s+vuln[ée]rabilit", body_check, re.I):
+            display_ref = f"Art. {art_num}(1)(b)"
+        elif art_num and re.search(r"techniques\s+subliminales", body_check, re.I):
+            display_ref = f"Art. {art_num}(1)(a)"
         topic = AI_ACT_ARTICLE_TOPICS.get(art_num)
-        cleaned = re.sub(r"^(Art\.\s*\d+\(\d+\)):\s*\d+\.\s*", r"\1 — ", clean_raw)
-        # Si c'est un fragment court / chapeau finissant par ":" ou sans sujet, utiliser le titre thématique
-        is_frag = cleaned.endswith(":") or len(cleaned) < 22 or bool(re.search(r"Art\.\s*\d+\(\d+\):\s*[a-zà-ÿ]", cleaned))
+        cleaned = re.sub(r"^Art\.\s*\d+\(\d+\):\s*(?:\d+\.\s*)?", f"{display_ref} — ", clean_raw)
+        is_frag = cleaned.endswith(":") or len(cleaned) < 22 or bool(re.search(r"Art\.\s*\d+(?:\(\d+\))?:\s*[a-zà-ÿ]", cleaned))
         if topic and is_frag:
-            return f"{sref} — {topic}", None
+            return f"{display_ref} — {topic}", None
         if topic and not any(w in cleaned.lower() for w in topic.lower().split()[:2]):
-            return f"{sref} · {topic}", cleaned if cleaned != sref else None
+            return f"{display_ref} · {topic}", cleaned if cleaned != display_ref else None
         return cleaned, None
 
     # 2. Recherche directe par code normalisé (OWASP, ATLAS, D3FEND, NIST 800-53)
