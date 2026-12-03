@@ -91,3 +91,23 @@ def test_drawio_compressed_diagram_extraction():
     doc = extract_document_from_base64("arch.drawio", base64.b64encode(outer).decode("ascii"))
     assert "Serveur MCP ERP" in doc.extracted_text
     assert "Base RAG pgvector" in doc.extracted_text
+
+
+def test_summarize_node_endpoint_uses_provenance_excerpt():
+    from fastapi.testclient import TestClient
+    from cartographe.api.main import app
+
+    with TestClient(app) as client:
+        r = client.post(
+            "/v1/summarize-node",
+            json={
+                "node_id": "mitre-atlas:AML.M0024",
+                "title": "AI Telemetry Logging",
+                "referentiel": "mitre-atlas",
+                "source_ref": "AML.M0024",
+                "excerpt": "",
+            },
+        )
+        assert r.status_code == 200
+        data = r.json()
+        assert data.get("summary")

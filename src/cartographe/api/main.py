@@ -290,7 +290,7 @@ async def summarize_node_endpoint(
     referentiel = node.provenance.source_id if node is not None else request.referentiel
     source_ref = (node.provenance.source_ref or "") if node is not None else request.source_ref
     excerpt = (
-        (node.source_excerpt or node.definition or request.excerpt)
+        (node.provenance.source_excerpt or node.definition or request.excerpt)
         if node is not None
         else request.excerpt
     )
