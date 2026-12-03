@@ -389,6 +389,380 @@ export function renderFullGraph(containerEl, graphData, { onNodeClick } = {}) {
 }
 
 /**
+ * 2e vue : Cartographie en étoile / araignée centrée sur les référentiels mobilisés.
+ * - Centre : le système analysé (rôle / intention)
+ * - Anneau 1 : hubs des référentiels mobilisés (couleurs officielles, clic = isoler la branche)
+ * - Anneau 2 : principaux éléments officiels par référentiel (clic = ouvrir la modale officielle)
+ * - Fils transversaux : ponts réels du graphe (MITIGATES, MAPS_TO, CAUSES, SANCTIONED_BY) entre référentiels
+ */
+export function renderReferentielSpiderGraph(containerEl, analysis, { onNodeClick } = {}) {
+    if (typeof cytoscape === 'undefined' || !containerEl || !analysis) return null;
+
+    const parRef = analysis.par_referentiel || [];
+    if (!parRef.length) return null;
+
+    const bucketsOrder = [
+        ['obligations_exigences', 'Obligation'],
+        ['risques_techniques_attaque', 'Risque'],
+        ['vulnerabilites', 'Vulnérabilité'],
+        ['dommages', 'Dommage'],
+        ['mesures', 'Mesure'],
+        ['objectifs_controle', 'Objectif'],
+        ['sanctions_echeances', 'Sanction'],
+        ['recommandations_methodes', 'Méthode'],
+    ];
+
+    const refEntries = parRef.map(pr => {
+        const allItems = [];
+        const seen = new Set();
+        for (const [bKey, bKind] of bucketsOrder) {
+            for (const it of (pr[bKey] || [])) {
+                if (!it || !it.id || seen.has(it.id)) continue;
+                seen.add(it.id);
+                allItems.push({ item: it, kindLabel: bKind });
+            }
+        }
+        return {
+            refId: pr.referentiel,
+            label: REFERENTIEL_LABELS[pr.referentiel] || pr.referentiel,
+            color: REFERENTIEL_COLORS[pr.referentiel] || '#475569',
+            totalCount: allItems.length,
+            items: allItems,
+        };
+    }).filter(r => r.totalCount > 0);
+
+    if (!refEntries.length) return null;
+
+    // Trier : référentiels majeurs en tête, limiter à 10 branches max pour la lisibilité
+    refEntries.sort((a, b) => b.totalCount - a.totalCount);
+    const hubs = refEntries.slice(0, 10);
+
+    const exec = analysis.executive_summary || {};
+    const role = exec.role && exec.role !== 'Non précisé' ? exec.role : '';
+    const centerLabel = role ? `Votre système\n(${role})` : 'Votre système IA';
+
+    const nHubs = hubs.length;
+    const maxLeavesPerHub = nHubs <= 5 ? 4 : nHubs <= 8 ? 3 : 2;
+    const R1 = Math.max(205, nHubs * 26);
+    const R2 = R1 + 195;
+    const sectorSpan = (2 * Math.PI) / nHubs;
+
+    const elements = [];
+    const shownItemToHub = new Map();
+
+    // Centre de l'étoile
+    elements.push({
+        group: 'nodes',
+        data: {
+            id: 'sp:center',
+            label: centerLabel,
+        },
+        position: { x: 0, y: 0 },
+        classes: 'sp-center',
+    });
+
+    hubs.forEach((hub, hi) => {
+        // Démarrer en haut (-PI/2) pour une répartition équilibrée
+        const angle = -Math.PI / 2 + hi * sectorSpan;
+        const hx = Math.round(R1 * Math.cos(angle));
+        const hy = Math.round(R1 * Math.sin(angle));
+        const hubNodeId = `sp:ref:${hub.refId}`;
+
+        elements.push({
+            group: 'nodes',
+            data: {
+                id: hubNodeId,
+                label: `${hub.label}\n${hub.totalCount} élém.`,
+                refId: hub.refId,
+                color: hub.color,
+            },
+            position: { x: hx, y: hy },
+            classes: 'sp-hub',
+        });
+
+        elements.push({
+            group: 'edges',
+            data: {
+                id: `sp:spoke:${hi}`,
+                source: 'sp:center',
+                target: hubNodeId,
+                color: hub.color,
+            },
+            classes: 'sp-spoke',
+        });
+
+        // Feuilles sur l'anneau externe, réparties en éventail dans le secteur du référentiel
+        const leaves = hub.items.slice(0, maxLeavesPerHub);
+        const lCount = leaves.length;
+        const fanSpread = Math.min(sectorSpan * 0.78, Math.max(0.32, (lCount - 1) * 0.24));
+
+        leaves.forEach((entry, li) => {
+            const frac = lCount === 1 ? 0 : (li / (lCount - 1)) - 0.5;
+            const leafAngle = angle + frac * fanSpread;
+            const radialJitter = (lCount >= 3 && li % 2 === 1) ? 38 : 0;
+            const rLeaf = R2 + radialJitter;
+            const lx = Math.round(rLeaf * Math.cos(leafAngle));
+            const ly = Math.round(rLeaf * Math.sin(leafAngle));
+
+            const rawTitle = (entry.item.title || entry.item.source_ref || '').trim();
+            const shortTitle = rawTitle.length > 44 ? rawTitle.slice(0, 42).trim() + '…' : rawTitle;
+            const leafId = `sp:item:${entry.item.id}`;
+            shownItemToHub.set(entry.item.id, { leafId, refId: hub.refId });
+
+            elements.push({
+                group: 'nodes',
+                data: {
+                    id: leafId,
+                    itemId: entry.item.id,
+                    referentiel: hub.refId,
+                    label: shortTitle,
+                    color: hub.color,
+                },
+                position: { x: lx, y: ly },
+                classes: 'sp-leaf',
+            });
+
+            elements.push({
+                group: 'edges',
+                data: {
+                    id: `sp:twig:${hi}:${li}`,
+                    source: hubNodeId,
+                    target: leafId,
+                    color: hub.color,
+                },
+                classes: 'sp-twig',
+            });
+        });
+    });
+
+    // Fils transversaux de toile d'araignée : vrais ponts inter-référentiels issus du graphe
+    const crossEdgeTypes = new Set(['MITIGATES', 'MAPS_TO', 'CAUSES', 'SANCTIONED_BY', 'REQUIRES', 'ACHIEVES']);
+    const addedCross = new Set();
+    for (const ge of (analysis.graph?.edges || [])) {
+        if (!crossEdgeTypes.has(ge.type)) continue;
+        const sMeta = shownItemToHub.get(ge.source);
+        const tMeta = shownItemToHub.get(ge.target);
+        if (!sMeta || !tMeta || sMeta.refId === tMeta.refId) continue;
+        const key = `${sMeta.leafId}->${tMeta.leafId}`;
+        const revKey = `${tMeta.leafId}->${sMeta.leafId}`;
+        if (addedCross.has(key) || addedCross.has(revKey)) continue;
+        addedCross.add(key);
+        elements.push({
+            group: 'edges',
+            data: {
+                id: `sp:cross:${addedCross.size}`,
+                source: sMeta.leafId,
+                target: tMeta.leafId,
+                label: ge.type,
+            },
+            classes: 'sp-cross',
+        });
+    }
+
+    // Relier aussi discrètement les hubs adjacents sur l'anneau 1 par des fils de toile structurels (si ≥ 3 hubs)
+    if (nHubs >= 3) {
+        for (let i = 0; i < nHubs; i++) {
+            const next = (i + 1) % nHubs;
+            elements.push({
+                group: 'edges',
+                data: {
+                    id: `sp:ring:${i}`,
+                    source: `sp:ref:${hubs[i].refId}`,
+                    target: `sp:ref:${hubs[next].refId}`,
+                },
+                selectable: false,
+                classes: 'sp-ring',
+            });
+        }
+    }
+
+    const cy = cytoscape({
+        container: containerEl,
+        elements,
+        layout: { name: 'preset' },
+        zoomingEnabled: true,
+        userZoomingEnabled: true,
+        panningEnabled: true,
+        userPanningEnabled: true,
+        minZoom: 0.3,
+        maxZoom: 2.2,
+        wheelSensitivity: 0.14,
+        style: [
+            {
+                selector: 'node.sp-center',
+                style: {
+                    'label': 'data(label)',
+                    'shape': 'ellipse',
+                    'width': 114,
+                    'height': 114,
+                    'background-color': '#111214',
+                    'border-width': 3,
+                    'border-color': '#4B4E56',
+                    'color': '#FFFFFF',
+                    'font-family': '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
+                    'font-size': '11px',
+                    'font-weight': 600,
+                    'text-valign': 'center',
+                    'text-halign': 'center',
+                    'text-wrap': 'wrap',
+                    'text-max-width': 98,
+                    'line-height': 1.25,
+                    'cursor': 'pointer',
+                },
+            },
+            {
+                selector: 'node.sp-hub',
+                style: {
+                    'label': 'data(label)',
+                    'shape': 'round-rectangle',
+                    'width': 132,
+                    'height': 46,
+                    'padding': '6px',
+                    'background-color': 'data(color)',
+                    'border-width': 2,
+                    'border-color': '#FFFFFF',
+                    'color': '#FFFFFF',
+                    'font-family': '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
+                    'font-size': '10.5px',
+                    'font-weight': 600,
+                    'text-valign': 'center',
+                    'text-halign': 'center',
+                    'text-wrap': 'wrap',
+                    'text-max-width': 122,
+                    'line-height': 1.22,
+                    'cursor': 'pointer',
+                },
+            },
+            {
+                selector: 'node.sp-leaf',
+                style: {
+                    'label': 'data(label)',
+                    'shape': 'round-rectangle',
+                    'width': 142,
+                    'height': 38,
+                    'padding': '5px',
+                    'background-color': '#FFFFFF',
+                    'border-width': 1.6,
+                    'border-color': 'data(color)',
+                    'color': '#111214',
+                    'font-family': '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
+                    'font-size': '9.5px',
+                    'font-weight': 500,
+                    'text-valign': 'center',
+                    'text-halign': 'center',
+                    'text-wrap': 'wrap',
+                    'text-max-width': 132,
+                    'line-height': 1.18,
+                    'cursor': 'pointer',
+                },
+            },
+            {
+                selector: 'edge.sp-spoke',
+                style: {
+                    'width': 2.2,
+                    'line-color': 'data(color)',
+                    'line-opacity': 0.72,
+                    'curve-style': 'straight',
+                },
+            },
+            {
+                selector: 'edge.sp-twig',
+                style: {
+                    'width': 1.3,
+                    'line-color': 'data(color)',
+                    'line-opacity': 0.55,
+                    'curve-style': 'straight',
+                },
+            },
+            {
+                selector: 'edge.sp-ring',
+                style: {
+                    'width': 0.85,
+                    'line-color': '#CBD5E1',
+                    'line-style': 'dotted',
+                    'line-opacity': 0.65,
+                    'curve-style': 'straight',
+                    'events': 'no',
+                },
+            },
+            {
+                selector: 'edge.sp-cross',
+                style: {
+                    'width': 1.3,
+                    'line-color': '#64748B',
+                    'line-style': 'dashed',
+                    'line-opacity': 0.55,
+                    'target-arrow-shape': 'triangle',
+                    'target-arrow-color': '#64748B',
+                    'arrow-scale': 0.65,
+                    'curve-style': 'unbundled-bezier',
+                    'control-point-distances': [32],
+                },
+            },
+            {
+                selector: 'node.sp-dimmed, edge.sp-dimmed',
+                style: { 'opacity': 0.14 },
+            },
+            {
+                selector: 'node.sp-focus',
+                style: { 'border-width': 2.8, 'border-color': '#111214', 'opacity': 1 },
+            },
+            {
+                selector: 'edge.sp-focus',
+                style: { 'width': 2.4, 'line-opacity': 0.95, 'opacity': 1 },
+            },
+        ],
+    });
+
+    let activeHubId = null;
+    const clearFocus = () => {
+        activeHubId = null;
+        cy.elements().removeClass('sp-dimmed sp-focus');
+    };
+
+    // Clic sur un hub référentiel : isoler sa branche + ses ponts croisés (reclic = reset)
+    cy.on('tap', 'node.sp-hub', (evt) => {
+        const hubNode = evt.target;
+        const hid = hubNode.id();
+        if (activeHubId === hid) {
+            clearFocus();
+            return;
+        }
+        activeHubId = hid;
+        cy.elements().removeClass('sp-dimmed sp-focus');
+        const center = cy.getElementById('sp:center');
+        const branchEdges = hubNode.connectedEdges('.sp-spoke, .sp-twig');
+        const leaves = branchEdges.connectedNodes('.sp-leaf');
+        const crossEdges = leaves.connectedEdges('.sp-cross');
+        const crossNeighbors = crossEdges.connectedNodes('.sp-leaf');
+        const keep = center.union(hubNode).union(branchEdges).union(leaves).union(crossEdges).union(crossNeighbors);
+        cy.elements().difference(keep).addClass('sp-dimmed');
+        keep.addClass('sp-focus');
+    });
+
+    // Clic sur le centre ou le fond : réinitialiser le focus
+    cy.on('tap', 'node.sp-center', clearFocus);
+    cy.on('tap', (evt) => {
+        if (evt.target === cy) clearFocus();
+    });
+
+    // Clic sur un élément feuille : ouvrir la modale du texte officiel
+    cy.on('tap', 'node.sp-leaf', (evt) => {
+        const d = evt.target.data();
+        if (d.itemId && typeof onNodeClick === 'function') {
+            onNodeClick(d.itemId, d.referentiel);
+        }
+    });
+
+    setTimeout(() => {
+        cy.resize();
+        cy.fit(cy.elements(), 26);
+    }, 30);
+
+    return cy;
+}
+
+/**
  * Met en surbrillance dans la cartographie de droite le nœud d'un scénario (et son chemin entrée -> risque <- barrières).
  * Passer threatId=null pour réinitialiser.
  */

@@ -3,6 +3,7 @@
 
 import {
     renderDecisionGraph,
+    renderReferentielSpiderGraph,
     renderFullGraph,
     highlightDecisionScenario,
     REFERENTIEL_COLORS,
@@ -843,12 +844,13 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
                         </div>
                         <div class="graph-mode-switch">
                             <button type="button" class="mode-link active" data-gmode="decision">Synthèse</button>
-                            <button type="button" class="mode-link" data-gmode="full">Graphe complet</button>
+                            <button type="button" class="mode-link" data-gmode="radial" title="Vue en étoile centrée sur les référentiels">Référentiels</button>
+                            <button type="button" class="mode-link" data-gmode="full">Complet</button>
                             <button type="button" class="mode-link" id="btn-cy-fit" title="Recentrer la vue">Recentrer</button>
                         </div>
                     </div>
                     <div class="cy-canvas cy-canvas-split" id="cy-decision"></div>
-                    <div class="graph-card-foot">
+                    <div class="graph-card-foot" id="graph-card-foot">
                         ${isRiskMode ? `
                             <span class="gleg"><i style="background:#111214;"></i>Architecture</span>
                             <span class="gleg"><i style="background:#DC2626;"></i>Risque</span>
@@ -900,15 +902,29 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
         card.addEventListener('mouseleave', () => highlightDecisionScenario(currentCy, null));
     });
 
-    // Bascule Synthèse / Graphe complet
+    // Bascule Synthèse / Étoile Référentiels / Graphe complet
+    const graphFoot = turnEl.querySelector('#graph-card-foot');
+    const defaultFootHtml = graphFoot ? graphFoot.innerHTML : '';
+    const radialFootHtml = `
+        <span class="gleg"><i style="background:#111214;"></i>Système</span>
+        <span class="gleg"><i style="background:#0F4C81;"></i>Référentiel (clic = isoler)</span>
+        <span class="gleg"><i style="background:#FFFFFF;border:1.5px solid #475569;"></i>Élément (clic = source)</span>
+        <span class="gleg-hint">Toile inter-référentiels · Molette zoom</span>
+    `;
     turnEl.querySelectorAll('[data-gmode]').forEach(btn => {
         btn.addEventListener('click', () => {
             turnEl.querySelectorAll('[data-gmode]').forEach(b => b.classList.toggle('active', b === btn));
             if (currentCy) { currentCy.destroy(); currentCy = null; }
-            if (btn.dataset.gmode === 'full') {
+            const gmode = btn.dataset.gmode;
+            if (gmode === 'radial') {
+                currentCy = renderReferentielSpiderGraph(cyContainer, analysis, { onNodeClick: openById });
+                if (graphFoot) graphFoot.innerHTML = radialFootHtml;
+            } else if (gmode === 'full') {
                 currentCy = renderFullGraph(cyContainer, analysis.graph, { onNodeClick: openById });
+                if (graphFoot) graphFoot.innerHTML = defaultFootHtml;
             } else {
                 currentCy = renderDecisionGraph(cyContainer, filteredDecisionGraph, { onNodeClick: openById });
+                if (graphFoot) graphFoot.innerHTML = defaultFootHtml;
             }
         });
     });
