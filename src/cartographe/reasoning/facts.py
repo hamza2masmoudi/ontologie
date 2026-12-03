@@ -153,7 +153,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     )
     has_provider_act = _has_affirmative(
         low_self,
-        r"\b(fournisseur|éditeur|editeur|nous\s+(?:développ\w*|developp\w*|concev\w*|entraîn\w*|entrain\w*|construi\w*|cré\w*)|entraîn\w*\s+from\s+scratch|mis\w*\s+sur\s+le\s+marché|créer\s+un\s+système|provider|vendor|building|developing|training\s+(?:a|an|our)|placing\s+on\s+the\s+market)\b",
+        r"\b(fournisseur|éditeur|editeur|(?:je|on|nous)\s+(?:développ\w*|developp\w*|conçoi\w*|concev\w*|entraîn\w*|entrain\w*|construi\w*|cr[éeè]+\w*)|entraîn\w*\s+from\s+scratch|mis\w*\s+sur\s+le\s+marché|créer\s+un\s+(?:système|agent|outil|modèle)|provider|vendor|building|developing|training\s+(?:a|an|our)|placing\s+on\s+the\s+market)\b",
     )
 
     if has_white_label:
@@ -205,7 +205,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         ("llm", r"\b(llm|gpt\S*|chatgpt|copilot|llama|mistral|claude|qwen|gemini|ia\s+générative|gen\s*ai|generative\s+ai|génératif|gpai|modèle\s+de\s+langage|language\s+model|rédige\s+automatiquement)\b"),
         ("chatbot", r"\b(chatbot|bot\s+conversationnel|assistant\s+conversationnel|chat\s+assistant)\b"),
         ("rag_vector_db", r"\b(rag|base\s+vectorielle|index\s+vectoriel|vector\s*(?:db|database|store|index)|faiss|embedding\w*|base\s+documentaire|qdrant|pinecone|pgvector)\b"),
-        ("agent_autonomous", r"\b(agen\w*\s+ia|agent\s+autonome|agentique|agentic|autonomous\s+(?:llm\s+|ai\s+)?agent|ai\s+agent|llm\s+agent|l['’]agent\s+(?:peut|exécute|appelle|push|crée|modifie))\b"),
+        ("agent_autonomous", r"\b(agen\w*\s+ia|agent\s+autonome|agentique|agentic|autonomous\s+(?:llm\s+|ai\s+)?agent|ai\s+agent|llm\s+agent|un\s+agent\s+qui\b|l['’]agent\s+(?:peut|exécute|appelle|push|crée|modifie|génère))\b"),
         ("multi_agent", r"\b(multi-?agents?|agent-?to-?agent|a2a|orchestrateur\s+d['’]agents?|mémoire\s+persistante|persistent\s+memory|swarm)\b"),
         ("mcp_tools", r"\b(mcp|serveur\s+mcp|mcp\s+server|tool\s*use|function\s+calling|appel\w*\s+(?:notre\s+|des\s+|l['’])?(?:api|erp)|writing\s+to\s+(?:our\s+)?erp)\b"),
         ("mlops_pipeline", r"\b(mlops|ci\/cd|kubeflow|mlflow|registre\s+de\s+modèles?|model\s+registry|pipeline\s+d['’]entraînement|training\s+pipeline|feature\s+store|safetensors|huggingface|pickle|artefact\w*\s+modèle)\b"),
@@ -214,7 +214,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         ("third_party_saas", r"\b(saas|fournisseur\s+tiers|éditeur\s+(?:tiers|américain)|audit\s+fournisseur|vendor\s+ai|crm\s+ia|sirh|ai-?bom|marque\s+blanche)\b"),
         ("predictive_scoring", r"\b(scoring|notation|pré-?sélection|classement\s+automatis|prédictif|predictif|credit\s+score|cv\s+screening|resume\s+screening)\b"),
         ("biometrics", r"\b(biométri\w*|biometri\w*|reconnaissance\s+faciale|facial\s+recognition|empreinte)\b"),
-        ("media_generation", r"\b(deepfakes?|vidéos?\s+synthétiques?|videos?\s+synthetiques?|voix\s+clon\w*|voice\s+clon\w*|synthetic\s+(?:media|video|audio|voice)|génér\w*\s+(?:des\s+)?(?:images?|vidéos?|videos?|audio|voix)|synthèse\s+vocale)\b"),
+        ("media_generation", r"\b(deepfakes?|vidéos?\s+synthétiques?|videos?\s+synthetiques?|voix\s+clon\w*|voice\s+clon\w*|synthetic\s+(?:media|video|audio|voice)|g[ée]n[éeè]r\w*\s+(?:des\s+|d['’])?(?:images?|photos?|vidéos?|videos?|audio|voix|contenus?\s+synthétiques?)|synthèse\s+vocale)\b"),
         ("siem_soc", r"\b(soc|siem|edr|xdr|cti|triage\s+d['’]alertes|alert\s+triage|confinement\s+edr)\b"),
     ]
     for cname, pat in comp_rules:
@@ -539,8 +539,12 @@ async def extract_fact_sheet_semantic(
     valid_ctrls = {"sso_auth", "waf_gateway", "dlp_filtering", "encryption_kms", "sandbox_isolation", "read_only_access", "human_validation_full", "human_validation_threshold", "siem_connected"}
     valid_a3 = {"none", "employment_hr", "credit_scoring", "biometrics", "critical_infra", "education", "law_enforcement", "essential_services"}
 
-    if out.get("query_intent") in valid_intents and base.query_intent == "build_or_deploy_ai":
-        base.query_intent = out["query_intent"]
+    # Invariant absolu : ne JAMAIS basculer en regulatory_lookup si un système concret (composants / média synthétique) est décrit
+    llm_intent = out.get("query_intent")
+    has_concrete_system = bool(base.components or (out.get("components") or []) or base.generates_synthetic_media or out.get("generates_synthetic_media") is True)
+    if llm_intent in valid_intents and base.query_intent == "build_or_deploy_ai":
+        if not (llm_intent == "regulatory_lookup" and has_concrete_system):
+            base.query_intent = llm_intent
     if out.get("display_mode") in valid_modes and not base.requested_frameworks and not base.asks_sanctions_or_dates:
         base.display_mode = out["display_mode"]
     if base.actor_role == "unknown" and out.get("actor_role") in valid_roles:

@@ -77,6 +77,14 @@ def test_ai_act_legal_nuances_and_omnibus_dates():
     r_en = run_reasoning_engine("We are a US company deploying a resume screening AI for our EU subsidiaries, with no human review.")
     assert r_en.qualification_code == "high_risk_annex_iii"
 
+    # 10. "Je crée un agent qui génère des images : quelles règles de transparence..." -> Fournisseur + Art. 50(2), jamais regulatory_lookup
+    r_img = run_reasoning_engine("Je crée un agent qui génère des images : quelles règles de transparence faut-il respecter en terme de conformite?")
+    assert r_img.fact_sheet.query_intent == "build_or_deploy_ai"
+    assert r_img.fact_sheet.actor_role == "provider"
+    assert r_img.fact_sheet.generates_synthetic_media is True
+    assert any(r.article_ref == "Art. 50(2)" for r in r_img.applicable_rules)
+    assert not any(r.article_ref == "Art. 99(3)" for r in r_img.applicable_rules)
+
 
 def test_negations_corrections_and_hybrid_cases():
     r_neg = run_reasoning_engine("Ce n'est pas un outil de recrutement : l'IA sert uniquement à planifier les congés des salariés.")
