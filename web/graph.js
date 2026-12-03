@@ -447,6 +447,16 @@ export function renderReferentielSpiderGraph(containerEl, analysis, { onNodeClic
     const R2 = R1 + 195;
     const sectorSpan = (2 * Math.PI) / nHubs;
 
+    const hexTint = (hex, ratio = 0.12) => {
+        const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+        if (!m) return '#F8FAFC';
+        const n = parseInt(m[1], 16);
+        const r = Math.round(((n >> 16) & 255) * ratio + 255 * (1 - ratio));
+        const g = Math.round(((n >> 8) & 255) * ratio + 255 * (1 - ratio));
+        const b = Math.round((n & 255) * ratio + 255 * (1 - ratio));
+        return `rgb(${r},${g},${b})`;
+    };
+
     const elements = [];
     const shownItemToHub = new Map();
 
@@ -517,6 +527,7 @@ export function renderReferentielSpiderGraph(containerEl, analysis, { onNodeClic
                     referentiel: hub.refId,
                     label: shortTitle,
                     color: hub.color,
+                    bgTint: hexTint(hub.color, 0.13),
                 },
                 position: { x: lx, y: ly },
                 classes: 'sp-leaf',
@@ -641,7 +652,7 @@ export function renderReferentielSpiderGraph(containerEl, analysis, { onNodeClic
                     'width': 142,
                     'height': 38,
                     'padding': '5px',
-                    'background-color': '#FFFFFF',
+                    'background-color': 'data(bgTint)',
                     'border-width': 1.6,
                     'border-color': 'data(color)',
                     'color': '#111214',
