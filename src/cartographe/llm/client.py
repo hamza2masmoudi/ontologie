@@ -275,8 +275,24 @@ class LLMClient:
             return
 
     async def warmup(self) -> None:
-        """Précharge le modèle local en VRAM/Metal (keep_alive=30m) au démarrage du serveur."""
-        if self.provider != "ollama":
+        """Précharge le modèle local en VRAM/Metal (MLX prioritaire, sinon Ollama keep_alive=30m)."""
+        if await self._is_mlx_ready():
+            try:
+                mlx_model = self._resolved_mlx_model or self.mlx_model
+                await self._client().post(
+                    f"{self.mlx_url}/v1/chat/completions",
+                    json={
+                        "model": mlx_model,
+                        "messages": [{"role": "user", "content": "ok"}],
+                        "temperature": 0,
+                        "max_tokens": 1,
+                    },
+                    timeout=15.0,
+                )
+            except Exception:
+                pass
+            return
+        if self.provider not in ("ollama", "auto"):
             return
         try:
             model_name = await self._resolve_ollama_model(prefer_quality=False)

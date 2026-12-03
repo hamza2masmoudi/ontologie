@@ -253,13 +253,16 @@ async function startNewAnalysis(text, displayPrompt = null) {
         // Afficher immédiatement la vue adaptée dynamiquement à l'input (Risques directs OU Conformité)
         renderMainAnalysisTurn(turnEl, currentAnalysis);
 
-        // En arrière-plan (non-bloquant) : lancer UNIQUEMENT la génération utile à la vue active (2x moins de charge LLM)
+        // En arrière-plan (non-bloquant) : lancer la génération de la vue active, puis précharger en silence les résumés des pancartes cliquables
         const bgPayload = { text, options: reqOptions };
-        if (currentAnalysis._activeMode === 'compliance_audit') {
-            fetchReferentielSummaries(turnEl, bgPayload, currentAnalysis);
-        } else if ((currentAnalysis.risk_scenarios || []).length) {
-            fetchScenarioNarratives(turnEl, bgPayload, currentAnalysis);
+        const activeRef = currentAnalysis;
+        let primaryBg = Promise.resolve();
+        if (activeRef._activeMode === 'compliance_audit') {
+            primaryBg = fetchReferentielSummaries(turnEl, bgPayload, activeRef);
+        } else if ((activeRef.risk_scenarios || []).length) {
+            primaryBg = fetchScenarioNarratives(turnEl, bgPayload, activeRef);
         }
+        primaryBg.finally(() => prefetchVisibleNodeSummaries(activeRef));
     } catch (err) {
         turnEl.innerHTML = `<div class="error-banner">${escapeHtml(err.message)}</div>`;
     } finally {
@@ -1150,9 +1153,73 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-// ===== MODALE PROVENANCE ÉPURÉE (RÉSUMÉ LLM 1-2 LIGNES + EXTRAIT DÉROULANT) =====
+// ===== MODALE PROVENANCE ÉPURÉE (RÉSUMÉ LLM 1-2 LIGNES + EXTRAIT DÉROULANT + PRÉCHARGEMENT FOND) =====
 let currentModalItemId = null;
 const nodeSummaryCache = new Map();
+const nodeSummaryInFlight = new Map();
+
+function fetchOrGetNodeSummary(item, referentiel) {
+    if (!item || !item.id) return Promise.resolve(null);
+    const cached = nodeSummaryCache.get(item.id);
+    if (cached) return Promise.resolve(cached);
+    const inflight = nodeSummaryInFlight.get(item.id);
+    if (inflight) return inflight;
+
+    const refLabel = REFERENTIEL_LABELS[referentiel] || referentiel;
+    const req = fetch(`${API_BASE}/summarize-node`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            node_id: item.id,
+            title: item.title || '',
+            referentiel: refLabel,
+            source_ref: item.source_ref || '',
+            excerpt: item.source_excerpt || '',
+        }),
+    })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+            if (data && data.summary) {
+                nodeSummaryCache.set(item.id, data);
+                return data;
+            }
+            return null;
+        })
+        .catch(() => null)
+        .finally(() => {
+            nodeSummaryInFlight.delete(item.id);
+        });
+    nodeSummaryInFlight.set(item.id, req);
+    return req;
+}
+
+async function prefetchVisibleNodeSummaries(analysisRef) {
+    if (!analysisRef || analysisRef !== currentAnalysis) return;
+    const ids = [];
+    const seen = new Set();
+    const pushId = (id) => {
+        if (!id || seen.has(id) || nodeSummaryCache.has(id) || !itemsById.has(id)) return;
+        seen.add(id);
+        ids.push(id);
+    };
+
+    // 1. Pancartes prioritaires visibles à l'écran (obligations, scénarios, barrières, nœuds du graphe)
+    const rr = analysisRef.reasoning_report || {};
+    for (const r of (rr.applicable_rules || []).slice(0, 6)) pushId(r.node_id);
+    for (const sc of (analysisRef.risk_scenarios || []).slice(0, 3)) {
+        for (const sn of (sc.source_nodes || []).slice(0, 2)) pushId(sn.id);
+        for (const m of (sc.direct_mitigations || []).slice(0, 2)) pushId(m.node_id);
+    }
+    for (const n of (analysisRef.decision_graph?.nodes || [])) pushId(n.item_id);
+
+    // 2. Précharger silencieusement 1 par 1 (max 10) pour rendre chaque clic instantané sans saturer MLX
+    for (const id of ids.slice(0, 10)) {
+        if (analysisRef !== currentAnalysis) return;
+        const found = itemsById.get(id);
+        if (!found) continue;
+        await fetchOrGetNodeSummary(found.item, found.referentiel);
+    }
+}
 
 function openModal(item, referentiel) {
     currentModalItemId = item.id;
@@ -1190,7 +1257,7 @@ function openModal(item, referentiel) {
     else urlLink.hidden = true;
     document.getElementById('modal-status').textContent = `Statut : ${item.badges?.trust_label || item.review_status || '—'}`;
 
-    // Résumé LLM en 1 à 2 lignes (cache RAM instantané si déjà résumé)
+    // Résumé LLM en 1 à 2 lignes (instantané si déjà préchargé en fond)
     const sumEl = document.getElementById('modal-llm-summary');
     const metaEl = document.getElementById('modal-summary-meta');
     const cached = nodeSummaryCache.get(item.id);
@@ -1203,32 +1270,17 @@ function openModal(item, referentiel) {
         sumEl.textContent = 'Résumé en langage clair…';
         if (metaEl) metaEl.textContent = '';
         const targetId = item.id;
-        fetch(`${API_BASE}/summarize-node`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                node_id: item.id,
-                title: item.title || '',
-                referentiel: refLabel,
-                source_ref: item.source_ref || '',
-                excerpt: item.source_excerpt || '',
-            }),
-        })
-            .then(r => (r.ok ? r.json() : null))
-            .then(data => {
-                if (!data || !data.summary) throw new Error('empty');
-                nodeSummaryCache.set(targetId, data);
-                if (currentModalItemId !== targetId) return;
-                sumEl.classList.remove('ref-summary-loading');
+        fetchOrGetNodeSummary(item, referentiel).then(data => {
+            if (currentModalItemId !== targetId) return;
+            sumEl.classList.remove('ref-summary-loading');
+            if (data && data.summary) {
                 sumEl.textContent = data.summary;
                 if (metaEl) metaEl.textContent = data.llm_model ? `Synthèse (${data.llm_model})` : '';
-            })
-            .catch(() => {
-                if (currentModalItemId !== targetId) return;
-                sumEl.classList.remove('ref-summary-loading');
+            } else {
                 sumEl.textContent = item.short_summary || excerptText.slice(0, 220);
                 if (metaEl) metaEl.textContent = '';
-            });
+            }
+        });
     }
     itemModal.showModal();
 }
