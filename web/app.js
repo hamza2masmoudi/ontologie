@@ -1708,7 +1708,10 @@ function openModal(item, referentiel) {
                 sumEl.textContent = data.summary;
                 if (metaEl) metaEl.textContent = data.llm_model ? `Synthèse (${data.llm_model})` : '';
             } else {
-                sumEl.textContent = item.short_summary || excerptText.slice(0, 220);
+                const cleanFallback = (item.short_summary && item.short_summary.trim().length >= 20)
+                    ? item.short_summary
+                    : excerptText.slice(0, 260);
+                sumEl.textContent = cleanFallback;
                 if (metaEl) metaEl.textContent = '';
             }
         });

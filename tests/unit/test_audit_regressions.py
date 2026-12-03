@@ -93,18 +93,38 @@ def test_drawio_compressed_diagram_extraction():
     assert "Base RAG pgvector" in doc.extracted_text
 
 
-def test_summarize_node_endpoint_uses_provenance_excerpt():
+def test_summarize_node_endpoint_uses_canonical_node_text():
     from fastapi.testclient import TestClient
     from cartographe.api.main import app
 
     with TestClient(app) as client:
+        # Récupérer un vrai node_id présent dans le graphe pour exercer la branche node is not None
+        a_resp = client.post(
+            "/v1/analyze",
+            json={
+                "text": "Nous déployons un assistant RAG avec un serveur MCP connecté à notre ERP.",
+                "options": {"include_brief": False},
+            },
+        )
+        assert a_resp.status_code == 200
+        first_id = None
+        for pr in a_resp.json().get("par_referentiel", []):
+            for bucket in ("risques_techniques_attaque", "mesures", "obligations_exigences"):
+                items = pr.get(bucket) or []
+                if items:
+                    first_id = items[0]["id"]
+                    break
+            if first_id:
+                break
+        assert first_id is not None
+
         r = client.post(
             "/v1/summarize-node",
             json={
-                "node_id": "mitre-atlas:AML.M0024",
-                "title": "AI Telemetry Logging",
-                "referentiel": "mitre-atlas",
-                "source_ref": "AML.M0024",
+                "node_id": first_id,
+                "title": "Override attempt",
+                "referentiel": "fake",
+                "source_ref": "FAKE",
                 "excerpt": "",
             },
         )
