@@ -8,6 +8,7 @@ R8 : le texte utilisateur n'est jamais écrit sur disque ni dans les logs.
 from __future__ import annotations
 
 import re
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,15 @@ from cartographe.models import EntityAnchor, Situation
 CUES_PATH = Path(__file__).parent / "cues.yaml"
 
 
+def strip_accents(text: str) -> str:
+    """Normalise en minuscules ASCII sans accents ni apostrophes typographiques (tolère fautes d'accents)."""
+    if not text:
+        return ""
+    s = text.replace("’", "'").replace("‘", "'").replace("œ", "oe").replace("Œ", "oe")
+    nfkd = unicodedata.normalize("NFKD", s)
+    return "".join(ch for ch in nfkd if not unicodedata.combining(ch)).lower()
+
+
 @lru_cache(maxsize=1)
 def load_cues() -> dict[str, Any]:
     with open(CUES_PATH, encoding="utf-8") as f:
@@ -27,9 +37,11 @@ def load_cues() -> dict[str, Any]:
 
 
 def _word_boundary_match(text_lower: str, term: str) -> bool:
-    if len(term) <= 3 and term.isalpha():
-        return bool(re.search(rf"(?<![a-zA-ZÀ-ÿ]){re.escape(term)}(?![a-zA-ZÀ-ÿ])", text_lower))
-    return term in text_lower
+    t_norm = strip_accents(text_lower)
+    w_norm = strip_accents(term)
+    if len(w_norm) <= 3 and w_norm.isalpha():
+        return bool(re.search(rf"(?<![a-z0-9]){re.escape(w_norm)}(?![a-z0-9])", t_norm))
+    return w_norm in t_norm
 
 
 def detect_injection(text: str) -> tuple[bool, str]:
@@ -65,30 +77,57 @@ def detect_mode(text: str) -> str:
 
 
 _NON_TECH_NOISE_RE = re.compile(
-    r"\b(s['’]appelle\s+ia|mon\s+(?:chat|chien)|recette\s+de|semi-?marathon|assurance\s+auto\s+pour\s+un\s+(?:jeune\s+)?conducteur)\b",
+    r"\b(s'appelle\s+ia|mon\s+(?:chat|chien)|recette\s+de|semi-?marathon|assurance\s+auto\s+pour\s+un\s+(?:jeune\s+)?conducteur)\b",
     re.I,
 )
-_WEAK_CYBER_ONLY = {"sécurité", "security", "sûreté", "safety", "risque", "risk"}
+_WEAK_CYBER_ONLY = {"securite", "security", "surete", "safety", "risque", "risk"}
 
 
 def is_in_domain_scope(text: str) -> bool:
-    """Vérifie si la saisie contient au moins un signal IA ou Cyber crédible (Hors-périmètre -> False)."""
+    """Vérifie si la saisie contient au moins un signal IA ou Cyber crédible (insensible aux accents)."""
     cues = load_cues()
     scope = cues.get("domain_scope", {})
-    lower = text.lower()
-    if _NON_TECH_NOISE_RE.search(lower):
+    norm = strip_accents(text)
+    if _NON_TECH_NOISE_RE.search(norm):
         return False
-    ai_hits = [t for t in scope.get("ai_terms", []) if _word_boundary_match(lower, t)]
-    cyber_hits = [t for t in scope.get("cyber_terms", []) if _word_boundary_match(lower, t)]
+    ai_hits = [t for t in scope.get("ai_terms", []) if _word_boundary_match(norm, t)]
+    cyber_hits = [t for t in scope.get("cyber_terms", []) if _word_boundary_match(norm, t)]
     if ai_hits:
         return True
-    # Un mot générique seul ("sécurité", "risque") hors contexte IT/IA/cyber ne suffit pas
-    strong_cyber = [t for t in cyber_hits if t not in _WEAK_CYBER_ONLY]
+    strong_cyber = [t for t in cyber_hits if strip_accents(t) not in _WEAK_CYBER_ONLY]
     if strong_cyber:
         return True
-    if cyber_hits and re.search(r"\b(système|logiciel|application|données|réseau|serveur|api|cloud|dsi|soc|siem|edr|rgpd|iso|nist|owasp|mitre|audit)\b", lower):
+    if cyber_hits and re.search(r"\b(systeme|logiciel|application|donnees|reseau|serveur|api|cloud|dsi|soc|siem|edr|rgpd|iso|nist|owasp|mitre|audit)\b", norm):
+        return True
+    # Filet général déterministe (0 ms) : tout logiciel/outil/programme/application qui automatise une tâche cognitive ou décisionnelle
+    if re.search(r"\b(outil|logiciel|programme|application|systeme|plateforme|moteur|appareil|jouet)\b", norm) and re.search(
+        r"\b(automatiqu\w*|trie\w*|ecout\w*|analys\w*|predi\w*|evalu\w*|not\w+\s+automatiqu\w*|accept\w*\s+ou\s+refus\w*|elimine\w*|genere\w*|dialogu\w*|detect\w*|class\w*|recommand\w*|resum\w*|redig\w*)\b",
+        norm,
+    ):
         return True
     return False
+
+
+async def rescue_scope_with_llm(text: str, llm_client: LLMClient | None) -> bool:
+    """Filet de rattrapage sémantique : quand une phrase métier naturelle ne contient aucun sigle 'IA',
+    demande au LLM local (MLX ~150 ms) si elle décrit un système automatisé/IA, une conformité ou un sujet cyber."""
+    norm = strip_accents(text)
+    if len(norm.strip()) < 22 or _NON_TECH_NOISE_RE.search(norm):
+        return False
+    if llm_client is None or llm_client.provider in ("none", "off", "disabled", ""):
+        return False
+    out = await llm_client.generate_json(
+        system_prompt=(
+            "Tu es un routeur binaire. Réponds UNIQUEMENT en JSON : {\"in_scope\": true} ou {\"in_scope\": false}.\n"
+            "in_scope = true UNIQUEMENT si la demande décrit un logiciel/outil/système d'IA ou automatisé (tri, prédiction, génération, dialogue, détection, scoring), "
+            "une question de conformité IA (AI Act, RGPD IA, transparence, risques) ou de cybersécurité.\n"
+            "in_scope = false pour tout sujet de vie courante (cuisine, sport, animaux, assurance personnelle, météo)."
+        ),
+        user_data=text[:600],
+        max_tokens=20,
+        use_strict_schema=False,
+    )
+    return bool(isinstance(out, dict) and out.get("in_scope") is True)
 
 
 def _detect_directions(text_lower: str, cues: dict[str, Any]) -> list[str]:
@@ -142,6 +181,8 @@ async def extract_situation(
 
     lower = safe_text.lower()
     in_scope = is_in_domain_scope(safe_text)
+    if not in_scope and llm_client is not None:
+        in_scope = await rescue_scope_with_llm(safe_text, llm_client)
 
     if not in_scope:
         return (

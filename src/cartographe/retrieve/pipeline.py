@@ -255,8 +255,10 @@ async def analyze_text(
     precomputed_facts: SystemFactSheet | None = None,
 ) -> AnalyzeResponse:
     """Exécute le pipeline rapide : situation (0 ms) -> ancrage -> traversée -> score -> assemblage -> brief optionnel."""
-    # 1. Extraction déterministe instantanée (0 ms) + Moteur de raisonnement conditionnel (Couches 1 & 2)
+    # 1. Extraction déterministe instantanée (0 ms) + filet de rattrapage sémantique uniquement si rejet lexical
     situation, warnings = await extract_situation(request.text, llm_client=None)
+    if situation.contexte.get("out_of_scope") and llm_client is not None:
+        situation, warnings = await extract_situation(request.text, llm_client=llm_client)
     reasoning = None
     if not situation.contexte.get("out_of_scope"):
         facts = precomputed_facts if precomputed_facts is not None else await extract_fact_sheet_semantic(request.text, llm_client=llm_client)

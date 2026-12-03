@@ -11,11 +11,25 @@ audit fournisseur SaaS, Shadow AI, conformité AI Act) grâce à :
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from cartographe.llm.client import LLMClient
+
+
+def _norm_ascii(s: str) -> str:
+    """Supprime les accents et normalise les apostrophes pour rendre toutes les règles tolérantes aux fautes d'accents."""
+    if not s:
+        return ""
+    s = s.replace("’", "'").replace("‘", "'").replace("œ", "oe").replace("Œ", "oe")
+    nfkd = unicodedata.normalize("NFKD", s)
+    return "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+
+
+def _re_search(pattern: str, text: str, flags: int = 0) -> re.Match[str] | None:
+    return re.search(_norm_ascii(pattern), _norm_ascii(text), flags)
 
 
 class SystemFactSheet(BaseModel):
@@ -78,24 +92,27 @@ class SystemFactSheet(BaseModel):
 
 
 def _has_negated(low: str, pattern: str) -> bool:
-    """Vérifie si un motif apparaît précédé d'une négation proche FR/EN."""
-    return bool(re.search(
-        rf"\b(?:sans|aucun\w*|pas\s+de|ce\s+n['’]est\s+pas\s+(?:un|une|de|d['’])?|n['’]est\s+pas\s+(?:un|une|de)?|n['’]utilis\w*\s+pas\s+(?:de|d['’])?|hors|non|jamais|ni|without|no|not|never)\s+(?:\w+\s+){{0,4}}(?:{pattern})",
-        low,
+    """Vérifie si un motif apparaît précédé d'une négation proche FR/EN (insensible aux accents)."""
+    low_a = _norm_ascii(low)
+    pat_a = _norm_ascii(pattern)
+    return bool(_re_search(
+        rf"\b(?:sans|aucun\w*|pas\s+de|ce\s+n'est\s+pas\s+(?:un|une|de|d')?|n'est\s+pas\s+(?:un|une|de)?|n'utilis\w*\s+pas\s+(?:de|d')?|hors|non|jamais|ni|without|no|not|never)\s+(?:\w+\s+){{0,4}}(?:{pat_a})",
+        low_a,
     ))
 
 
 def _has_affirmative(low: str, pattern: str) -> bool:
-    """Vérifie si un motif apparaît de manière affirmative (et non annulé par une négation ou correction ultérieure)."""
-    # Si une clause de correction explicite en fin de texte nie ce motif, la correction l'emporte
-    m_corr = re.search(r"\b(?:correction\s*:|erratum\s*:|finalement\s+(?:il\s+n['’]y\s+a\s+)?(?:pas|aucun\w*|sans))\b.*", low)
-    if m_corr and _has_negated(m_corr.group(0), pattern):
+    """Vérifie si un motif apparaît de manière affirmative (insensible aux accents, respecte négations et corrections)."""
+    low_a = _norm_ascii(low)
+    pat_a = _norm_ascii(pattern)
+    m_corr = _re_search(r"\b(?:correction\s*:|erratum\s*:|finalement\s+(?:il\s+n'y\s+a\s+)?(?:pas|aucun\w*|sans))\b.*", low_a)
+    if m_corr and _has_negated(m_corr.group(0), pat_a):
         return False
 
-    for m in re.finditer(pattern, low):
-        prefix = low[max(0, m.start() - 55) : m.start()]
-        if re.search(
-            r"\b(?:sans|aucun\w*|pas\s+de|ce\s+n['’]est\s+pas|n['’]est\s+pas|hors|jamais|ne\s+\w+\s+pas|n['’]\w+\s+pas|without|no|not|never)\b[^.,;!?]*$",
+    for m in re.finditer(pat_a, low_a):
+        prefix = low_a[max(0, m.start() - 55) : m.start()]
+        if _re_search(
+            r"\b(?:sans|aucun\w*|pas\s+de|ce\s+n'est\s+pas|n'est\s+pas|hors|jamais|ne\s+\w+\s+pas|n'\w+\s+pas|without|no|not|never)\b[^.,;!?]*$",
             prefix,
         ):
             continue
@@ -107,36 +124,36 @@ def _strip_third_party_clauses(low: str) -> str:
     """Neutralise les tournures passives désignant un tiers (ex. 'développé par un éditeur américain')
     afin de ne pas confondre l'utilisateur avec le fournisseur d'origine."""
     return re.sub(
-        r"\b(?:développ[ée]\w*|developp[ée]\w*|édit[ée]\w*|fourni\w*|conçu\w*|cr[ée]+[ée]?\w*|built|developed|provided)\s+(?:par|by)\s+(?:un|une|des|le|la|l['’]|a|an|the)?\s*[\w-]{2,25}",
+        r"\b(?:developp\w*|edit\w*|fourni\w*|concu\w*|cre+\w*|built|developed|provided)\s+(?:par|by)\s+(?:un|une|des|le|la|l'|a|an|the)?\s*[\w-]{2,25}",
         " ",
-        low,
+        _norm_ascii(low),
     )
 
 
 def extract_fact_sheet(text: str) -> SystemFactSheet:
-    """Construit la Fiche d'Architecture déterministe bilingue FR/EN."""
+    """Construit la Fiche d'Architecture déterministe bilingue FR/EN (insensible aux accents)."""
     raw = (text or "").strip()
-    low = raw.lower()
+    low = _norm_ascii(raw.lower())
     low_self = _strip_third_party_clauses(low)
     f = SystemFactSheet()
 
     # 0. Normes ISO payantes mentionnées (transparence R6/R9)
-    if re.search(r"\b(?:iso\s*(?:\/iec\s*)?)?27090\b", low):
+    if _re_search(r"\b(?:iso\s*(?:\/iec\s*)?)?27090\b", low):
         f.unloaded_paid_norms.append("ISO/IEC 27090")
-    if re.search(r"\b(?:iso\s*(?:\/iec\s*)?)?27001\b", low):
+    if _re_search(r"\b(?:iso\s*(?:\/iec\s*)?)?27001\b", low):
         f.unloaded_paid_norms.append("ISO/IEC 27001 (volet IA)")
 
     # 1. Signaux d'intention
-    f.asks_sanctions_or_dates = bool(re.search(
+    f.asks_sanctions_or_dates = bool(_re_search(
         r"\b(amendes?|sanctions?|pénalités?|penalites?|quelle\s+date|calendrier|échéances?|echeances?|entrée\s+en\s+vigueur|fines?|penalties?|deadline|timeline)\b",
         low,
     ))
-    is_external_attack_def = bool(re.search(
+    is_external_attack_def = bool(_re_search(
         r"\b((?:nous\s+)?défendre(?:\s+contre)?|(?:se\s+)?protéger(?:\s+contre)?|on\s+subit|nous\s+subissons|subissons|tentatives?\s+de\s+fraude|fraude\s+au\s+président|ciblant\s+(?:notre|nos|la)|visant\s+(?:notre|nos|la)|defend\s+against|protect\s+against|victim\s+of)\b",
         low,
-    )) and bool(re.search(r"\b(phishing|deepfakes?|usurpation|fraude|social\s+engineering|ingénierie\s+sociale|voix\s+clon|voice\s+clon|ransomware|malware)\b", low))
+    )) and bool(_re_search(r"\b(phishing|deepfakes?|usurpation|fraude|social\s+engineering|ingénierie\s+sociale|voix\s+clon|voice\s+clon|ransomware|malware)\b", low))
 
-    has_shadow_ai = bool(re.search(
+    has_shadow_ai = bool(_re_search(
         r"\b(shadow\s*ai|sans\s+gouvernance|sans\s+cadre|sans\s+accord\s+de\s+la\s+dsi|usage\s+non\s+autorisé|unauthorized\s+ai|utilisent\s+déjà\s+(?:chatgpt|copilot|claude|gemini)|(?:copie(?:nt)?(?:-?colle(?:nt)?)?|colle(?:nt)?)\s+[^.,;]{0,65}\s+dans\s+(?:[^.,;]{0,25})?(?:chatgpt|copilot|claude|gemini))\b",
         low,
     ))
@@ -144,7 +161,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.secondary_signals.append("shadow_ai")
 
     # 2. Rôle acteur (corrigé : gère importateur, distributeur, marque blanche & tournures passives)
-    has_white_label = bool(re.search(r"\b(marque\s+blanche|sous\s+notre\s+(?:nom|marque)|white-?label|under\s+our\s+(?:brand|name)|rebrand\w*)\b", low))
+    has_white_label = bool(_re_search(r"\b(marque\s+blanche|sous\s+notre\s+(?:nom|marque)|white-?label|under\s+our\s+(?:brand|name)|rebrand\w*)\b", low))
     has_import = _has_affirmative(low_self, r"\b(importateur|import\w*\s+(?:en|dans|un|une|des)|importer|importing)\b")
     has_distrib = _has_affirmative(low_self, r"\b(distributeur|revend\w*|distrib\w*|distributor|resell\w*)\b")
     has_buy_or_deploy = _has_affirmative(
@@ -182,7 +199,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     # 4. Juridiction & transferts hors UE
     if _has_affirmative(low, r"\b(france|française|francaise|europe|européen\w*|eu|ue|ai\s*act|rgpd|gdpr|cnil|anssi|european)\b"):
         f.jurisdiction = "eu"
-    has_non_eu_vendor = bool(re.search(r"\b(américain\w*|us\s+vendor|éditeur\s+us|saas\s+américain|hors\s+ue|non-?eu|openai|anthropic|azure\s+openai|bedrock)\b", low))
+    has_non_eu_vendor = bool(_re_search(r"\b(américain\w*|us\s+vendor|éditeur\s+us|saas\s+américain|hors\s+ue|non-?eu|openai|anthropic|azure\s+openai|bedrock)\b", low))
     if has_non_eu_vendor:
         f.secondary_signals.append("non_eu_vendor")
 
@@ -197,7 +214,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.model_origin = "third_party_api"
 
     # Requalification Art. 25 par modification substantielle (fine-tuning d'un SaaS/modèle tiers)
-    if f.model_origin == "fine_tuned" and (f.actor_role == "deployer" or has_buy_or_deploy or bool(re.search(r"\b(saas|éditeur|tiers)\b", low))):
+    if f.model_origin == "fine_tuned" and (f.actor_role == "deployer" or has_buy_or_deploy or bool(_re_search(r"\b(saas|éditeur|tiers)\b", low))):
         f.art25_requalification_cues.append("substantial_modification_finetune")
 
     # 6. Composants techniques universels (FR + EN)
@@ -220,7 +237,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     for cname, pat in comp_rules:
         if _has_affirmative(low, pat):
             # Si une clause de correction finale nie explicitement "aucun agent" / "pas d'agent", retirer agent_autonomous
-            if cname == "agent_autonomous" and re.search(r"\b(?:correction\s*:|finalement)[^.;!?]*\b(?:aucun|pas\s+d['’]|sans)\s+agent\b", low):
+            if cname == "agent_autonomous" and _re_search(r"\b(?:correction\s*:|finalement)[^.;!?]*\b(?:aucun|pas\s+d['’]|sans)\s+agent\b", low):
                 f.negations.append("no_agent_autonomous")
                 continue
             f.components.append(cname)
@@ -284,7 +301,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.public_facing = "customer_facing"
 
     # 11. Contrôles existants & manques explicites (Gap awareness)
-    m_thresh = re.search(
+    m_thresh = _re_search(
         r"(?:humain|validation|valide\w*|approv\w*|human)[^.,;]{0,50}(?:>|supérieur\w*\s+à|au-?delà\s+de|uniquement\s+(?:les|pour|au-?delà)|above|only\s+for)[^.,;]{0,35}",
         low,
     )
@@ -324,11 +341,11 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.missing_controls.append("no_integrity_check")
 
     # 12. Pratiques potentiellement interdites (Art. 5 + Omnibus 2026/1744 Art. 5(1)(ba)/(bb))
-    is_medical_or_safety_ctx = bool(re.search(
+    is_medical_or_safety_ctx = bool(_re_search(
         r"\b(médical\w*|médecin|patients?|thérapeutique|autis\w*|hôpital|clinique|sécurité\s+physique|medical|safety\s+reason)\b",
         low,
     ))
-    is_workplace_or_edu_ctx = bool(re.search(
+    is_workplace_or_edu_ctx = bool(_re_search(
         r"\b(salariés?|employés?|open\s*space|lieu\s+de\s+travail|travailleurs?|école|élèves?|étudiants?|université|workplace|employees?|education|school)\b",
         low,
     ))
@@ -349,17 +366,17 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.prohibited_cues = "facial_scraping"
 
     # 13. Domaines Annexe III (Haut Risque AI Act, FR + EN)
-    is_bio_1to1_verif = bool(re.search(
+    is_bio_1to1_verif = bool(_re_search(
         r"\b(1:1|vérification\s+biométrique|déverrouiller|à\s+la\s+place\s+du\s+badge|contrôle\s+d['’]accès\s+1:1|authentication\s+only|biometric\s+verification)\b",
         low,
     ))
-    is_medical_device_ce = bool(re.search(
+    is_medical_device_ce = bool(_re_search(
         r"\b(dispositif\s+médical|marqu[ée]\s+ce|règlement\s+mdr|medical\s+device)\b",
         low,
     ))
-    if _has_affirmative(low, r"\b(recrutement\w*|pré-?sélection\s+(?:et\s+scoring\s+)?de\s+cv|scoring\s+de\s+cv|tri\s+de\s+cv|embauche|évaluation\s+(?:des\s+)?salariés?|hiring|recruitment|cv\s+screening|resume\s+screening|applicant\s+tracking)\b"):
+    if _has_affirmative(low, r"\b(recrutement\w*|pre-?selection\s+(?:et\s+scoring\s+)?de\s+cv|scoring\s+de\s+cv|tri\w*\s+(?:de|des|les)\s+cv|elimine\w*\s+(?:\w+\s+){0,3}candidats?|embauche|evaluation\s+(?:des\s+)?(?:salaries?|employes?|conseillers?)|note\w*\s+(?:automatiquement\s+)?(?:la\s+qualite\s+de\s+)?(?:nos\s+)?(?:conseillers?|salaries?|employes?)|hiring|recruitment|cv\s+screening|resume\s+screening|applicant\s+tracking)\b"):
         f.annex_iii_domain = "employment_hr"
-    elif _has_affirmative(low, r"\b(scoring\s+(?:de\s+)?crédit|octroi\s+de\s+crédit|solvabilité|tarification\s+assurance\s+(?:vie|santé)|credit\s+scoring|creditworthiness)\b"):
+    elif _has_affirmative(low, r"\b(scoring\s+(?:de\s+)?credit|octroi\s+de\s+credit|demandes?\s+de\s+(?:pret|credit)|pret\s+(?:immobilier|bancaire|personnel|conso)|solvabilite|tarification\s+assurance\s+(?:vie|sante)|credit\s+scoring|creditworthiness|loan\s+approval)\b"):
         f.annex_iii_domain = "credit_scoring"
     elif "biometrics" in f.components and not is_bio_1to1_verif:
         f.annex_iii_domain = "biometrics"
@@ -371,7 +388,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.annex_iii_domain = "law_enforcement"
     elif (not is_medical_device_ce) and (
         _has_affirmative(low, r"\b(triage\s+médical|diagnostic\s+médical|prestations?\s+sociales?|social\s+benefits?|medical\s+diagnos\w*|healthcare\s+triage)\b")
-        or (f.org_type == "healthcare" and re.search(r"\b(diagnostic\s+médical|comptes?-?rendus?\s+médicaux|dossiers?\s+patients?|soins)\b", low))
+        or (f.org_type == "healthcare" and _re_search(r"\b(diagnostic\s+médical|comptes?-?rendus?\s+médicaux|dossiers?\s+patients?|soins)\b", low))
     ):
         f.annex_iii_domain = "essential_services"
 
@@ -407,17 +424,17 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         ("owasp", r"\bowasp\b"),
         ("mitre-atlas", r"\batlas\b"),
     ):
-        if re.search(pat, low):
+        if _re_search(pat, low):
             f.requested_frameworks.append(fw_name)
 
-    if re.search(r"\b(rgpd|gdpr|cnil|aipd|dpia)\b", low) or (
+    if _re_search(r"\b(rgpd|gdpr|cnil|aipd|dpia)\b", low) or (
         f.jurisdiction == "eu" and ("personal_data_pii" in f.sensitive_data or "hr_data" in f.sensitive_data)
         and (f.annex_iii_domain != "none" or has_non_eu_vendor or "automated_decision" in f.action_capabilities)
     ):
         f.out_of_base_regulations.append("RGPD")
-    if re.search(r"\bdora\b", low) or (f.org_type == "bank_insurance" and f.jurisdiction == "eu"):
+    if _re_search(r"\bdora\b", low) or (f.org_type == "bank_insurance" and f.jurisdiction == "eu"):
         f.out_of_base_regulations.append("DORA")
-    if re.search(r"\bnis\s*2\b", low) or (f.annex_iii_domain == "critical_infra" and f.jurisdiction == "eu"):
+    if _re_search(r"\bnis\s*2\b", low) or (f.annex_iii_domain == "critical_infra" and f.jurisdiction == "eu"):
         f.out_of_base_regulations.append("NIS2")
 
     # 15. Intention globale (les signaux secondaires restent conservés dans secondary_signals)
@@ -425,7 +442,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         c in f.components
         for c in ("rag_vector_db", "agent_autonomous", "multi_agent", "mcp_tools", "mlops_pipeline", "inference_api", "edge_iot", "siem_soc", "predictive_scoring", "biometrics", "media_generation")
     )
-    has_build_internal_ai = bool(re.search(
+    has_build_internal_ai = bool(_re_search(
         r"\b(déployer\s+un\s+(?:chatbot|assistant|llm|outil\s+ia)|construire\s+un|mettre\s+en\s+place\s+un\s+(?:chatbot|assistant|llm))\b",
         low,
     )) and any(c in f.components for c in ("llm", "chatbot", "rag_vector_db", "agent_autonomous"))
@@ -453,7 +470,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     risk_score = 0
     if f.query_intent == "regulatory_lookup":
         compliance_score += 5
-    if re.search(r"\b(conformit[ée]|conforme\b|compliance|obligations?\s+(?:l[ée]gales?|r[ée]glementaires?|ai\s*act)|r[èe]gles?\s+de\s+transparence|qualification|dpo|juridique|fria|audit\s+r[ée]glementaire|amendes?|sanctions?|[ée]ch[ée]ances?|calendrier|iso\s*(?:\/iec\s*)?42001|certification|marque\s+blanche|importateur)\b", low):
+    if _re_search(r"\b(conformit[ée]|conforme\b|compliance|obligations?\s+(?:l[ée]gales?|r[ée]glementaires?|ai\s*act)|r[èe]gles?\s+de\s+transparence|qualification|dpo|juridique|fria|audit\s+r[ée]glementaire|amendes?|sanctions?|[ée]ch[ée]ances?|calendrier|iso\s*(?:\/iec\s*)?42001|certification|marque\s+blanche|importateur)\b", low):
         compliance_score += 4
     if f.annex_iii_domain != "none" or f.annex_i_product_safety or f.prohibited_cues != "none" or f.art25_requalification_cues:
         compliance_score += 2
@@ -462,7 +479,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
 
     if f.query_intent in ("defend_against_ai_attack", "shadow_ai_governance"):
         risk_score += 4
-    if re.search(r"\b(s[ée]curis\w*|risques?|menaces?|attaques?|sc[ée]narios?\s+d['’]attaque|chemins?\s+d['’]attaque|vuln[ée]rabilit[ée]s?|pentest|red\s*team|mitre\s*atlas|d3fend|owasp|soc|siem|edr|injection|empoisonnement|exfiltration|vol\s+de\s+mod[èe]le|ebios|architecture)\b", low):
+    if _re_search(r"\b(s[ée]curis\w*|risques?|menaces?|attaques?|sc[ée]narios?\s+d['’]attaque|chemins?\s+d['’]attaque|vuln[ée]rabilit[ée]s?|pentest|red\s*team|mitre\s*atlas|d3fend|owasp|soc|siem|edr|injection|empoisonnement|exfiltration|vol\s+de\s+mod[èe]le|ebios|architecture)\b", low):
         risk_score += 3
     if any(c in f.components for c in ("agent_autonomous", "multi_agent", "mcp_tools", "rag_vector_db", "siem_soc", "mlops_pipeline", "inference_api", "edge_iot")):
         risk_score += 2
@@ -492,10 +509,11 @@ async def extract_fact_sheet_semantic(
         llm_client is not None
         and llm_client.provider not in ("none", "off", "disabled", "")
         and base.query_intent == "build_or_deploy_ai"
-        and len(text.strip()) >= 28
+        and len(text.strip()) >= 24
         and (
             not base.components
-            or len(base.components) == 1 and base.components[0] in ("llm", "third_party_saas")
+            or base.actor_role == "unknown"
+            or (len(base.components) == 1 and base.components[0] in ("llm", "third_party_saas"))
         )
         and base.prohibited_cues == "none"
     )
@@ -542,13 +560,12 @@ async def extract_fact_sheet_semantic(
     valid_ctrls = {"sso_auth", "waf_gateway", "dlp_filtering", "encryption_kms", "sandbox_isolation", "read_only_access", "human_validation_full", "human_validation_threshold", "siem_connected"}
     valid_a3 = {"none", "employment_hr", "credit_scoring", "biometrics", "critical_infra", "education", "law_enforcement", "essential_services"}
 
-    # Invariant absolu : ne JAMAIS basculer en regulatory_lookup si un système concret (composants / média synthétique) est décrit
+    # Invariant absolu : le repli sémantique enrichit les attributs techniques/domaine mais ne détourne jamais
+    # query_intent vers regulatory_lookup ou defend_against_ai_attack (déjà détectés de façon fiable en déterministe).
     llm_intent = out.get("query_intent")
-    has_concrete_system = bool(base.components or (out.get("components") or []) or base.generates_synthetic_media or out.get("generates_synthetic_media") is True)
-    if llm_intent in valid_intents and base.query_intent == "build_or_deploy_ai":
-        if not (llm_intent == "regulatory_lookup" and has_concrete_system):
-            base.query_intent = llm_intent
-    if out.get("display_mode") in valid_modes and not base.requested_frameworks and not base.asks_sanctions_or_dates:
+    if llm_intent == "shadow_ai_governance" and base.query_intent == "build_or_deploy_ai" and not base.components:
+        base.query_intent = llm_intent
+    if out.get("display_mode") in valid_modes and base.display_mode != "compliance_audit" and not base.requested_frameworks and not base.asks_sanctions_or_dates:
         base.display_mode = out["display_mode"]
     if base.actor_role == "unknown" and out.get("actor_role") in valid_roles:
         base.actor_role = out["actor_role"]
@@ -598,7 +615,7 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
         return [x for x in lst if x not in to_drop]
 
     # 0. Bascule d'intention ou remise à zéro partielle ("ce n'est plus un projet interne", "juste un chatbot")
-    if delta.query_intent == "defend_against_ai_attack" and re.search(
+    if delta.query_intent == "defend_against_ai_attack" and _re_search(
         r"\b(plus\s+(?:du\s+tout\s+)?un\s+projet|en\s+fait\s+on\s+subit|finalement\s+.*subit)\b",
         low,
     ):
@@ -610,7 +627,7 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
         patched.negations = []
         return patched
 
-    if re.search(r"\b(juste\s+un\s+chatbot|uniquement\s+un\s+chatbot|simple\s+chatbot)\b", low):
+    if _re_search(r"\b(juste\s+un\s+chatbot|uniquement\s+un\s+chatbot|simple\s+chatbot)\b", low):
         patched.components = ["chatbot"]
         patched.action_capabilities = ["read_only"]
         patched.annex_iii_domain = "none"
@@ -620,19 +637,19 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
         return patched
 
     # 1. Passage en lecture seule / retrait d'actions d'écriture / suppression MCP / agent / RAG
-    goes_read_only = bool(re.search(
+    goes_read_only = bool(_re_search(
         r"\b(lecture\s+seule|read-?only|sans\s+(?:écriture|ecriture|action\s+d['’]écriture|remboursement|virement|paiement))\b",
         low,
     ))
-    drops_mcp = bool(re.search(
+    drops_mcp = bool(_re_search(
         r"\b(sans\s+(?:serveur\s+)?mcp|retire\w*\s+(?:le\s+)?(?:serveur\s+)?mcp|supprime\w*\s+(?:le\s+)?(?:serveur\s+)?mcp|plus\s+de\s+(?:serveur\s+)?mcp)\b",
         low,
     ))
-    drops_agent = bool(re.search(
+    drops_agent = bool(_re_search(
         r"\b(sans\s+agent\w*|retire\w*\s+l['’]agent|supprime\w*\s+l['’]agent|plus\s+d['’]agent|pas\s+d['’]agent)\b",
         low,
     ))
-    drops_rag = bool(re.search(
+    drops_rag = bool(_re_search(
         r"\b(sans\s+(?:rag|base\s+vectorielle)|retire\w*\s+le\s+rag|supprime\w*\s+le\s+rag|plus\s+de\s+rag)\b",
         low,
     ))
@@ -648,7 +665,7 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
         # Un passage en lecture seule sans écriture supprime l'autonomie d'écriture agentique
         if drops_mcp or "mcp_tools" in patched.components:
             patched.components = _remove_any(patched.components, {"mcp_tools"})
-        if not re.search(r"\b(garde\w*\s+l['’]agent|agent\s+en\s+lecture)\b", low):
+        if not _re_search(r"\b(garde\w*\s+l['’]agent|agent\s+en\s+lecture)\b", low):
             patched.components = _remove_any(patched.components, {"agent_autonomous", "multi_agent"})
     if drops_mcp:
         patched.components = _remove_any(patched.components, {"mcp_tools"})
@@ -686,12 +703,12 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
     # 3. Contrôles existants vs contrôles manquants (réconciliation symétrique)
     _add_unique(patched.existing_controls, delta.existing_controls)
     _add_unique(patched.missing_controls, delta.missing_controls)
-    if "rag_acl" in delta.existing_controls or re.search(r"\b(cloisonnement\s+(?:acl|rbac|strict|par\s+utilisateur)|acl\s+strict)\b", low):
+    if "rag_acl" in delta.existing_controls or _re_search(r"\b(cloisonnement\s+(?:acl|rbac|strict|par\s+utilisateur)|acl\s+strict)\b", low):
         _add_unique(patched.existing_controls, ["rag_acl"])
         patched.missing_controls = _remove_any(patched.missing_controls, {"no_rag_acl"})
-    if re.search(r"\b(rate\s*limit\w*|limitation\s+de\s+débit|quotas?)\b", low) and not _has_negated(low, r"rate\s*limit\w*|limitation\s+de\s+débit|quota"):
+    if _re_search(r"\b(rate\s*limit\w*|limitation\s+de\s+débit|quotas?)\b", low) and not _has_negated(low, r"rate\s*limit\w*|limitation\s+de\s+débit|quota"):
         patched.missing_controls = _remove_any(patched.missing_controls, {"no_rate_limit"})
-    if re.search(r"\b(signature|cosign|safetensors|sbom|ai-bom|scan\s+d['’]artefacts)\b", low) and not _has_negated(low, r"signature|scan"):
+    if _re_search(r"\b(signature|cosign|safetensors|sbom|ai-bom|scan\s+d['’]artefacts)\b", low) and not _has_negated(low, r"signature|scan"):
         patched.missing_controls = _remove_any(patched.missing_controls, {"no_integrity_check"})
     if "no_rag_acl" in delta.missing_controls:
         patched.existing_controls = _remove_any(patched.existing_controls, {"rag_acl"})
@@ -712,7 +729,7 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
         patched.actor_role = delta.actor_role
     if delta.art25_requalification_cues:
         _add_unique(patched.art25_requalification_cues, delta.art25_requalification_cues)
-    if re.search(r"\b(sans\s+marque\s+blanche|pas\s+de\s+marque\s+blanche|ni\s+(?:de\s+)?marque\s+blanche|pas\s+de\s+revente|usage\s+purement\s+interne)\b", low):
+    if _re_search(r"\b(sans\s+marque\s+blanche|pas\s+de\s+marque\s+blanche|ni\s+(?:de\s+)?marque\s+blanche|pas\s+de\s+revente|usage\s+purement\s+interne)\b", low):
         patched.art25_requalification_cues = _remove_any(patched.art25_requalification_cues, {"white_label_rebrand"})
     if delta.model_origin != "unknown":
         patched.model_origin = delta.model_origin
@@ -728,7 +745,7 @@ def patch_fact_sheet(base: SystemFactSheet, refinement: str) -> SystemFactSheet:
     # 6. Qualifications réglementaires (Annexe III, Annexe I, Art. 6(3), Art. 5)
     if delta.annex_iii_domain != "none":
         patched.annex_iii_domain = delta.annex_iii_domain
-    elif re.search(r"\b(hors\s+(?:rh|recrutement|crédit|annexe\s*iii)|pas\s+de\s+(?:recrutement|scoring|biométrie))\b", low):
+    elif _re_search(r"\b(hors\s+(?:rh|recrutement|crédit|annexe\s*iii)|pas\s+de\s+(?:recrutement|scoring|biométrie))\b", low):
         patched.annex_iii_domain = "none"
     if delta.annex_i_product_safety:
         patched.annex_i_product_safety = True
