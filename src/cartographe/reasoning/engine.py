@@ -248,6 +248,20 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             gap_note="Revue juridique bloquante indispensable avant toute poursuite du projet (plafond de sanction maximal Art. 99(3)).",
         ))
 
+    if "child_vulnerability_art5_1_b" in f.secondary_signals:
+        rules.append(ApplicableRule(
+            rule_id="R-AI-05-1B",
+            article_ref="Art. 5(1)(b)",
+            article_num=5,
+            title_fr="Art. 5(1)(b) — Vigilance exploitation de la vulnérabilité liée à l'âge (enfants / jouets)",
+            severity="alerte_critique",
+            condition_matched="Système d'IA interagissant avec des enfants / intégré dans un jouet",
+            compliance_status="a_verifier",
+            effective_date="En vigueur · 2 fév. 2025",
+            deliverable_fr="Revue juridique & garde-fous anti-manipulation pour mineurs (Art. 5(1)(b))",
+            gap_note="Vérifier que le dialogue vocal n'exploite jamais la vulnérabilité liée à l'âge d'un enfant pour influencer dangereusement son comportement (pratique interdite Art. 5(1)(b)).",
+        ))
+
     # 2. Art. 4 (Maîtrise de l'IA)
     if f.actor_role in ("provider", "deployer", "unknown"):
         rules.append(ApplicableRule(

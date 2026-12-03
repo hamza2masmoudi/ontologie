@@ -203,18 +203,18 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     # 6. Composants techniques universels (FR + EN)
     comp_rules = [
         ("llm", r"\b(llm|gpt\S*|chatgpt|copilot|llama|mistral|claude|qwen|gemini|ia\s+générative|gen\s*ai|generative\s+ai|génératif|gpai|modèle\s+de\s+langage|language\s+model|rédige\s+automatiquement)\b"),
-        ("chatbot", r"\b(chatbot|bot\s+conversationnel|assistant\s+conversationnel|chat\s+assistant)\b"),
+        ("chatbot", r"\b(chatbot|bot\s+conversationnel|assistant\s+conversationnel|chat\s+assistant|qui\s+dialogue\s+avec)\b"),
         ("rag_vector_db", r"\b(rag|base\s+vectorielle|index\s+vectoriel|vector\s*(?:db|database|store|index)|faiss|embedding\w*|base\s+documentaire|qdrant|pinecone|pgvector)\b"),
         ("agent_autonomous", r"\b(agen\w*\s+ia|agent\s+autonome|agentique|agentic|autonomous\s+(?:llm\s+|ai\s+)?agent|ai\s+agent|llm\s+agent|un\s+agent\s+qui\b|l['’]agent\s+(?:peut|exécute|appelle|push|crée|modifie|génère))\b"),
         ("multi_agent", r"\b(multi-?agents?|agent-?to-?agent|a2a|orchestrateur\s+d['’]agents?|mémoire\s+persistante|persistent\s+memory|swarm)\b"),
         ("mcp_tools", r"\b(mcp|serveur\s+mcp|mcp\s+server|tool\s*use|function\s+calling|appel\w*\s+(?:notre\s+|des\s+|l['’])?(?:api|erp)|writing\s+to\s+(?:our\s+)?erp)\b"),
         ("mlops_pipeline", r"\b(mlops|ci\/cd|kubeflow|mlflow|registre\s+de\s+modèles?|model\s+registry|pipeline\s+d['’]entraînement|training\s+pipeline|feature\s+store|safetensors|huggingface|pickle|artefact\w*\s+modèle)\b"),
         ("inference_api", r"\b(api\s+d['’\s]inférence|inference\s+api|model\s+serving|endpoint\s+(?:d['’\s]inférence|modèle|public)|vllm|triton|vol\s+de\s+modèle|model\s+extraction|membership\s+inference|inversion\s+de\s+modèle|requêtes?\s+automatisées?\s+sur\s+(?:notre|une)\s+api)\b"),
-        ("edge_iot", r"\b(edge\s*ai|ia\s+embarquée|embarqu[ée]\w*|embedded\s+ai|iot|vision\s+par\s+ordinateur|computer\s+vision|chariots?\s+autonomes?|robots?\s+industriels?|véhicule\w*\s+autonome\w*|drone\w*|on-?device|dispositif\s+médical)\b"),
+        ("edge_iot", r"\b(edge\s*ai|ia\s+embarquée|embarqu[ée]\w*|embedded\s+ai|iot|vision\s+par\s+ordinateur|computer\s+vision|chariots?\s+autonomes?|robots?\s+industriels?|véhicule\w*\s+autonome\w*|drone\w*|on-?device|dispositif\s+médical|jouets?\b|int[ée]gr[ée]r?\s+dans\s+un\s+jouet)\b"),
         ("third_party_saas", r"\b(saas|fournisseur\s+tiers|éditeur\s+(?:tiers|américain)|audit\s+fournisseur|vendor\s+ai|crm\s+ia|sirh|ai-?bom|marque\s+blanche)\b"),
         ("predictive_scoring", r"\b(scoring|notation|pré-?sélection|classement\s+automatis|prédictif|predictif|credit\s+score|cv\s+screening|resume\s+screening)\b"),
         ("biometrics", r"\b(biométri\w*|biometri\w*|reconnaissance\s+faciale|facial\s+recognition|empreinte)\b"),
-        ("media_generation", r"\b(deepfakes?|vidéos?\s+synthétiques?|videos?\s+synthetiques?|voix\s+clon\w*|voice\s+clon\w*|synthetic\s+(?:media|video|audio|voice)|g[ée]n[éeè]r\w*\s+(?:des\s+|d['’])?(?:images?|photos?|vidéos?|videos?|audio|voix|contenus?\s+synthétiques?)|synthèse\s+vocale)\b"),
+        ("media_generation", r"\b(deepfakes?|vid[ée]os?\s+synth[ée]tiques?|voix\s+clon\w*|voice\s+clon\w*|synthetic\s+(?:media|video|audio|voice)|g[ée]n[éeè]r(?:ation|e|ent|er|\w*)\s+(?:des\s+|d['’])?(?:images?|photos?|vid[ée]os?|audio|voix|contenus?\s+synth[ée]tiques?)|synth[èe]se\s+vocale)\b"),
         ("siem_soc", r"\b(soc|siem|edr|xdr|cti|triage\s+d['’]alertes|alert\s+triage|confinement\s+edr)\b"),
     ]
     for cname, pat in comp_rules:
@@ -375,10 +375,10 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     ):
         f.annex_iii_domain = "essential_services"
 
-    # 13b. Annexe I (Composant de sécurité de produit réglementé : machines réglementées, chariots/véhicules autonomes, dispositifs médicaux MDR)
+    # 13b. Annexe I (Composant de sécurité de produit réglementé : machines réglementées, chariots/véhicules autonomes, dispositifs médicaux MDR, jouets 2009/48/CE)
     # Exclut explicitement "machine virtuelle" et "robot aspirateur" (faux positifs)
     low_no_vm = re.sub(r"\b(machines?\s+virtuelles?|robots?\s+aspirateurs?|virtual\s+machines?)\b", " ", low)
-    if is_medical_device_ce or (
+    if is_medical_device_ce or _has_affirmative(low_no_vm, r"\b(jouets?\b|toy\s+safety)\b") or (
         "edge_iot" in f.components
         and _has_affirmative(
             low_no_vm,
@@ -386,6 +386,9 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         )
     ):
         f.annex_i_product_safety = True
+
+    if _has_affirmative(low, r"\b(enfants?|mineurs?|children|minors?|jouets?)\b"):
+        f.secondary_signals.append("child_vulnerability_art5_1_b")
 
     # 13c. Indice de dérogation Art. 6(3) (tâche préparatoire étroite, hors profilage)
     if _has_affirmative(
@@ -450,9 +453,9 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     risk_score = 0
     if f.query_intent == "regulatory_lookup":
         compliance_score += 5
-    if re.search(r"\b(conformit[ée]|compliance|obligations?\s+(?:l[ée]gales?|r[ée]glementaires?|ai\s*act)|qualification|dpo|juridique|fria|audit\s+r[ée]glementaire|amendes?|sanctions?|[ée]ch[ée]ances?|calendrier|iso\s*(?:\/iec\s*)?42001|certification|marque\s+blanche|importateur)\b", low):
-        compliance_score += 3
-    if f.annex_iii_domain != "none" or f.prohibited_cues != "none" or f.art25_requalification_cues:
+    if re.search(r"\b(conformit[ée]|conforme\b|compliance|obligations?\s+(?:l[ée]gales?|r[ée]glementaires?|ai\s*act)|r[èe]gles?\s+de\s+transparence|qualification|dpo|juridique|fria|audit\s+r[ée]glementaire|amendes?|sanctions?|[ée]ch[ée]ances?|calendrier|iso\s*(?:\/iec\s*)?42001|certification|marque\s+blanche|importateur)\b", low):
+        compliance_score += 4
+    if f.annex_iii_domain != "none" or f.annex_i_product_safety or f.prohibited_cues != "none" or f.art25_requalification_cues:
         compliance_score += 2
     if "ai-act" in f.requested_frameworks or "iso-42001" in f.requested_frameworks:
         compliance_score += 2
