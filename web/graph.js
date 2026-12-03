@@ -388,17 +388,48 @@ export function renderFullGraph(containerEl, graphData, { onNodeClick } = {}) {
     return cy;
 }
 
+export const COMPLIANCE_REFERENTIELS = new Set([
+    'ai-act',
+    'iso-42001',
+    'nist-ai-rmf',
+    'nist-csf-2-0',
+    'internal-excel',
+]);
+
+export const RISK_REFERENTIELS = new Set([
+    'mitre-atlas',
+    'owasp-llm-2026',
+    'owasp-llm-2025',
+    'owasp-agentic-2026',
+    'mitre-d3fend',
+    'nist-800-53-r5',
+    'nist-ai-100-2',
+    'nist-ai-600-1',
+    'nist-cyber-ai-profile',
+    'nist-csf-2-0',
+]);
+
+export function filterReferentielsForMode(parRefList, activeMode, requestedFrameworks = []) {
+    const list = parRefList || [];
+    if (!list.length) return [];
+    const reqSet = new Set(requestedFrameworks || []);
+    const allowed = activeMode === 'compliance_audit' ? COMPLIANCE_REFERENTIELS : RISK_REFERENTIELS;
+    const filtered = list.filter(pr => {
+        const id = pr.referentiel || pr.id;
+        return allowed.has(id) || reqSet.has(id);
+    });
+    return filtered.length ? filtered : list;
+}
+
 /**
- * 2e vue : Cartographie en étoile / araignée centrée sur les référentiels mobilisés.
- * - Centre : le système analysé (rôle / intention)
- * - Anneau 1 : hubs des référentiels mobilisés (couleurs officielles, clic = isoler la branche)
- * - Anneau 2 : principaux éléments officiels par référentiel (clic = ouvrir la modale officielle)
- * - Fils transversaux : ponts réels du graphe (MITIGATES, MAPS_TO, CAUSES, SANCTIONED_BY) entre référentiels
+ * 2e vue : Cartographie en étoile / araignée centrée sur les référentiels mobilisés,
+ * filtrée selon la vue active (Conformité & Gouvernance vs Risques & Cyber).
  */
-export function renderReferentielSpiderGraph(containerEl, analysis, { onNodeClick } = {}) {
+export function renderReferentielSpiderGraph(containerEl, analysis, { onNodeClick, activeMode = 'risk_direct' } = {}) {
     if (typeof cytoscape === 'undefined' || !containerEl || !analysis) return null;
 
-    const parRef = analysis.par_referentiel || [];
+    const reqFws = analysis.reasoning_report?.fact_sheet?.requested_frameworks || [];
+    const parRef = filterReferentielsForMode(analysis.par_referentiel || [], activeMode, reqFws);
     if (!parRef.length) return null;
 
     const bucketsOrder = [
@@ -442,9 +473,9 @@ export function renderReferentielSpiderGraph(containerEl, analysis, { onNodeClic
     const centerLabel = role ? `Votre système\n(${role})` : 'Votre système IA';
 
     const nHubs = hubs.length;
-    const maxLeavesPerHub = nHubs <= 5 ? 4 : nHubs <= 8 ? 3 : 2;
-    const R1 = Math.max(205, nHubs * 26);
-    const R2 = R1 + 195;
+    const maxLeavesPerHub = nHubs === 1 ? 8 : nHubs <= 5 ? 4 : nHubs <= 8 ? 3 : 2;
+    const R1 = nHubs === 1 ? 0 : Math.max(205, nHubs * 26);
+    const R2 = nHubs === 1 ? 235 : R1 + 195;
     const sectorSpan = (2 * Math.PI) / nHubs;
 
     const hexTint = (hex, ratio = 0.12) => {
@@ -460,91 +491,138 @@ export function renderReferentielSpiderGraph(containerEl, analysis, { onNodeClic
     const elements = [];
     const shownItemToHub = new Map();
 
-    // Centre de l'étoile
-    elements.push({
-        group: 'nodes',
-        data: {
-            id: 'sp:center',
-            label: centerLabel,
-        },
-        position: { x: 0, y: 0 },
-        classes: 'sp-center',
-    });
-
-    hubs.forEach((hub, hi) => {
-        // Démarrer en haut (-PI/2) pour une répartition équilibrée
-        const angle = -Math.PI / 2 + hi * sectorSpan;
-        const hx = Math.round(R1 * Math.cos(angle));
-        const hy = Math.round(R1 * Math.sin(angle));
-        const hubNodeId = `sp:ref:${hub.refId}`;
-
+    // Si 1 seul référentiel retenu (ex. question pure AI Act), placer ce référentiel au centre et éclater ses éléments sur 360°
+    if (nHubs === 1) {
+        const only = hubs[0];
         elements.push({
             group: 'nodes',
             data: {
-                id: hubNodeId,
-                label: `${hub.label}\n${hub.totalCount} élém.`,
-                refId: hub.refId,
-                color: hub.color,
+                id: 'sp:center',
+                label: `${only.label}\n(${only.totalCount} élém.)`,
             },
-            position: { x: hx, y: hy },
-            classes: 'sp-hub',
+            position: { x: 0, y: 0 },
+            classes: 'sp-center',
         });
-
-        elements.push({
-            group: 'edges',
-            data: {
-                id: `sp:spoke:${hi}`,
-                source: 'sp:center',
-                target: hubNodeId,
-                color: hub.color,
-            },
-            classes: 'sp-spoke',
-        });
-
-        // Feuilles sur l'anneau externe, réparties en éventail dans le secteur du référentiel
-        const leaves = hub.items.slice(0, maxLeavesPerHub);
-        const lCount = leaves.length;
-        const fanSpread = Math.min(sectorSpan * 0.78, Math.max(0.32, (lCount - 1) * 0.24));
-
+        const leaves = only.items.slice(0, maxLeavesPerHub);
+        const stepA = (2 * Math.PI) / Math.max(1, leaves.length);
         leaves.forEach((entry, li) => {
-            const frac = lCount === 1 ? 0 : (li / (lCount - 1)) - 0.5;
-            const leafAngle = angle + frac * fanSpread;
-            const radialJitter = (lCount >= 3 && li % 2 === 1) ? 38 : 0;
-            const rLeaf = R2 + radialJitter;
-            const lx = Math.round(rLeaf * Math.cos(leafAngle));
-            const ly = Math.round(rLeaf * Math.sin(leafAngle));
-
+            const a = -Math.PI / 2 + li * stepA;
+            const lx = Math.round(R2 * Math.cos(a));
+            const ly = Math.round(R2 * Math.sin(a));
             const rawTitle = (entry.item.title || entry.item.source_ref || '').trim();
             const shortTitle = rawTitle.length > 44 ? rawTitle.slice(0, 42).trim() + '…' : rawTitle;
             const leafId = `sp:item:${entry.item.id}`;
-            shownItemToHub.set(entry.item.id, { leafId, refId: hub.refId });
-
             elements.push({
                 group: 'nodes',
                 data: {
                     id: leafId,
                     itemId: entry.item.id,
-                    referentiel: hub.refId,
+                    referentiel: only.refId,
                     label: shortTitle,
-                    color: hub.color,
-                    bgTint: hexTint(hub.color, 0.13),
+                    color: only.color,
+                    bgTint: hexTint(only.color, 0.14),
                 },
                 position: { x: lx, y: ly },
                 classes: 'sp-leaf',
+            });
+            elements.push({
+                group: 'edges',
+                data: {
+                    id: `sp:spoke:0:${li}`,
+                    source: 'sp:center',
+                    target: leafId,
+                    color: only.color,
+                },
+                classes: 'sp-spoke',
+            });
+        });
+    } else {
+        // Centre de l'étoile
+        elements.push({
+            group: 'nodes',
+            data: {
+                id: 'sp:center',
+                label: centerLabel,
+            },
+            position: { x: 0, y: 0 },
+            classes: 'sp-center',
+        });
+
+        hubs.forEach((hub, hi) => {
+            // Démarrer en haut (-PI/2) pour une répartition équilibrée
+            const angle = -Math.PI / 2 + hi * sectorSpan;
+            const hx = Math.round(R1 * Math.cos(angle));
+            const hy = Math.round(R1 * Math.sin(angle));
+            const hubNodeId = `sp:ref:${hub.refId}`;
+
+            elements.push({
+                group: 'nodes',
+                data: {
+                    id: hubNodeId,
+                    label: `${hub.label}\n${hub.totalCount} élém.`,
+                    refId: hub.refId,
+                    color: hub.color,
+                },
+                position: { x: hx, y: hy },
+                classes: 'sp-hub',
             });
 
             elements.push({
                 group: 'edges',
                 data: {
-                    id: `sp:twig:${hi}:${li}`,
-                    source: hubNodeId,
-                    target: leafId,
+                    id: `sp:spoke:${hi}`,
+                    source: 'sp:center',
+                    target: hubNodeId,
                     color: hub.color,
                 },
-                classes: 'sp-twig',
+                classes: 'sp-spoke',
+            });
+
+            // Feuilles sur l'anneau externe, réparties en éventail dans le secteur du référentiel
+            const leaves = hub.items.slice(0, maxLeavesPerHub);
+            const lCount = leaves.length;
+            const fanSpread = Math.min(sectorSpan * 0.78, Math.max(0.32, (lCount - 1) * 0.24));
+
+            leaves.forEach((entry, li) => {
+                const frac = lCount === 1 ? 0 : (li / (lCount - 1)) - 0.5;
+                const leafAngle = angle + frac * fanSpread;
+                const radialJitter = (lCount >= 3 && li % 2 === 1) ? 38 : 0;
+                const rLeaf = R2 + radialJitter;
+                const lx = Math.round(rLeaf * Math.cos(leafAngle));
+                const ly = Math.round(rLeaf * Math.sin(leafAngle));
+
+                const rawTitle = (entry.item.title || entry.item.source_ref || '').trim();
+                const shortTitle = rawTitle.length > 44 ? rawTitle.slice(0, 42).trim() + '…' : rawTitle;
+                const leafId = `sp:item:${entry.item.id}`;
+                shownItemToHub.set(entry.item.id, { leafId, refId: hub.refId });
+
+                elements.push({
+                    group: 'nodes',
+                    data: {
+                        id: leafId,
+                        itemId: entry.item.id,
+                        referentiel: hub.refId,
+                        label: shortTitle,
+                        color: hub.color,
+                        bgTint: hexTint(hub.color, 0.13),
+                    },
+                    position: { x: lx, y: ly },
+                    classes: 'sp-leaf',
+                });
+
+                elements.push({
+                    group: 'edges',
+                    data: {
+                        id: `sp:twig:${hi}:${li}`,
+                        source: hubNodeId,
+                        target: leafId,
+                        color: hub.color,
+                    },
+                    classes: 'sp-twig',
+                });
             });
         });
-    });
+    }
 
     // Fils transversaux de toile d'araignée : vrais ponts inter-référentiels issus du graphe
     const crossEdgeTypes = new Set(['MITIGATES', 'MAPS_TO', 'CAUSES', 'SANCTIONED_BY', 'REQUIRES', 'ACHIEVES']);

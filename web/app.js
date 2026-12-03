@@ -6,6 +6,8 @@ import {
     renderReferentielSpiderGraph,
     renderFullGraph,
     highlightDecisionScenario,
+    filterReferentielsForMode,
+    COMPLIANCE_REFERENTIELS,
     REFERENTIEL_COLORS,
     REFERENTIEL_LABELS,
 } from './graph.js';
@@ -524,7 +526,14 @@ function filterDecisionGraphForMode(decisionGraph, mode) {
     if (isRegLookup) return decisionGraph;
 
     const nodes = decisionGraph.nodes
-        .filter(n => n.id === 'dg:context' || n.role_kind === 'obligation' || n.role_kind === 'sanction' || n.role_kind === 'barrier')
+        .filter(n => {
+            if (n.id === 'dg:context' || n.role_kind === 'obligation' || n.role_kind === 'sanction') return true;
+            // En vue Conformité, ne garder que les mesures issues de référentiels de gouvernance/conformité (zéro MITRE/OWASP)
+            if (n.role_kind === 'barrier') {
+                return !n.referentiel || COMPLIANCE_REFERENTIELS.has(n.referentiel);
+            }
+            return false;
+        })
         .map(n => {
             if (n.id === 'dg:context') return { ...n, col: 0 };
             if (n.role_kind === 'obligation' || n.role_kind === 'sanction') return { ...n, col: 1 };
@@ -775,10 +784,12 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
         return { id: r.referentiel, version: r.version, count, data: r, fallback: firstTitles };
     }).filter(x => x.count > 0);
 
+    const reqFws = rr.fact_sheet?.requested_frameworks || [];
+    const complianceRefCounts = filterReferentielsForMode(refCounts, 'compliance_audit', reqFws);
     const canSwitchLens = isRiskMode ? (rules.length > 0 || refCounts.length > 0) : scenarios.length > 0;
     const primaryContentHtml = isRiskMode
         ? renderRiskScenariosBlock(scenarios, actions)
-        : renderComplianceBlock(rules, excludedReasons, rr.compliance_posture || '', refCounts, analysis._refSummaries);
+        : renderComplianceBlock(rules, excludedReasons, rr.compliance_posture || '', complianceRefCounts, analysis._refSummaries);
 
     const filteredDecisionGraph = filterDecisionGraphForMode(analysis.decision_graph, activeMode);
 
@@ -917,7 +928,7 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null) {
             if (currentCy) { currentCy.destroy(); currentCy = null; }
             const gmode = btn.dataset.gmode;
             if (gmode === 'radial') {
-                currentCy = renderReferentielSpiderGraph(cyContainer, analysis, { onNodeClick: openById });
+                currentCy = renderReferentielSpiderGraph(cyContainer, analysis, { onNodeClick: openById, activeMode });
                 if (graphFoot) graphFoot.innerHTML = radialFootHtml;
             } else if (gmode === 'full') {
                 currentCy = renderFullGraph(cyContainer, analysis.graph, { onNodeClick: openById });
