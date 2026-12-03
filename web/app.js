@@ -23,6 +23,7 @@ let chatHistory = []; // [{ role: 'user'|'assistant', content: string }]
 let isBusy = false;
 let currentCy = null;
 let attachedDoc = null; // { filename, kind, pages_or_slides, extracted_text }
+let sessionAnalyses = []; // Historique RAM uniquement (R8 : max 6 entrées, zéro stockage disque)
 
 // ===== DOM =====
 const welcomeView = document.getElementById('welcome-view');
@@ -32,6 +33,9 @@ const inputText = document.getElementById('input-text');
 const btnAnalyze = document.getElementById('btn-analyze');
 const inputError = document.getElementById('input-error');
 const btnNewChat = document.getElementById('btn-new-chat');
+const recentMenu = document.getElementById('recent-menu');
+const recentMenuLabel = document.getElementById('recent-menu-label');
+const recentMenuList = document.getElementById('recent-menu-list');
 const itemModal = document.getElementById('item-modal');
 const qaModal = document.getElementById('qa-modal');
 const qaInput = document.getElementById('qa-input');
@@ -187,6 +191,51 @@ function setupListeners() {
     });
 }
 
+function saveToSessionHistory(text, displayPrompt, analysis) {
+    if (!analysis || !text) return;
+    const label = (displayPrompt || text).replace(/\s+/g, ' ').trim();
+    const shortLabel = label.length > 56 ? `${label.slice(0, 55)}…` : label;
+    const entry = { id: Date.now(), text, displayPrompt: displayPrompt || text, shortLabel, analysis };
+    sessionAnalyses = [entry, ...sessionAnalyses.filter(x => x.text !== text)].slice(0, 6);
+    renderSessionHistoryMenu();
+}
+
+function renderSessionHistoryMenu() {
+    if (!recentMenu || !recentMenuList || !recentMenuLabel) return;
+    if (sessionAnalyses.length < 2) {
+        recentMenu.hidden = true;
+        return;
+    }
+    recentMenu.hidden = false;
+    recentMenuLabel.textContent = `Récentes (${sessionAnalyses.length}) ▾`;
+    recentMenuList.innerHTML = sessionAnalyses.map(item => `
+        <button type="button" class="export-opt recent-opt ${item.analysis === currentAnalysis ? 'recent-opt-active' : ''}" data-recent-id="${item.id}" title="${escapeHtml(item.displayPrompt)}">
+            ${escapeHtml(item.shortLabel)}
+        </button>
+    `).join('');
+    recentMenuList.querySelectorAll('[data-recent-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const found = sessionAnalyses.find(x => String(x.id) === btn.dataset.recentId);
+            if (!found) return;
+            recentMenu.open = false;
+            activeBaseText = found.text;
+            currentAnalysis = found.analysis;
+            indexAnalysisItems(currentAnalysis);
+            welcomeView.hidden = true;
+            conversationView.hidden = false;
+            btnNewChat.hidden = false;
+            chatThread.innerHTML = '';
+            const turnEl = document.createElement('article');
+            turnEl.className = 'assistant-turn';
+            chatThread.appendChild(turnEl);
+            mainTurnEl = turnEl;
+            renderMainAnalysisTurn(turnEl, currentAnalysis, currentAnalysis._activeTab || 'summary');
+            renderSessionHistoryMenu();
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        });
+    });
+}
+
 // ===== 1. NOUVELLE ANALYSE =====
 async function startNewAnalysis(text, displayPrompt = null) {
     if (!text || isBusy) return;
@@ -242,6 +291,7 @@ async function startNewAnalysis(text, displayPrompt = null) {
 
         // Afficher immédiatement l'onglet Synthèse puis précharger en silence les vues détaillées et les pancartes
         currentAnalysis._displayPrompt = bubbleText;
+        saveToSessionHistory(text, bubbleText, currentAnalysis);
         renderMainAnalysisTurn(turnEl, currentAnalysis, 'summary');
 
         const bgPayload = { text, options: reqOptions };
@@ -295,10 +345,11 @@ async function fetchScenarioNarratives(turnEl, payload, analysisRef) {
         const data = await resp.json();
         if (analysisRef !== currentAnalysis) return;
         analysisRef._scenarioNarratives = data.narratives || {};
+        const sec = data.elapsed_ms != null ? ` · ${(data.elapsed_ms / 1000).toFixed(1)} s` : '';
+        analysisRef._scenarioMeta = `Scénarios reformulés en langage clair (${data.llm_model || 'local'}${sec}) · Ancrés sur le graphe officiel`;
         applyScenarioNarrativesToDom(turnEl, analysisRef._scenarioNarratives);
-        if (statusNote && (analysisRef._activeMode || analysisRef.display_mode) === 'risk_direct') {
-            const sec = data.elapsed_ms != null ? ` · ${(data.elapsed_ms / 1000).toFixed(1)} s` : '';
-            statusNote.textContent = `Scénarios reformulés en langage clair (${data.llm_model || 'local'}${sec}) · Ancrés sur le graphe officiel`;
+        if (statusNote && analysisRef._activeTab === 'risks') {
+            statusNote.textContent = analysisRef._scenarioMeta;
         }
     } catch {
         // Les scénarios déterministes issus du graphe sont déjà affichés
@@ -614,7 +665,7 @@ function renderComplianceRuleCard(r) {
     `;
 }
 
-function renderComplianceBlock(rules, excludedReasons, posture, refCounts, cachedSummaries) {
+function renderComplianceBlock(rules, excludedReasons, posture) {
     const topRules = rules.slice(0, 4);
     const moreRules = rules.slice(4);
     return `
@@ -637,7 +688,7 @@ function renderComplianceBlock(rules, excludedReasons, posture, refCounts, cache
                     </details>
                 ` : ''}
             </div>
-        ` : ''}
+        ` : '<div class="empty-tab-card">Aucune obligation AI Act spécifique détectée sur cette saisie. Consultez l\'onglet <strong>Référentiels</strong> pour les bonnes pratiques de gouvernance.</div>'}
 
         ${excludedReasons.length ? `
             <details class="excluded-compact">
@@ -647,38 +698,6 @@ function renderComplianceBlock(rules, excludedReasons, posture, refCounts, cache
                 </ul>
             </details>
         ` : ''}
-
-        <div class="refs-section">
-            <div class="refs-head">
-                <span class="block-kicker">Référentiels mobilisés (${refCounts.length})</span>
-                <span class="block-sub">Résumé en langage clair · Dépliez pour consulter les extraits officiels</span>
-            </div>
-            <div class="ref-summary-grid">
-                ${refCounts.map(rc => {
-                    const col = REFERENTIEL_COLORS[rc.id] || '#475569';
-                    const lbl = REFERENTIEL_LABELS[rc.id] || rc.id;
-                    const cachedTxt = cachedSummaries?.[rc.id];
-                    return `
-                        <details class="ref-summary-card" data-ref-card="${escapeHtml(rc.id)}">
-                            <summary class="ref-summary-head">
-                                <div class="ref-summary-top">
-                                    <span class="ref-summary-name">
-                                        <span class="ref-dot" style="background:${col};width:8px;height:8px;"></span>
-                                        <strong>${escapeHtml(lbl)}</strong>
-                                        <span class="ref-chip-count">${rc.count}</span>
-                                    </span>
-                                    <span class="ref-expand-hint">Textes officiels ▾</span>
-                                </div>
-                                <div class="ref-summary-text ${cachedTxt ? '' : 'ref-summary-loading'}" data-ref-summary="${escapeHtml(rc.id)}" data-fallback="${escapeHtml(rc.fallback)}">
-                                    ${escapeHtml(cachedTxt || 'Reformulation en langage clair…')}
-                                </div>
-                            </summary>
-                            <div class="ref-summary-body" data-ref-body="${escapeHtml(rc.id)}"></div>
-                        </details>
-                    `;
-                }).join('')}
-            </div>
-        </div>
     `;
 }
 
@@ -832,13 +851,32 @@ function renderEnterpriseTabs(activeTab, scenariosCount, rulesCount, refCount) {
     `;
 }
 
-function renderAllReferentielsStage(refCounts, cachedSummaries, activeFilter = 'all') {
+function renderAllReferentielsStage(refCounts, cachedSummaries, activeFilter = 'all', searchQuery = '') {
     const riskCount = refCounts.filter(r => RISK_REFERENTIELS.has(r.id)).length;
     const compCount = refCounts.filter(r => COMPLIANCE_REFERENTIELS.has(r.id)).length;
+    const q = (searchQuery || '').trim().toLowerCase();
+    const listKeys = [
+        'obligations_exigences', 'recommandations_methodes', 'risques_techniques_attaque',
+        'vulnerabilites', 'dommages', 'objectifs_controle', 'mesures', 'sanctions_echeances',
+    ];
+    const matchesSearch = (rc) => {
+        if (!q) return true;
+        const lbl = (REFERENTIEL_LABELS[rc.id] || rc.id).toLowerCase();
+        if (lbl.includes(q) || rc.id.toLowerCase().includes(q)) return true;
+        if ((cachedSummaries?.[rc.id] || '').toLowerCase().includes(q)) return true;
+        for (const k of listKeys) {
+            for (const it of (rc.data?.[k] || [])) {
+                if (`${it.title || ''} ${it.source_ref || ''} ${it.short_summary || ''}`.toLowerCase().includes(q)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
     const visible = refCounts.filter(r => {
-        if (activeFilter === 'risk') return RISK_REFERENTIELS.has(r.id);
-        if (activeFilter === 'compliance') return COMPLIANCE_REFERENTIELS.has(r.id);
-        return true;
+        if (activeFilter === 'risk' && !RISK_REFERENTIELS.has(r.id)) return false;
+        if (activeFilter === 'compliance' && !COMPLIANCE_REFERENTIELS.has(r.id)) return false;
+        return matchesSearch(r);
     });
     return `
         <div class="all-refs-stage">
@@ -847,39 +885,44 @@ function renderAllReferentielsStage(refCounts, cachedSummaries, activeFilter = '
                     <span class="block-kicker">Bibliothèque des référentiels mobilisés</span>
                     <span class="block-sub">Dépliez un référentiel pour consulter tous les articles, techniques et mesures officiels reliés à votre cas</span>
                 </div>
-                <div class="ref-filter-pills">
-                    <button type="button" class="mode-link ${activeFilter === 'all' ? 'active' : ''}" data-ref-filter="all">Tous (${refCounts.length})</button>
-                    ${riskCount ? `<button type="button" class="mode-link ${activeFilter === 'risk' ? 'active' : ''}" data-ref-filter="risk">Risques &amp; Cyber (${riskCount})</button>` : ''}
-                    ${compCount ? `<button type="button" class="mode-link ${activeFilter === 'compliance' ? 'active' : ''}" data-ref-filter="compliance">Conformité &amp; Gouvernance (${compCount})</button>` : ''}
+                <div class="ref-controls-row">
+                    <input type="search" id="ref-search-input" class="ref-search-input" value="${escapeHtml(searchQuery)}" placeholder="Filtrer (ex. Art. 50, MCP, ISO…)" aria-label="Filtrer les référentiels" />
+                    <div class="ref-filter-pills">
+                        <button type="button" class="mode-link ${activeFilter === 'all' ? 'active' : ''}" data-ref-filter="all">Tous (${refCounts.length})</button>
+                        ${riskCount ? `<button type="button" class="mode-link ${activeFilter === 'risk' ? 'active' : ''}" data-ref-filter="risk">Risques (${riskCount})</button>` : ''}
+                        ${compCount ? `<button type="button" class="mode-link ${activeFilter === 'compliance' ? 'active' : ''}" data-ref-filter="compliance">Conformité (${compCount})</button>` : ''}
+                    </div>
                 </div>
             </div>
-            <div class="ref-summary-cards">
-                ${visible.map(rc => {
-                    const col = REFERENTIEL_COLORS[rc.id] || '#475569';
-                    const lbl = REFERENTIEL_LABELS[rc.id] || rc.id;
-                    const cachedTxt = cachedSummaries?.[rc.id];
-                    const lensTag = COMPLIANCE_REFERENTIELS.has(rc.id) ? 'Conformité' : 'Risques & Cyber';
-                    return `
-                        <details class="ref-summary-card" data-ref-card="${escapeHtml(rc.id)}">
-                            <summary class="ref-summary-head">
-                                <div class="ref-summary-top">
-                                    <span class="ref-summary-name">
-                                        <span class="ref-dot" style="background:${col};width:8px;height:8px;"></span>
-                                        <strong>${escapeHtml(lbl)}</strong>
-                                        <span class="ref-chip-count">${rc.count}</span>
-                                        <span class="tag">${lensTag}</span>
-                                    </span>
-                                    <span class="ref-expand-hint">Voir les ${rc.count} éléments ▾</span>
-                                </div>
-                                <div class="ref-summary-text ${cachedTxt ? '' : 'ref-summary-loading'}" data-ref-summary="${escapeHtml(rc.id)}" data-fallback="${escapeHtml(rc.fallback)}">
-                                    ${escapeHtml(cachedTxt || rc.fallback || 'Reformulation en langage clair…')}
-                                </div>
-                            </summary>
-                            <div class="ref-summary-body" data-ref-body="${escapeHtml(rc.id)}"></div>
-                        </details>
-                    `;
-                }).join('')}
-            </div>
+            ${visible.length ? `
+                <div class="ref-summary-cards">
+                    ${visible.map(rc => {
+                        const col = REFERENTIEL_COLORS[rc.id] || '#475569';
+                        const lbl = REFERENTIEL_LABELS[rc.id] || rc.id;
+                        const cachedTxt = cachedSummaries?.[rc.id];
+                        const lensTag = COMPLIANCE_REFERENTIELS.has(rc.id) ? 'Conformité' : 'Risques & Cyber';
+                        return `
+                            <details class="ref-summary-card" data-ref-card="${escapeHtml(rc.id)}">
+                                <summary class="ref-summary-head">
+                                    <div class="ref-summary-top">
+                                        <span class="ref-summary-name">
+                                            <span class="ref-dot" style="background:${col};width:8px;height:8px;"></span>
+                                            <strong>${escapeHtml(lbl)}</strong>
+                                            <span class="ref-chip-count">${rc.count}</span>
+                                            <span class="tag">${lensTag}</span>
+                                        </span>
+                                        <span class="ref-expand-hint">Voir les ${rc.count} éléments ▾</span>
+                                    </div>
+                                    <div class="ref-summary-text ${cachedTxt ? '' : 'ref-summary-loading'}" data-ref-summary="${escapeHtml(rc.id)}" data-fallback="${escapeHtml(rc.fallback)}">
+                                        ${escapeHtml(cachedTxt || rc.fallback || 'Synthèse en cours…')}
+                                    </div>
+                                </summary>
+                                <div class="ref-summary-body" data-ref-body="${escapeHtml(rc.id)}"></div>
+                            </details>
+                        `;
+                    }).join('')}
+                </div>
+            ` : '<div class="empty-tab-card">Aucun référentiel ne correspond à ce filtre.</div>'}
         </div>
     `;
 }
@@ -942,9 +985,9 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedTab = null) {
             }
             return `<span class="ov-chip ${extraCls}" title="${escapeHtml(item.point || '')}">${escapeHtml(label)}</span>`;
         };
-        const confProse = ov.conformite_synthese || (ov.conformite.length ? 'Synthèse conformité par MLX en cours…' : 'Aucune obligation AI Act spécifique détectée sur cette saisie.');
-        const riskProse = ov.risques_synthese || (ov.risques.length ? 'Synthèse des risques par MLX en cours…' : 'Question réglementaire pure — décrivez une architecture technique pour évaluer les risques cyber.');
-        const measProse = ov.mesures_synthese || (ov.mesures.length ? 'Synthèse des mesures prioritaires par MLX en cours…' : 'Consultez les référentiels officiels pour les mesures de contrôle détaillées.');
+        const confProse = ov.conformite_synthese || (ov.conformite.length ? 'Synthèse conformité en cours…' : 'Aucune obligation AI Act spécifique détectée sur cette saisie.');
+        const riskProse = ov.risques_synthese || (ov.risques.length ? 'Synthèse des risques en cours…' : 'Question réglementaire pure — décrivez une architecture technique pour évaluer les risques cyber.');
+        const measProse = ov.mesures_synthese || (ov.mesures.length ? 'Synthèse des mesures prioritaires en cours…' : 'Consultez les référentiels officiels pour les mesures de contrôle détaillées.');
 
         bodyHtml = `
             <section class="ov-hero">
@@ -1027,20 +1070,24 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedTab = null) {
                 </article>
             </div>
 
-            <div class="turn-status-line">
+            <div class="turn-status-line turn-status-split">
+                <button type="button" class="btn-ghost-sm" id="btn-copy-summary">Copier la synthèse</button>
                 <span class="turn-model-note" id="exec-summary-meta">
-                    ${escapeHtml(analysis._overviewMeta || 'Synthèse en cours par le LLM local (ancrée sur le graphe officiel)…')}
+                    ${escapeHtml(analysis._overviewMeta || 'Synthèse en cours (ancrée sur le graphe officiel)…')}
                 </span>
             </div>
         `;
     } else if (activeTab === 'referentiels') {
-        bodyHtml = renderAllReferentielsStage(refCounts, analysis._refSummaries, analysis._refFilter || 'all');
+        bodyHtml = renderAllReferentielsStage(refCounts, analysis._refSummaries, analysis._refFilter || 'all', analysis._refQuery || '');
     } else {
         const primaryContentHtml = isRiskMode
             ? (scenarios.length
                 ? renderRiskScenariosBlock(scenarios, actions)
                 : '<div class="empty-tab-card">Aucun scénario technique détecté sur cette saisie. Ajoutez des détails d\'architecture via <strong>Modifier</strong> pour cartographier les chemins d\'attaque.</div>')
-            : renderComplianceBlock(rules, excludedReasons, rr.compliance_posture || '', complianceRefCounts, analysis._refSummaries);
+            : renderComplianceBlock(rules, excludedReasons, rr.compliance_posture || '');
+        const tabStatusNote = isRiskMode
+            ? (analysis._scenarioMeta || (scenarios.length ? 'Ancré sur les référentiels officiels (MITRE ATLAS, OWASP, D3FEND, NIST)' : ''))
+            : 'Ancré sur le texte officiel AI Act (UE 2024/1689 + Omnibus 2026/1744)';
 
         bodyHtml = `
             ${isRiskMode ? blindSpots.map(bs => `
@@ -1061,7 +1108,7 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedTab = null) {
                 <div class="workbench-left">
                     ${primaryContentHtml}
                     <div class="turn-status-line">
-                        <span class="turn-model-note">${isRiskMode ? 'Reformulation des scénarios en langage clair…' : 'Résumés par référentiel en langage clair…'}</span>
+                        <span class="turn-model-note">${escapeHtml(tabStatusNote)}</span>
                     </div>
                 </div>
 
@@ -1157,13 +1204,50 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedTab = null) {
     });
     turnEl.querySelector('#btn-open-audit')?.addEventListener('click', () => { closeExportMenu(); openAuditModal(analysis); });
 
-    // Filtre par famille sur l'onglet Référentiels
+    // Copier la synthèse en 1 clic (Teams / Slack / mail)
+    turnEl.querySelector('#btn-copy-summary')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const ov = analysis._overview || buildDeterministicOverview(analysis);
+        const clip = [
+            `Synthèse IA × Cyber — ${role}${qual ? ` (${qual})` : ''}`,
+            '',
+            ov.headline || '',
+            '',
+            `• Conformité : ${ov.conformite_synthese || (ov.conformite || []).map(c => `${c.ref} ${c.point}`).join(' ; ')}`,
+            `• Risques clés : ${ov.risques_synthese || (ov.risques || []).map(r => `${r.ref} ${r.point}`).join(' ; ')}`,
+            `• Mesures prioritaires : ${ov.mesures_synthese || (ov.mesures || []).map(m => `${m.priority} ${m.point}`).join(' ; ')}`,
+            '',
+            '(Aide à l\'analyse Cartographe, pas un avis juridique)',
+        ].join('\n');
+        try {
+            await navigator.clipboard.writeText(clip);
+            btn.textContent = 'Copié ✓';
+            setTimeout(() => { btn.textContent = 'Copier la synthèse'; }, 1800);
+        } catch {
+            btn.textContent = 'Copie impossible';
+        }
+    });
+
+    // Filtre par famille & recherche instantanée sur l'onglet Référentiels
     turnEl.querySelectorAll('[data-ref-filter]').forEach(btn => {
         btn.addEventListener('click', () => {
             analysis._refFilter = btn.dataset.refFilter;
             renderMainAnalysisTurn(turnEl, analysis, 'referentiels');
         });
     });
+    const refSearchEl = turnEl.querySelector('#ref-search-input');
+    if (refSearchEl) {
+        refSearchEl.addEventListener('input', () => {
+            analysis._refQuery = refSearchEl.value;
+            const caret = refSearchEl.selectionStart ?? refSearchEl.value.length;
+            renderMainAnalysisTurn(turnEl, analysis, 'referentiels');
+            const nextInput = turnEl.querySelector('#ref-search-input');
+            if (nextInput) {
+                nextInput.focus();
+                nextInput.setSelectionRange(caret, caret);
+            }
+        });
+    }
 
     // Dépliage paresseux des référentiels officiels
     turnEl.querySelectorAll('details.ref-summary-card').forEach(det => {

@@ -972,6 +972,22 @@ body {
     display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
 }
 .ref-filter-pills { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.ref-controls-row { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+.ref-search-input {
+    height: 30px; min-width: 210px; padding: 0 0.65rem;
+    font-family: inherit; font-size: 0.78rem; color: var(--ink-1);
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+    outline: none; transition: border-color 140ms var(--ease);
+}
+.ref-search-input:focus { border-color: var(--obsidian); }
+.turn-status-split {
+    justify-content: space-between !important; align-items: center; gap: 0.65rem; flex-wrap: wrap;
+}
+.recent-dropdown { min-width: 280px; max-width: 360px; }
+.recent-opt {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.recent-opt-active { font-weight: 600; background: var(--surface-subtle); }
 
 .inline-edit-box {
     border-top: 1px solid var(--border); padding-top: 0.65rem;
