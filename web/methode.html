@@ -3,116 +3,141 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cartographe — Ouvrir la boîte noire</title>
+    <title>Cartographe — Méthodologie &amp; Architecture</title>
     <link rel="stylesheet" href="/static/style.css">
     <style>
         .doc-shell {
-            display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 2.5rem;
-            align-items: start; max-width: 1200px; margin: 0 auto; padding: 2.25rem 1.75rem 5rem;
+            display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 2.75rem;
+            align-items: start; max-width: 1220px; margin: 0 auto; padding: 2.25rem 1.75rem 5rem;
         }
-        @media (max-width: 900px) { .doc-shell { grid-template-columns: 1fr; gap: 1.5rem; } }
+        @media (max-width: 920px) { .doc-shell { grid-template-columns: 1fr; gap: 1.5rem; } }
 
         .doc-toc {
             position: sticky; top: 4.75rem;
             border-right: 1px solid var(--border); padding-right: 1.25rem;
         }
-        @media (max-width: 900px) { .doc-toc { position: static; border-right: none; border-bottom: 1px solid var(--border); padding: 0 0 1rem; } }
+        @media (max-width: 920px) {
+            .doc-toc { position: static; border-right: none; border-bottom: 1px solid var(--border); padding: 0 0 1rem; }
+        }
         .doc-toc-title {
-            font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase;
-            letter-spacing: 0.07em; color: var(--ink-3); margin-bottom: 0.65rem;
+            font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-3); margin-bottom: 0.65rem;
         }
         .doc-toc a {
-            display: block; padding: 0.34rem 0; font-size: 0.8rem; color: var(--ink-2);
+            display: flex; align-items: baseline; gap: 0.45rem;
+            padding: 0.34rem 0; font-size: 0.81rem; color: var(--ink-2);
             text-decoration: none; transition: color 140ms var(--ease);
         }
         .doc-toc a:hover { color: var(--ink-1); }
-        .doc-toc-num { font-family: var(--font-mono); font-size: 0.69rem; color: var(--ink-3); margin-right: 0.45rem; }
+        .doc-toc-num { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-3); }
 
         .doc-main { min-width: 0; }
-        .doc-header { padding-bottom: 1.65rem; border-bottom: 1px solid var(--border-strong); margin-bottom: 2.25rem; }
-        .doc-header h1 {
-            font-family: var(--font-display); font-size: clamp(1.85rem, 3.2vw, 2.45rem);
-            font-weight: 500; letter-spacing: -0.02em; line-height: 1.18; color: var(--ink-1);
-            margin: 0.5rem 0 0.75rem; text-wrap: pretty;
+        .doc-header { padding-bottom: 1.6rem; border-bottom: 1px solid var(--border-strong); margin-bottom: 2.25rem; }
+        .doc-eyebrow {
+            font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3);
         }
-        .doc-header p { font-size: 0.95rem; color: var(--ink-2); max-width: 720px; text-wrap: pretty; }
+        .doc-header h1 {
+            font-family: var(--font-display); font-size: clamp(1.85rem, 3.2vw, 2.4rem);
+            font-weight: 500; letter-spacing: -0.02em; line-height: 1.18; color: var(--ink-1);
+            margin: 0.45rem 0 0.7rem; text-wrap: pretty;
+        }
+        .doc-header p { font-size: 0.95rem; color: var(--ink-2); max-width: 740px; line-height: 1.6; }
 
-        .doc-section { margin-bottom: 3.1rem; scroll-margin-top: 5rem; }
+        .doc-kpi-row {
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem;
+            margin-top: 1.35rem;
+        }
+        @media (max-width: 720px) { .doc-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .doc-kpi {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm);
+            padding: 0.75rem 0.9rem;
+        }
+        .doc-kpi-val {
+            font-family: var(--font-display); font-size: 1.45rem; font-weight: 500;
+            color: var(--ink-1); line-height: 1.2;
+        }
+        .doc-kpi-lbl {
+            font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase;
+            letter-spacing: 0.05em; color: var(--ink-3); margin-top: 0.2rem;
+        }
+
+        .doc-section { margin-bottom: 3rem; scroll-margin-top: 5rem; }
         .doc-sec-kicker {
-            font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase;
-            letter-spacing: 0.07em; color: var(--ink-3); margin-bottom: 0.35rem;
+            font-family: var(--font-mono); font-size: 0.69rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-3); margin-bottom: 0.3rem;
         }
         .doc-section h2 {
-            font-family: var(--font-display); font-size: 1.45rem; font-weight: 500;
+            font-family: var(--font-display); font-size: 1.42rem; font-weight: 500;
             color: var(--ink-1); margin-bottom: 0.65rem; letter-spacing: -0.015em;
         }
-        .doc-section > p { font-size: 0.89rem; color: var(--ink-2); margin-bottom: 1.15rem; max-width: 760px; text-wrap: pretty; }
+        .doc-section > p {
+            font-size: 0.9rem; color: var(--ink-2); margin-bottom: 1.15rem;
+            max-width: 760px; line-height: 1.65;
+        }
+
+        .doc-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+        .doc-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; }
+        @media (max-width: 760px) {
+            .doc-grid-2, .doc-grid-3 { grid-template-columns: 1fr; }
+        }
+        .doc-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+            padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.4rem;
+        }
+        .doc-card h3 { font-size: 0.9rem; font-weight: 600; color: var(--ink-1); }
+        .doc-card p { font-size: 0.83rem; color: var(--ink-2); line-height: 1.55; margin: 0; }
+        .doc-card-tag {
+            font-family: var(--font-mono); font-size: 0.67rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3);
+        }
 
         .diagram-frame {
             background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
-            padding: 1.35rem; overflow-x: auto; margin-bottom: 1rem;
+            padding: 1.25rem; overflow-x: auto; margin-bottom: 1rem;
         }
         .diagram-frame svg { display: block; width: 100%; height: auto; min-width: 680px; }
         .diagram-caption {
-            font-size: 0.78rem; color: var(--ink-3); margin-top: 0.75rem;
-            padding-top: 0.65rem; border-top: 1px solid var(--border);
+            font-size: 0.78rem; color: var(--ink-3); margin-top: 0.7rem;
+            padding-top: 0.6rem; border-top: 1px solid var(--border);
         }
 
-        .analogy-strip {
-            display: flex; gap: 0.85rem; align-items: baseline;
-            padding: 0.8rem 1rem; background: var(--surface-subtle);
-            border: 1px solid var(--border); border-radius: var(--r-sm);
-            font-size: 0.83rem; color: var(--ink-2); margin-bottom: 1.15rem;
-        }
-        .analogy-label {
-            font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase;
-            letter-spacing: 0.05em; color: var(--ink-1); font-weight: 600; flex-shrink: 0;
-        }
-
-        .pillar-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.75rem; }
-        .pillar-note {
-            background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm);
-            padding: 0.85rem 0.95rem;
-        }
-        .pillar-note h3 { font-size: 0.84rem; font-weight: 600; color: var(--ink-1); margin-bottom: 0.3rem; }
-        .pillar-note p { font-size: 0.8rem; color: var(--ink-2); line-height: 1.48; }
-
-        .kpi-row {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem;
-            margin-bottom: 1.1rem;
-        }
-        .kpi-box {
-            background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm);
-            padding: 0.85rem 1rem;
-        }
-        .kpi-box strong { display: block; font-family: var(--font-mono); font-size: 1.28rem; color: var(--ink-1); }
-        .kpi-box span { font-size: 0.74rem; color: var(--ink-3); }
-
-        .stage-table {
-            width: 100%; border-collapse: collapse; background: var(--surface);
-            border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden;
-            font-size: 0.82rem;
-        }
-        .stage-table th, .stage-table td {
-            text-align: left; padding: 0.62rem 0.85rem; border-bottom: 1px solid var(--border); vertical-align: top;
-        }
-        .stage-table tr:last-child td { border-bottom: none; }
-        .stage-table th {
-            font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase;
-            letter-spacing: 0.05em; color: var(--ink-3); background: var(--surface-subtle);
-        }
-
-        .limit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
-        @media (max-width: 720px) { .limit-grid { grid-template-columns: 1fr; } }
-        .limit-box {
+        .doc-table-wrap {
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
-            padding: 1rem 1.1rem;
+            overflow-x: auto;
         }
-        .limit-box h3 { font-family: var(--font-mono); font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.55rem; }
-        .limit-box.does h3 { color: var(--ok-ink); }
-        .limit-box.doesnot h3 { color: var(--p0-ink); }
-        .limit-box ul { padding-left: 1.1rem; font-size: 0.82rem; color: var(--ink-2); }
-        .limit-box li { margin-bottom: 0.35rem; }
+        .doc-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+        .doc-table th, .doc-table td {
+            text-align: left; padding: 0.62rem 0.85rem; border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        .doc-table tr:last-child td { border-bottom: none; }
+        .doc-table th {
+            font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3);
+            background: var(--surface-subtle);
+        }
+        .doc-table td { color: var(--ink-1); line-height: 1.48; }
+        .doc-table .td-muted { color: var(--ink-2); font-size: 0.8rem; }
+        .doc-table .td-mono { font-family: var(--font-mono); font-size: 0.75rem; white-space: nowrap; }
+
+        .doc-callout {
+            background: var(--surface-subtle); border: 1px solid var(--border-strong);
+            border-left: 3px solid var(--obsidian); border-radius: var(--r-sm);
+            padding: 0.85rem 1.05rem; font-size: 0.85rem; color: var(--ink-1); line-height: 1.58;
+            margin-top: 1rem;
+        }
+        .doc-callout strong { font-weight: 600; }
+
+        .doc-list { padding-left: 1.15rem; font-size: 0.86rem; color: var(--ink-2); line-height: 1.65; }
+        .doc-list li { margin-bottom: 0.35rem; }
+        .doc-list strong { color: var(--ink-1); }
+
+        .doc-footer {
+            margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;
+            font-size: 0.8rem; color: var(--ink-3);
+        }
     </style>
 </head>
 <body>
@@ -127,537 +152,407 @@
                 </svg>
                 <span class="brand-name">Cartographe</span>
                 <span class="brand-sep">/</span>
-                <span class="brand-sub">Ouvrir la boîte noire</span>
+                <span class="brand-sub">Méthodologie</span>
             </a>
             <div class="topbar-right">
                 <span class="disclaimer-tag">Aide à l'analyse, pas un avis juridique</span>
-                <a href="/" class="btn-secondary" style="text-decoration:none;">← Retour à l'outil</a>
+                <a href="/" class="btn-secondary" style="text-decoration:none;">← Retour à l'atelier</a>
             </div>
         </div>
     </header>
 
     <div class="doc-shell">
-        <nav class="doc-toc" aria-label="Sommaire">
-            <div class="doc-toc-title">Dans la boîte noire</div>
-            <a href="#approche"><span class="doc-toc-num">01</span>Pourquoi cette approche</a>
-            <a href="#parcours"><span class="doc-toc-num">02</span>De la saisie à la décision</a>
-            <a href="#modele"><span class="doc-toc-num">03</span>Les 6 piliers reliés</a>
-            <a href="#cloisonnement"><span class="doc-toc-num">04</span>Sécurité &amp; cloisonnement</a>
-            <a href="#confiance"><span class="doc-toc-num">05</span>Preuves &amp; arbitrages</a>
-            <a href="#sources"><span class="doc-toc-num">06</span>Sources officielles (live)</a>
-            <a href="#limites"><span class="doc-toc-num">07</span>Ce qu'il fait / ne fait pas</a>
-        </nav>
+        <aside class="doc-toc" aria-label="Sommaire">
+            <div class="doc-toc-title">Documentation</div>
+            <a href="#principes"><span class="doc-toc-num">01</span>Principes fondateurs</a>
+            <a href="#pipeline"><span class="doc-toc-num">02</span>Architecture du moteur</a>
+            <a href="#ontologie"><span class="doc-toc-num">03</span>Modèle &amp; traçabilité</a>
+            <a href="#calendrier"><span class="doc-toc-num">04</span>Cadre AI Act &amp; Omnibus</a>
+            <a href="#sources"><span class="doc-toc-num">05</span>Catalogue des sources</a>
+            <a href="#securite"><span class="doc-toc-num">06</span>Confidentialité &amp; local</a>
+            <a href="#limites"><span class="doc-toc-num">07</span>Périmètre &amp; limites</a>
+        </aside>
 
         <main class="doc-main">
-            <div class="doc-header">
-                <div class="hero-eyebrow">Présentation méthode · Pour équipes Cyber, GRC, RSSI &amp; Direction</div>
-                <h1>Ouvrir la boîte noire : comment Cartographe raisonne</h1>
+            <header class="doc-header">
+                <div class="doc-eyebrow">Documentation technique &amp; gouvernance</div>
+                <h1>Méthodologie &amp; architecture de Cartographe</h1>
                 <p>
-                    Aucun prérequis en intelligence artificielle n'est nécessaire pour lire cette page. Elle explique par des schémas comment l'outil relie vos projets IA aux référentiels cyber et réglementaires, pourquoi ses résultats sont reproductibles, et quelles garanties de confidentialité sont appliquées.
-                </p>
-            </div>
-
-            <!-- 01 · POURQUOI CETTE APPROCHE -->
-            <section id="approche" class="doc-section">
-                <div class="doc-sec-kicker">01 · Le choix fondateur</div>
-                <h2>Un moteur de corrélation déterministe, pas un chatbot qui improvise</h2>
-                <p>
-                    Demander une analyse réglementaire ou cyber à une IA générative classique pose trois problèmes bien connus des équipes sécurité : elle peut inventer un numéro d'article, confondre vos obligations avec celles d'un éditeur, et envoyer vos architectures internes sur internet. Cartographe inverse complètement la logique.
+                    Cartographe est un atelier local d'analyse des risques IA × Cyber et de repérage réglementaire.
+                    Son architecture sépare strictement la <strong>décision déterministe</strong> (ancrée sur un graphe
+                    de référentiels officiels) de la <strong>vulgarisation</strong> confiée à un modèle de langage local.
                 </p>
 
-                <div class="analogy-strip">
-                    <span class="analogy-label">Analogie Cyber</span>
-                    <span>Pensez à un <strong>moteur de corrélation SIEM</strong> : des règles déterministes et des référentiels officiels identifient les menaces et exigences de façon reproductible ; la brique de rédaction locale intervient seulement en bout de chaîne pour résumer le résultat en français clair.</span>
+                <div class="doc-kpi-row">
+                    <div class="doc-kpi">
+                        <div class="doc-kpi-val" id="kpi-nodes">—</div>
+                        <div class="doc-kpi-lbl">Nœuds officiels</div>
+                    </div>
+                    <div class="doc-kpi">
+                        <div class="doc-kpi-val" id="kpi-edges">—</div>
+                        <div class="doc-kpi-lbl">Relations tracées</div>
+                    </div>
+                    <div class="doc-kpi">
+                        <div class="doc-kpi-val" id="kpi-sources">—</div>
+                        <div class="doc-kpi-lbl">Référentiels chargés</div>
+                    </div>
+                    <div class="doc-kpi">
+                        <div class="doc-kpi-val">Local (RAM)</div>
+                        <div class="doc-kpi-lbl">Zéro cloud · zéro disque</div>
+                    </div>
                 </div>
+            </header>
 
-                <div class="diagram-frame">
-                    <svg viewBox="0 0 880 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparaison entre une IA générative classique et l'approche déterministe de Cartographe">
-                        <defs>
-                            <marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#111214"/>
-                            </marker>
-                            <marker id="a-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#991B1B"/>
-                            </marker>
-                        </defs>
-
-                        <!-- Row 1: Classic LLM -->
-                        <rect x="8" y="10" width="864" height="96" rx="6" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
-                        <text x="24" y="32" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="600" fill="#991B1B">APPROCHE IA GÉNÉRATIVE CLASSIQUE (BOÎTE NOIRE)</text>
-
-                        <rect x="24" y="44" width="160" height="46" rx="4" fill="#FFFFFF" stroke="#FECACA"/>
-                        <text x="104" y="64" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#111214">Votre architecture</text>
-                        <text x="104" y="80" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">Envoyée en texte libre</text>
-                        <line x1="184" y1="67" x2="226" y2="67" stroke="#991B1B" stroke-width="1.3" marker-end="url(#a-red)"/>
-
-                        <rect x="228" y="44" width="230" height="46" rx="4" fill="#FFFFFF" stroke="#991B1B" stroke-dasharray="4 3"/>
-                        <text x="343" y="64" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#991B1B">Modèle probabiliste (boîte noire)</text>
-                        <text x="343" y="80" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="9.5" fill="#7A7D85">Répond de mémoire, varie d'un essai à l'autre</text>
-                        <line x1="458" y1="67" x2="500" y2="67" stroke="#991B1B" stroke-width="1.3" marker-end="url(#a-red)"/>
-
-                        <rect x="502" y="44" width="354" height="46" rx="4" fill="#FFFFFF" stroke="#FECACA"/>
-                        <text x="518" y="63" font-family="-apple-system,sans-serif" font-size="11" font-weight="600" fill="#991B1B">Risques en audit &amp; gouvernance :</text>
-                        <text x="518" y="79" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Articles inventés · Rôle confondu · Aucune source prouvable</text>
-
-                        <!-- Row 2: Cartographe -->
-                        <rect x="8" y="124" width="864" height="116" rx="6" fill="#F9F9F7" stroke="#111214" stroke-width="1.3"/>
-                        <text x="24" y="146" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="600" fill="#111214">APPROCHE CARTOGRAPHE (DÉTERMINISTE, LOCALE ET TRAÇABLE)</text>
-
-                        <rect x="24" y="160" width="142" height="62" rx="4" fill="#FFFFFF" stroke="#111214"/>
-                        <text x="95" y="182" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#111214">Votre projet</text>
-                        <text x="95" y="198" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">4 clics ou texte libre</text>
-                        <text x="95" y="212" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" fill="#065F46">Reste en local</text>
-                        <line x1="166" y1="191" x2="196" y2="191" stroke="#111214" stroke-width="1.3" marker-end="url(#a1)"/>
-
-                        <rect x="198" y="160" width="232" height="62" rx="4" fill="#111214"/>
-                        <text x="314" y="182" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">Base officielle reliée (Graphe)</text>
-                        <text x="314" y="198" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="9.5" fill="#D4D4D8">13 référentiels · Règles déterministes</text>
-                        <text x="314" y="212" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" fill="#A7F3D0">Réponse instantanée (&lt; 0,1 s)</text>
-                        <line x1="430" y1="191" x2="460" y2="191" stroke="#111214" stroke-width="1.3" marker-end="url(#a1)"/>
-
-                        <rect x="462" y="160" width="186" height="62" rx="4" fill="#FFFFFF" stroke="#111214"/>
-                        <text x="555" y="182" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11" font-weight="600" fill="#111214">Synthèse en français</text>
-                        <text x="555" y="198" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">Rédigée en local uniquement</text>
-                        <text x="555" y="212" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">à partir des faits du graphe</text>
-                        <line x1="648" y1="191" x2="678" y2="191" stroke="#111214" stroke-width="1.3" marker-end="url(#a1)"/>
-
-                        <rect x="680" y="160" width="176" height="62" rx="4" fill="#ECFDF5" stroke="#065F46"/>
-                        <text x="768" y="181" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="11" font-weight="600" fill="#065F46">Décision défendable</text>
-                        <text x="768" y="197" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="9.5" fill="#111214">Prérequis P0 · Qui fait quoi</text>
-                        <text x="768" y="211" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="9.5" fill="#111214">Source officielle en 1 clic</text>
-                    </svg>
-                    <div class="diagram-caption">Figure 1 — Même si le module de rédaction local est désactivé, l'intégralité de la cartographie, des risques et du plan d'action continue de fonctionner.</div>
+            <!-- 01. PRINCIPES FONDATEURS -->
+            <section class="doc-section" id="principes">
+                <div class="doc-sec-kicker">01 · Principes fondateurs</div>
+                <h2>Déterministe d'abord, modèle de langage ensuite</h2>
+                <p>
+                    Dans un contexte d'audit, de RSSI ou de gouvernance IA, un modèle génératif seul ne suffit pas :
+                    il peut inventer un numéro d'article, confondre un rôle réglementaire ou omettre une menace critique.
+                    Cartographe inverse cette logique.
+                </p>
+                <div class="doc-grid-3">
+                    <article class="doc-card">
+                        <span class="doc-card-tag">Règle 1 · Décision</span>
+                        <h3>Le graphe fait autorité</h3>
+                        <p>
+                            Les scénarios d'attaque, obligations AI Act, exclusions d'articles et mesures prioritaires
+                            sont produits par le moteur déterministe et la traversée du graphe officiel — jamais par le LLM.
+                        </p>
+                    </article>
+                    <article class="doc-card">
+                        <span class="doc-card-tag">Règle 2 · Vulgarisation</span>
+                        <h3>Le LLM local synthétise</h3>
+                        <p>
+                            Le modèle local (Qwen2.5-3B via Apple Silicon MLX, avec bascule automatique Ollama) rédige
+                            uniquement les synthèses claires à partir des faits déjà extraits du graphe.
+                        </p>
+                    </article>
+                    <article class="doc-card">
+                        <span class="doc-card-tag">Règle 3 · Contrôle</span>
+                        <h3>Filtrage post-génération</h3>
+                        <p>
+                            Chaque phrase générée passe par un filtre dur qui retire toute référence réglementaire,
+                            code technique ou formulation absolue non présente dans les faits sources.
+                        </p>
+                    </article>
                 </div>
             </section>
 
-            <!-- 02 · PARCOURS DE BOUT EN BOUT SUR UN EXEMPLE CONCRET -->
-            <section id="parcours" class="doc-section">
-                <div class="doc-sec-kicker">02 · Fonctionnement étape par étape</div>
-                <h2>Que se passe-t-il sur un cas concret (ex. Agent IA relié à l'ERP) ?</h2>
+            <!-- 02. ARCHITECTURE DU MOTEUR -->
+            <section class="doc-section" id="pipeline">
+                <div class="doc-sec-kicker">02 · Architecture du moteur</div>
+                <h2>Pipeline d'analyse en 4 étapes</h2>
                 <p>
-                    Voici le parcours exact d'une analyse, de votre description jusqu'au tableau de décision prêt pour votre comité sécurité ou CODIR.
+                    De la description libre (ou d'un schéma `.pptx`, `.pdf`, `.svg`, `.drawio`) jusqu'à la cartographie
+                    interactive, chaque analyse suit un enchaînement reproductible en moins de 150 ms pour la couche
+                    déterministe.
                 </p>
 
                 <div class="diagram-frame">
-                    <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Parcours en 4 étapes d'un cas concret de la saisie à la décision">
+                    <svg viewBox="0 0 880 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline en 4 étapes de Cartographe">
                         <defs>
-                            <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#111214"/>
-                            </marker>
-                        </defs>
-
-                        <!-- Input Banner -->
-                        <rect x="14" y="12" width="852" height="44" rx="4" fill="#F2F1EE" stroke="#D6D5CE"/>
-                        <text x="28" y="30" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#4B4E56">EXEMPLE SAISI</text>
-                        <text x="130" y="30" font-family="-apple-system,sans-serif" font-size="11.5" font-weight="500" fill="#111214">« Banque (déployeur) : agent IA qui lit les emails, interroge nos contrats et appelle l'ERP en écriture (validation humaine &gt; 10 k€). »</text>
-                        <text x="130" y="46" font-family="-apple-system,sans-serif" font-size="9.5" fill="#7A7D85">Aucun stockage sur disque · Contrôle automatique que la demande relève bien du périmètre IA / Cyber</text>
-
-                        <!-- Down arrow -->
-                        <line x1="440" y1="56" x2="440" y2="82" stroke="#111214" stroke-width="1.3" marker-end="url(#a2)"/>
-
-                        <!-- 4 Step Columns -->
-                        <!-- Step 1 -->
-                        <rect x="14" y="84" width="198" height="128" rx="5" fill="#FFFFFF" stroke="#111214" stroke-width="1.2"/>
-                        <rect x="14" y="84" width="198" height="26" rx="5" fill="#111214"/>
-                        <text x="26" y="101" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="600" fill="#FFFFFF">1 · CADRAGE CONTEXTUEL</text>
-                        <text x="26" y="128" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#111214">Ce que l'outil identifie :</text>
-                        <text x="26" y="146" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Rôle : Déployeur</text>
-                        <text x="26" y="162" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Briques : Emails, Contrats,</text>
-                        <text x="34" y="175" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Agent autonome, API ERP</text>
-                        <text x="26" y="193" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Indice AI Act : Transparence</text>
-
-                        <line x1="212" y1="148" x2="230" y2="148" stroke="#111214" stroke-width="1.2" marker-end="url(#a2)"/>
-
-                        <!-- Step 2 -->
-                        <rect x="232" y="84" width="198" height="128" rx="5" fill="#FFFFFF" stroke="#111214" stroke-width="1.2"/>
-                        <rect x="232" y="84" width="198" height="26" rx="5" fill="#111214"/>
-                        <text x="244" y="101" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="600" fill="#FFFFFF">2 · CORRÉLATION GRAPHE</text>
-                        <text x="244" y="128" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#111214">Rebond dans les sources :</text>
-                        <text x="244" y="146" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Menaces OWASP Agentic</text>
-                        <text x="244" y="162" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Techniques MITRE ATLAS</text>
-                        <text x="244" y="178" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Contre-mesures reliées</text>
-                        <text x="244" y="194" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Articles AI Act Déployeur</text>
-
-                        <line x1="430" y1="148" x2="448" y2="148" stroke="#111214" stroke-width="1.2" marker-end="url(#a2)"/>
-
-                        <!-- Step 3 -->
-                        <rect x="450" y="84" width="198" height="128" rx="5" fill="#FFFFFF" stroke="#111214" stroke-width="1.2"/>
-                        <rect x="450" y="84" width="198" height="26" rx="5" fill="#111214"/>
-                        <text x="462" y="101" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="600" fill="#FFFFFF">3 · TRI &amp; PRIORISATION</text>
-                        <text x="462" y="128" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#111214">Filtrage du bruit :</text>
-                        <text x="462" y="146" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Écarte les articles hors rôle</text>
-                        <text x="462" y="162" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Classe P0 / P1 / P2</text>
-                        <text x="462" y="178" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Affecte : Tech, RSSI, DPO</text>
-                        <text x="462" y="194" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">• Traduit les titres en français</text>
-
-                        <line x1="648" y1="148" x2="666" y2="148" stroke="#111214" stroke-width="1.2" marker-end="url(#a2)"/>
-
-                        <!-- Step 4 -->
-                        <rect x="668" y="84" width="198" height="128" rx="5" fill="#ECFDF5" stroke="#065F46" stroke-width="1.2"/>
-                        <rect x="668" y="84" width="198" height="26" rx="5" fill="#065F46"/>
-                        <text x="680" y="101" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="600" fill="#FFFFFF">4 · TABLEAU DE DÉCISION</text>
-                        <text x="680" y="128" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#065F46">Livrables immédiats :</text>
-                        <text x="680" y="146" font-family="-apple-system,sans-serif" font-size="10" fill="#111214">• Statut de préparation (P0)</text>
-                        <text x="680" y="162" font-family="-apple-system,sans-serif" font-size="10" fill="#111214">• Qui fait quoi cette semaine</text>
-                        <text x="680" y="178" font-family="-apple-system,sans-serif" font-size="10" fill="#111214">• Simulateur « Et si… ? »</text>
-                        <text x="680" y="194" font-family="-apple-system,sans-serif" font-size="10" fill="#111214">• Dossier PDF / CSV Jira</text>
-
-                        <!-- Bottom timing bar -->
-                        <rect x="14" y="232" width="852" height="54" rx="4" fill="#F9F9F7" stroke="#E5E4DF"/>
-                        <text x="28" y="253" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#111214">TEMPS DE RÉPONSE SUR POSTE LOCAL</text>
-                        <text x="28" y="272" font-family="-apple-system,sans-serif" font-size="10.5" fill="#4B4E56">Étapes 1 à 4 affichées en <tspan font-weight="600" fill="#111214">~0,1 seconde</tspan> · Simulation d'arbitrage « Et si… ? » en <tspan font-weight="600" fill="#111214">~0,12 seconde</tspan> · Résumé narratif rédigé en arrière-plan sans bloquer l'écran.</text>
-                    </svg>
-                    <div class="diagram-caption">Figure 2 — Pourquoi c'est si rapide : le cœur de l'analyse repose sur une base structurée en mémoire et des règles explicites, pas sur des appels IA lents en série.</div>
-                </div>
-            </section>
-
-            <!-- 03 · LES 6 PILIERS RELIÉS (LANGAGE CYBER / EBIOS) -->
-            <section id="modele" class="doc-section">
-                <div class="doc-sec-kicker">03 · La logique métier sous-jacente</div>
-                <h2>Une cartographie en 6 blocs familiers aux équipes Cyber &amp; GRC</h2>
-                <p>
-                    Pour croiser des textes juridiques (AI Act), des matrices d'attaque (MITRE ATLAS, OWASP) et des catalogues de mesures (NIST 800-53, D3FEND, ISO 42001), chaque information est rangée dans l'une des 6 familles ci-dessous — une structure proche d'EBIOS RM.
-                </p>
-
-                <div class="diagram-frame">
-                    <svg viewBox="0 0 880 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schéma des 6 familles reliées de la cartographie IA x Cyber">
-                        <defs>
-                            <marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B4E56"/>
                             </marker>
                         </defs>
+                        <!-- Step 1 -->
+                        <rect x="8" y="20" width="192" height="132" rx="8" fill="#F9F9F7" stroke="#111214" stroke-width="1.5"/>
+                        <text x="22" y="42" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#6B7280">ÉTAPE 1 · NLU</text>
+                        <text x="22" y="64" font-family="-apple-system, sans-serif" font-size="13" font-weight="600" fill="#111214">Fiche d'architecture</text>
+                        <text x="22" y="86" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Rôle (déployeur / fournisseur)</text>
+                        <text x="22" y="103" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Composants (RAG, MCP, Edge)</text>
+                        <text x="22" y="120" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Négations &amp; contrôles existants</text>
+                        <text x="22" y="137" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Garde de périmètre IA × Cyber</text>
 
-                        <!-- Top row: Acteur -> SystemeIA <- Element -->
-                        <!-- Acteur -->
-                        <rect x="28" y="26" width="220" height="96" rx="5" fill="#FFFFFF" stroke="#ec4899" stroke-width="2"/>
-                        <text x="42" y="48" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#ec4899">1 · QUI AGIT ?</text>
-                        <text x="42" y="67" font-family="-apple-system,sans-serif" font-size="13" font-weight="600" fill="#111214">Acteur</text>
-                        <text x="42" y="84" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Fournisseur, Déployeur,</text>
-                        <text x="42" y="98" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Utilisateur, Autorité</text>
-                        <text x="42" y="114" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#7A7D85" id="svg-fam-Acteur">—</text>
+                        <line x1="200" y1="86" x2="232" y2="86" stroke="#4B4E56" stroke-width="1.5" marker-end="url(#arr)"/>
 
-                        <!-- SystemeIA -->
-                        <rect x="330" y="26" width="220" height="96" rx="5" fill="#FFFFFF" stroke="#06b6d4" stroke-width="2"/>
-                        <text x="344" y="48" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#0891b2">2 · QUOI PROTÉGER ?</text>
-                        <text x="344" y="67" font-family="-apple-system,sans-serif" font-size="13" font-weight="600" fill="#111214">Système IA</text>
-                        <text x="344" y="84" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Modèle, RAG, Agent/MCP,</text>
-                        <text x="344" y="98" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Données, Cas d'usage Annexe III</text>
-                        <text x="344" y="114" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#7A7D85" id="svg-fam-SystemeIA">—</text>
+                        <!-- Step 2 -->
+                        <rect x="234" y="20" width="192" height="132" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+                        <text x="248" y="42" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#92400E">ÉTAPE 2 · RÈGLES</text>
+                        <text x="248" y="64" font-family="-apple-system, sans-serif" font-size="13" font-weight="600" fill="#111214">Moteur de raisonnement</text>
+                        <text x="248" y="86" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Qualification AI Act &amp; Omnibus</text>
+                        <text x="248" y="103" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Exclusions explicites (Art. 5, 6)</text>
+                        <text x="248" y="120" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Scénarios combinatoires cyber</text>
+                        <text x="248" y="137" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Détection d'angles morts</text>
 
-                        <!-- Element -->
-                        <rect x="632" y="26" width="220" height="96" rx="5" fill="#FFFFFF" stroke="#8b5cf6" stroke-width="2"/>
-                        <text x="646" y="48" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#7c3aed">3 · QUE DIT LA RÈGLE ?</text>
-                        <text x="646" y="67" font-family="-apple-system,sans-serif" font-size="13" font-weight="600" fill="#111214">Élément normatif</text>
-                        <text x="646" y="84" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Articles AI Act, Obligations,</text>
-                        <text x="646" y="98" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Exigences internes, Guides</text>
-                        <text x="646" y="114" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#7A7D85" id="svg-fam-Element">—</text>
+                        <line x1="426" y1="86" x2="458" y2="86" stroke="#4B4E56" stroke-width="1.5" marker-end="url(#arr)"/>
 
-                        <!-- Bottom row: VoletAttaque <- VoletDefense | Pilotage -->
-                        <!-- VoletAttaque -->
-                        <rect x="28" y="242" width="220" height="104" rx="5" fill="#FFFFFF" stroke="#ef4444" stroke-width="2"/>
-                        <text x="42" y="264" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#dc2626">4 · QU'EST-CE QUI MENACE ?</text>
-                        <text x="42" y="283" font-family="-apple-system,sans-serif" font-size="13" font-weight="600" fill="#111214">Volet Attaque</text>
-                        <text x="42" y="300" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Équivalent MITRE ATT&amp;CK pour l'IA :</text>
-                        <text x="42" y="314" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">ATLAS, OWASP LLM &amp; Agentic, Biais</text>
-                        <text x="42" y="334" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#7A7D85" id="svg-fam-VoletAttaque">—</text>
+                        <!-- Step 3 -->
+                        <rect x="460" y="20" width="192" height="132" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+                        <text x="474" y="42" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#1E3A8A">ÉTAPE 3 · GRAPHE</text>
+                        <text x="474" y="64" font-family="-apple-system, sans-serif" font-size="13" font-weight="600" fill="#111214">Traversée &amp; ancrage</text>
+                        <text x="474" y="86" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Graphe orienté multi-sources</text>
+                        <text x="474" y="103" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Index sémantique bge-m3</text>
+                        <text x="474" y="120" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Paragraphes exacts épinglés</text>
+                        <text x="474" y="137" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Ponts MITIGATES / TARGETS</text>
 
-                        <!-- VoletDefense -->
-                        <rect x="330" y="242" width="220" height="104" rx="5" fill="#FFFFFF" stroke="#22c55e" stroke-width="2"/>
-                        <text x="344" y="264" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#15803d">5 · COMMENT ON BLOQUE ?</text>
-                        <text x="344" y="283" font-family="-apple-system,sans-serif" font-size="13" font-weight="600" fill="#111214">Volet Défense</text>
-                        <text x="344" y="300" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Objectifs de contrôle &amp; mesures :</text>
-                        <text x="344" y="314" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">NIST 800-53, CSF, D3FEND, ISO 42001</text>
-                        <text x="344" y="334" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#7A7D85" id="svg-fam-VoletDefense">—</text>
+                        <line x1="652" y1="86" x2="684" y2="86" stroke="#4B4E56" stroke-width="1.5" marker-end="url(#arr)"/>
 
-                        <!-- Pilotage -->
-                        <rect x="632" y="242" width="220" height="104" rx="5" fill="#FFFFFF" stroke="#f59e0b" stroke-width="2"/>
-                        <text x="646" y="264" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#b45309">6 · QUEL ENJEU / ÉCHÉANCE ?</text>
-                        <text x="646" y="283" font-family="-apple-system,sans-serif" font-size="13" font-weight="600" fill="#111214">Pilotage</text>
-                        <text x="646" y="300" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Plafonds de sanctions (Art. 99/101),</text>
-                        <text x="646" y="314" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Jalons calendaires 2025–2027</text>
-                        <text x="646" y="334" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#7A7D85" id="svg-fam-Pilotage">—</text>
-
-                        <!-- Relations arrows with plain French labels -->
-                        <!-- Acteur -> SystemeIA -->
-                        <line x1="248" y1="74" x2="328" y2="74" stroke="#4B4E56" stroke-width="1.3" marker-end="url(#a3)"/>
-                        <text x="288" y="66" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#4B4E56">déploie / édite</text>
-
-                        <!-- Element -> SystemeIA -->
-                        <line x1="632" y1="74" x2="552" y2="74" stroke="#4B4E56" stroke-width="1.3" marker-end="url(#a3)"/>
-                        <text x="592" y="66" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#4B4E56">s'applique à</text>
-
-                        <!-- Element -> Acteur (top arc) -->
-                        <path d="M 742 26 C 742 2, 138 2, 138 24" fill="none" stroke="#8b5cf6" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#a3)"/>
-                        <rect x="380" y="1" width="120" height="16" fill="#FFFFFF"/>
-                        <text x="440" y="13" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#7c3aed">s'impose au rôle</text>
-
-                        <!-- VoletAttaque -> SystemeIA -->
-                        <path d="M 165 242 L 385 124" fill="none" stroke="#dc2626" stroke-width="1.3" marker-end="url(#a3)"/>
-                        <rect x="218" y="172" width="106" height="18" rx="3" fill="#FEF2F2"/>
-                        <text x="271" y="184" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#991B1B">cible la surface</text>
-
-                        <!-- VoletDefense -> VoletAttaque -->
-                        <line x1="330" y1="294" x2="250" y2="294" stroke="#15803d" stroke-width="1.5" marker-end="url(#a3)"/>
-                        <text x="290" y="286" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="600" fill="#15803d">atténue</text>
-
-                        <!-- VoletDefense -> Element -->
-                        <path d="M 485 242 L 695 124" fill="none" stroke="#15803d" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#a3)"/>
-                        <rect x="546" y="172" width="102" height="18" rx="3" fill="#ECFDF5"/>
-                        <text x="597" y="184" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#065F46">répond à l'exigence</text>
-
-                        <!-- Element -> Pilotage -->
-                        <line x1="742" y1="122" x2="742" y2="240" stroke="#b45309" stroke-width="1.3" marker-end="url(#a3)"/>
-                        <rect x="692" y="172" width="100" height="18" rx="3" fill="#FFFBEB"/>
-                        <text x="742" y="184" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#92400E">sanction &amp; jalon</text>
+                        <!-- Step 4 -->
+                        <rect x="686" y="20" width="186" height="132" rx="8" fill="#ECFDF5" stroke="#15803D" stroke-width="1.5"/>
+                        <text x="700" y="42" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#065F46">ÉTAPE 4 · RESTITUTION</text>
+                        <text x="700" y="64" font-family="-apple-system, sans-serif" font-size="13" font-weight="600" fill="#111214">Synthèse &amp; garde-fous</text>
+                        <text x="700" y="86" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Synthèse locale 3 piliers (MLX)</text>
+                        <text x="700" y="103" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Filtre anti-hallucination post-LLM</text>
+                        <text x="700" y="120" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Cartographies filtrées par vue</text>
+                        <text x="700" y="137" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">• Exports PDF, Markdown &amp; Audit</text>
                     </svg>
-                    <div class="diagram-caption">Figure 3 — Chaque norme officielle est découpée dans ces 6 familles. C'est ce langage commun qui permet de passer d'un article de loi à une menace concrète puis à une mesure technique D3FEND ou NIST 800-53.</div>
+                    <div class="diagram-caption">
+                        Les étapes 1 à 3 s'exécutent de façon déterministe et instantanée. L'étape 4 enrichit la lecture en arrière-plan sans bloquer l'accès aux sources officielles.
+                    </div>
                 </div>
             </section>
 
-            <!-- 04 · SÉCURITÉ, CONFIDENTIALITÉ & CLOISONNEMENT DE L'IA -->
-            <section id="cloisonnement" class="doc-section">
-                <div class="doc-sec-kicker">04 · Défense en profondeur &amp; confidentialité</div>
-                <h2>Comment vos données sont protégées et comment l'IA de rédaction est tenue en laisse</h2>
+            <!-- 03. MODÈLE DE DONNÉES & TRAÇABILITÉ -->
+            <section class="doc-section" id="ontologie">
+                <div class="doc-sec-kicker">03 · Modèle de données &amp; traçabilité</div>
+                <h2>Ontologie canonique à 6 familles et niveaux de confiance</h2>
                 <p>
-                    Une équipe cybersécurité doit pouvoir utiliser l'outil sur des projets sensibles sans risque de fuite ni d'hallucination. Quatre barrières cloisonnent le fonctionnement.
+                    Tous les référentiels ingérés sont normalisés dans une ontologie commune à 6 familles afin de relier
+                    un composant d'architecture à ses menaces, ses défenses et ses obligations réglementaires.
                 </p>
 
-                <div class="diagram-frame">
-                    <svg viewBox="0 0 880 236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Architecture de cloisonnement sécurité et garde-fous anti-hallucination">
-                        <defs>
-                            <marker id="a4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#111214"/>
-                            </marker>
-                        </defs>
+                <div class="doc-grid-3" style="margin-bottom: 1.15rem;">
+                    <div class="doc-card">
+                        <span class="doc-card-tag">Acteur</span>
+                        <h3>Rôles &amp; responsabilités</h3>
+                        <p>Fournisseur, déployeur, importateur, distributeur et requalifications chaîne de valeur (Art. 25).</p>
+                    </div>
+                    <div class="doc-card">
+                        <span class="doc-card-tag">SystemeIA</span>
+                        <h3>Architecture &amp; surfaces</h3>
+                        <p>LLM, RAG / base vectorielle, agents autonomes, serveurs MCP, modèles embarqués, API d'inférence.</p>
+                    </div>
+                    <div class="doc-card">
+                        <span class="doc-card-tag">VoletAttaque</span>
+                        <h3>Menaces &amp; vulnérabilités</h3>
+                        <p>Techniques MITRE ATLAS, risques OWASP LLM &amp; Agentic 2026, taxonomie NIST AI 100-2.</p>
+                    </div>
+                    <div class="doc-card">
+                        <span class="doc-card-tag">VoletDefense</span>
+                        <h3>Barrières &amp; contrôles</h3>
+                        <p>Contre-mesures MITRE D3FEND, contrôles NIST SP 800-53 r5, profils NIST Cyber AI et AI 600-1.</p>
+                    </div>
+                    <div class="doc-card">
+                        <span class="doc-card-tag">Element</span>
+                        <h3>Obligations &amp; exigences</h3>
+                        <p>Articles et paragraphes officiels de l'AI Act, fonctions NIST AI RMF / CSF 2.0, identifiants ISO 42001.</p>
+                    </div>
+                    <div class="doc-card">
+                        <span class="doc-card-tag">Pilotage</span>
+                        <h3>Jalons &amp; sanctions</h3>
+                        <p>Échéances d'entrée en application, plafonds d'amendes (Art. 99 et 101), livrables attendus.</p>
+                    </div>
+                </div>
 
-                        <!-- Local Perimeter -->
-                        <rect x="8" y="8" width="676" height="220" rx="6" fill="#F9F9F7" stroke="#111214" stroke-width="1.4"/>
-                        <text x="22" y="28" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#111214">PÉRIMÈTRE LOCAL (VOTRE POSTE / RÉSEAU INTERNE) — ZÉRO ÉCRITURE DISQUE DES SAISIES</text>
-
-                        <!-- Barrier 1 -->
-                        <rect x="24" y="46" width="145" height="106" rx="4" fill="#FFFFFF" stroke="#111214"/>
-                        <text x="34" y="65" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="600" fill="#1E40AF">BARRIÈRE 1 · ENTRÉE</text>
-                        <text x="34" y="84" font-family="-apple-system,sans-serif" font-size="11" font-weight="600" fill="#111214">Isolation saisie</text>
-                        <text x="34" y="102" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">Texte balisé comme</text>
-                        <text x="34" y="116" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">donnée brute (défense</text>
-                        <text x="34" y="130" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">anti-injection prompt).</text>
-                        <line x1="169" y1="99" x2="195" y2="99" stroke="#111214" stroke-width="1.3" marker-end="url(#a4)"/>
-
-                        <!-- Barrier 2 -->
-                        <rect x="197" y="46" width="145" height="106" rx="4" fill="#FFFFFF" stroke="#111214"/>
-                        <text x="207" y="65" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="600" fill="#1E40AF">BARRIÈRE 2 · FAITS</text>
-                        <text x="207" y="84" font-family="-apple-system,sans-serif" font-size="11" font-weight="600" fill="#111214">Ancrage strict</text>
-                        <text x="207" y="102" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">Le rédacteur local ne</text>
-                        <text x="207" y="116" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">reçoit QUE les faits</text>
-                        <text x="207" y="130" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">extraits du graphe.</text>
-                        <line x1="342" y1="99" x2="368" y2="99" stroke="#111214" stroke-width="1.3" marker-end="url(#a4)"/>
-
-                        <!-- Barrier 3 -->
-                        <rect x="370" y="46" width="145" height="106" rx="4" fill="#FFFFFF" stroke="#111214"/>
-                        <text x="380" y="65" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="600" fill="#065F46">BARRIÈRE 3 · CONTRÔLE</text>
-                        <text x="380" y="84" font-family="-apple-system,sans-serif" font-size="11" font-weight="600" fill="#111214">Filtre de sortie</text>
-                        <text x="380" y="102" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">Tout article ou code</text>
-                        <text x="380" y="116" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">absent du graphe est</text>
-                        <text x="380" y="130" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">supprimé d'office.</text>
-                        <line x1="515" y1="99" x2="541" y2="99" stroke="#111214" stroke-width="1.3" marker-end="url(#a4)"/>
-
-                        <!-- Output -->
-                        <rect x="543" y="46" width="125" height="106" rx="4" fill="#111214"/>
-                        <text x="553" y="65" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="600" fill="#A7F3D0">AFFICHAGE</text>
-                        <text x="553" y="86" font-family="-apple-system,sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Synthèse fiable</text>
-                        <text x="553" y="104" font-family="-apple-system,sans-serif" font-size="9.5" fill="#D4D4D8">Toujours reliée</text>
-                        <text x="553" y="118" font-family="-apple-system,sans-serif" font-size="9.5" fill="#D4D4D8">aux extraits</text>
-                        <text x="553" y="132" font-family="-apple-system,sans-serif" font-size="9.5" fill="#D4D4D8">officiels sources.</text>
-
-                        <!-- Bottom memory note -->
-                        <rect x="24" y="168" width="644" height="44" rx="4" fill="#FFFFFF" stroke="#E5E4DF"/>
-                        <text x="38" y="186" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="600" fill="#4B4E56">CONFIDENTIALITÉ EN MÉMOIRE VIVE UNIQUEMENT</text>
-                        <text x="38" y="202" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">Les analyses récentes sont accélérées via une empreinte cryptographique en RAM effacée à l'arrêt. Aucun log ne contient votre texte.</text>
-
-                        <!-- Blocked Internet Box -->
-                        <rect x="706" y="46" width="166" height="166" rx="6" fill="#FEF2F2" stroke="#FECACA" stroke-dasharray="4 3"/>
-                        <text x="789" y="72" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#991B1B">INTERNET / CLOUD</text>
-                        <line x1="744" y1="96" x2="834" y2="156" stroke="#991B1B" stroke-width="2"/>
-                        <line x1="834" y1="96" x2="744" y2="156" stroke="#991B1B" stroke-width="2"/>
-                        <text x="789" y="182" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="10" font-weight="600" fill="#991B1B">Aucun appel sortant</text>
-                        <text x="789" y="198" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="9.5" fill="#4B4E56">lors d'une analyse</text>
-                    </svg>
-                    <div class="diagram-caption">Figure 4 — L'accès internet n'est utilisé qu'une seule fois lors de la mise à jour volontaire des textes officiels (Journal officiel de l'UE, NIST, MITRE, OWASP), jamais pendant vos analyses.</div>
+                <div class="doc-table-wrap">
+                    <table class="doc-table">
+                        <thead>
+                            <tr>
+                                <th>Badge affiché</th>
+                                <th>Signification exacte</th>
+                                <th>Usage recommandé</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="tag tag-official">Source officielle</span></td>
+                                <td>Élément extrait directement d'un texte éditeur officiel avec référence et URL d'origine.</td>
+                                <td class="td-muted">Base de référence pour les comités risques et conformité.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="tag tag-validated">Validé humain</span></td>
+                                <td>Lien ou correspondance inter-référentiels relu et validé par un analyste dans l'atelier.</td>
+                                <td class="td-muted">Correspondance confirmée pour votre contexte d'organisation.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="tag tag-inferred">Lien inféré</span></td>
+                                <td>Passerelle calculée entre deux référentiels qui ne se citent pas mutuellement dans les textes d'origine.</td>
+                                <td class="td-muted">À confirmer par le RSSI ou le DPO avant inscription au plan d'audit.</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </section>
 
-            <!-- 05 · NIVEAUX DE PREUVE & SIMULATEUR D'ARBITRAGE -->
-            <section id="confiance" class="doc-section">
-                <div class="doc-sec-kicker">05 · Honnêteté &amp; aide à la décision</div>
-                <h2>Comment distinguer une preuve officielle d'un lien proposé, et comment arbitrer</h2>
+            <!-- 04. CADRE AI ACT & OMNIBUS -->
+            <section class="doc-section" id="calendrier">
+                <div class="doc-sec-kicker">04 · Cadre réglementaire</div>
+                <h2>Alignement AI Act (UE) 2024/1689 &amp; Digital Omnibus 2026/1744</h2>
                 <p>
-                    Tout élément affiché indique son niveau d'assurance réel. Et pour décider concrètement, le simulateur « Et si… ? » compare deux variantes d'architecture côte à côte.
+                    Le moteur réglementaire intègre le règlement européen sur l'IA ainsi que les ajustements de calendrier
+                    et de pratiques interdites introduits par le règlement Digital Omnibus (UE) 2026/1744.
                 </p>
 
-                <div class="diagram-frame">
-                    <svg viewBox="0 0 880 215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Les 3 niveaux de confiance et le fonctionnement du simulateur d'arbitrage Et si">
-                        <defs>
-                            <marker id="a5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#111214"/>
-                            </marker>
-                        </defs>
-
-                        <!-- Left half: 3 trust tiers -->
-                        <text x="16" y="20" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#4B4E56">A · LES 3 NIVEAUX DE CONFIANCE AFFICHÉS</text>
-
-                        <rect x="16" y="34" width="400" height="50" rx="4" fill="#EFF6FF" stroke="#BFDBFE"/>
-                        <text x="30" y="54" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="600" fill="#1E3A8A">SOURCE OFFICIELLE</text>
-                        <text x="30" y="72" font-family="-apple-system,sans-serif" font-size="10" fill="#111214">Texte issu directement de l'éditeur (UE, NIST, MITRE, OWASP) avec URL source.</text>
-
-                        <rect x="16" y="94" width="400" height="50" rx="4" fill="#FFFBEB" stroke="#FDE68A"/>
-                        <text x="30" y="114" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="600" fill="#92400E">LIEN INFÉRÉ (À VÉRIFIER)</text>
-                        <text x="30" y="132" font-family="-apple-system,sans-serif" font-size="10" fill="#111214">Correspondance automatique entre deux référentiels, filtrée et signalée.</text>
-
-                        <rect x="16" y="154" width="400" height="50" rx="4" fill="#ECFDF5" stroke="#A7F3D0"/>
-                        <text x="30" y="174" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="600" fill="#065F46">VALIDÉ HUMAIN</text>
-                        <text x="30" y="192" font-family="-apple-system,sans-serif" font-size="10" fill="#111214">Statut accordé uniquement par une action explicite d'un analyste de l'équipe.</text>
-
-                        <!-- Divider -->
-                        <line x1="440" y1="14" x2="440" y2="204" stroke="#E5E4DF" stroke-width="1"/>
-
-                        <!-- Right half: What-if Arbitrage -->
-                        <text x="462" y="20" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="600" fill="#4B4E56">B · PRINCIPE DU SIMULATEUR « ET SI… ? »</text>
-
-                        <rect x="462" y="36" width="180" height="54" rx="4" fill="#FFFFFF" stroke="#111214"/>
-                        <text x="476" y="56" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#7A7D85">SCÉNARIO ACTUEL (A)</text>
-                        <text x="476" y="75" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#111214">Ex. Agent écriture ERP</text>
-
-                        <rect x="462" y="106" width="180" height="54" rx="4" fill="#FFFFFF" stroke="#111214"/>
-                        <text x="476" y="126" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#7A7D85">VARIANTE TESTÉE (B)</text>
-                        <text x="476" y="145" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#111214">Ex. Lecture seule + humain</text>
-
-                        <path d="M 642 63 L 678 98" fill="none" stroke="#111214" stroke-width="1.3" marker-end="url(#a5)"/>
-                        <path d="M 642 133 L 678 104" fill="none" stroke="#111214" stroke-width="1.3" marker-end="url(#a5)"/>
-
-                        <rect x="682" y="48" width="184" height="106" rx="5" fill="#F9F9F7" stroke="#111214" stroke-width="1.3"/>
-                        <text x="694" y="68" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="600" fill="#111214">DELTA EXACT (B − A)</text>
-                        <text x="694" y="92" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#065F46">− Risques évités</text>
-                        <text x="694" y="110" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#065F46">− Obligations retirées</text>
-                        <text x="694" y="130" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#991B1B">+ Nouveaux risques</text>
-                        <text x="694" y="146" font-family="ui-monospace,Menlo,monospace" font-size="8.5" fill="#7A7D85">Calculé en ~0,12 s</text>
-
-                        <text x="462" y="190" font-family="-apple-system,sans-serif" font-size="10" fill="#4B4E56">Permet d'objectiver un arbitrage en comité sécurité avant de coder.</text>
-                    </svg>
-                    <div class="diagram-caption">Figure 5 — Aucune « boîte noire magique » : chaque différence affichée par le simulateur correspond exactement aux éléments présents dans A et absents de B (et inversement).</div>
+                <div class="doc-table-wrap">
+                    <table class="doc-table">
+                        <thead>
+                            <tr>
+                                <th>Échéance</th>
+                                <th>Périmètre applicable</th>
+                                <th>Articles clés</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="td-mono">2 fév. 2025</td>
+                                <td>Maîtrise de l'IA (formation des équipes) et interdictions initiales (manipulation, vulnérabilité liée à l'âge, scoring social, biométrie en temps réel).</td>
+                                <td class="td-mono">Art. 4 · Art. 5</td>
+                            </tr>
+                            <tr>
+                                <td class="td-mono">2 août 2025</td>
+                                <td>Obligations des fournisseurs de modèles d'IA à usage général (GPAI) et régime de gouvernance.</td>
+                                <td class="td-mono">Art. 53–55 · Art. 99</td>
+                            </tr>
+                            <tr>
+                                <td class="td-mono">2 août 2026</td>
+                                <td>Obligations de transparence (interaction directe, marquage des contenus synthétiques / deepfakes) et amendes GPAI.</td>
+                                <td class="td-mono">Art. 50 · Art. 101</td>
+                            </tr>
+                            <tr>
+                                <td class="td-mono">2 déc. 2026</td>
+                                <td>Nouvelles interdictions introduites par le Digital Omnibus (contenus intimes non consentis / CSAM générés par IA).</td>
+                                <td class="td-mono">Art. 5(1)(ba)/(bb)</td>
+                            </tr>
+                            <tr>
+                                <td class="td-mono">2 déc. 2027</td>
+                                <td>Systèmes d'IA à haut risque de l'Annexe III (RH, crédit, biométrie, éducation, infrastructures critiques) — échéance reportée par l'Omnibus.</td>
+                                <td class="td-mono">Art. 6(2) · Annexe III</td>
+                            </tr>
+                            <tr>
+                                <td class="td-mono">2 août 2028</td>
+                                <td>Composants de sécurité de produits réglementés de l'Annexe I (dispositifs médicaux MDR, jouets 2009/48/CE, machines) — report Omnibus.</td>
+                                <td class="td-mono">Art. 6(1) · Annexe I</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
 
-                <div class="pillar-notes">
-                    <div class="pillar-note">
-                        <h3>Priorités P0 / P1 / P2</h3>
-                        <p><strong>P0 (Bloquant prod)</strong> : droits des outils/API, injections de prompt, accès critiques. <strong>P1 (Court terme)</strong> : supervision SOC/D3FEND, cloisonnement des données. <strong>P2 (Maturité)</strong> : politiques, formation, inventaire.</p>
-                    </div>
-                    <div class="pillar-note">
-                        <h3>Alignement par rôle</h3>
-                        <p>Un <em>Déployeur</em> ne reçoit pas les obligations réservées aux éditeurs de modèles fondation ou aux organismes notifiés : le classement s'adapte à votre rôle et à votre cas d'usage.</p>
-                    </div>
-                    <div class="pillar-note">
-                        <h3>Respect des licences ISO</h3>
-                        <p>Zéro texte payant ISO n'est copié dans l'outil. Pour ISO/IEC 42001, seuls les numéros de clauses publics issus de la table de correspondance officielle du NIST sont indexés.</p>
-                    </div>
+                <div class="doc-callout">
+                    <strong>Exclusions explicites prises en compte :</strong> le moteur distingue automatiquement la
+                    vérification biométrique 1:1 (exclue du haut risque Annexe III), les exemptions médicales/sécurité
+                    de l'Art. 5(1)(f) (reconnaissance des émotions), la dérogation préparatoire de l'Art. 6(3), ainsi que
+                    la portée de l'analyse d'impact sur les droits fondamentaux (Art. 27 FRIA).
                 </div>
             </section>
 
-            <!-- 06 · INVENTAIRE LIVE DES SOURCES -->
-            <section id="sources" class="doc-section">
-                <div class="doc-sec-kicker">06 · Inventaire en direct</div>
-                <h2>Référentiels officiels actuellement chargés</h2>
-                <p>Ces compteurs sont lus en direct depuis la base active sur votre machine.</p>
-                <div class="kpi-row">
-                    <div class="kpi-box"><strong id="kpi-nodes">—</strong><span>Éléments indexés</span></div>
-                    <div class="kpi-box"><strong id="kpi-edges">—</strong><span>Liaisons entre éléments</span></div>
-                    <div class="kpi-box"><strong id="kpi-sources">—</strong><span>Référentiels chargés</span></div>
-                    <div class="kpi-box"><strong id="kpi-ollama">—</strong><span>Module rédaction local</span></div>
+            <!-- 05. CATALOGUE DES SOURCES -->
+            <section class="doc-section" id="sources">
+                <div class="doc-sec-kicker">05 · Catalogue des sources officielles</div>
+                <h2>Référentiels chargés en direct dans l'instance</h2>
+                <p>
+                    Ce tableau est interrogé en direct depuis <code>/v1/sources</code>. Conformément au respect strict
+                    des droits d'auteur éditeurs, aucun texte payant ISO n'est reproduit dans la base : seuls les
+                    identifiants publics ou les statuts <code>non chargé</code> sont indiqués.
+                </p>
+
+                <div class="doc-table-wrap">
+                    <table class="doc-table">
+                        <thead>
+                            <tr>
+                                <th>Référentiel</th>
+                                <th>Éditeur</th>
+                                <th>Version</th>
+                                <th>Statut</th>
+                                <th>Éléments</th>
+                            </tr>
+                        </thead>
+                        <tbody id="live-sources-tbody">
+                            <tr><td colspan="5" class="td-muted">Chargement du catalogue officiel…</td></tr>
+                        </tbody>
+                    </table>
                 </div>
-                <table class="stage-table">
-                    <thead><tr><th>Référentiel</th><th>Éditeur officiel</th><th>Version</th><th>Statut</th><th>Éléments</th><th>Licence / périmètre</th></tr></thead>
-                    <tbody id="live-sources-body"><tr><td colspan="6" style="color:var(--ink-3);">Chargement de l'inventaire…</td></tr></tbody>
-                </table>
             </section>
 
-            <!-- 07 · LIMITES ASSUMÉES -->
-            <section id="limites" class="doc-section">
-                <div class="doc-sec-kicker">07 · Cadre d'usage honnête</div>
-                <h2>Ce que Cartographe fait — et ce qu'il ne remplace pas</h2>
-                <div class="limit-grid">
-                    <div class="limit-box does">
-                        <h3>Ce qu'il vous apporte</h3>
-                        <ul>
-                            <li>Un premier cadrage chiffré des risques IA × Cyber et prérequis P0 en quelques secondes.</li>
-                            <li>Une répartition immédiate des actions entre Tech, Sécurité et Gouvernance / DPO.</li>
-                            <li>Un simulateur d'arbitrage « Et si… ? » pour chiffrer un choix d'architecture en comité.</li>
-                            <li>Un dossier exportable (PDF, Markdown, CSV Jira) où chaque ligne pointe vers le texte officiel.</li>
-                        </ul>
-                    </div>
-                    <div class="limit-box doesnot">
-                        <h3>Ce qu'il ne remplace pas</h3>
-                        <ul>
-                            <li>Un avis juridique ou l'analyse formelle d'un DPO sur la qualification AI Act définitive.</li>
-                            <li>Un audit technique ou un pentest sur le code, les APIs et l'infrastructure en production.</li>
-                            <li>L'achat des normes ISO payantes (ISO 42001, 27090) si une démarche de certification est engagée.</li>
-                            <li>Le jugement humain de vos équipes sécurité pour valider les arbitrages finaux.</li>
-                        </ul>
-                    </div>
+            <!-- 06. CONFIDENTIALITÉ & EXÉCUTION LOCALE -->
+            <section class="doc-section" id="securite">
+                <div class="doc-sec-kicker">06 · Confidentialité &amp; exécution locale</div>
+                <h2>Zéro persistance des saisies, traitement en RAM</h2>
+                <div class="doc-grid-2">
+                    <article class="doc-card">
+                        <span class="doc-card-tag">Données utilisateur</span>
+                        <h3>Aucune donnée écrite sur disque</h3>
+                        <p>
+                            Les descriptions d'architecture, questions de suivi et documents joints (<code>.pptx</code>,
+                            <code>.pdf</code>, <code>.svg</code>, <code>.drawio</code>) sont traités exclusivement en
+                            mémoire vive (RAM), jamais journalisés et effacés dès la fermeture de l'onglet.
+                        </p>
+                    </article>
+                    <article class="doc-card">
+                        <span class="doc-card-tag">Inférence souveraine</span>
+                        <h3>Exécution locale sans appel cloud</h3>
+                        <p>
+                            Le moteur ontologique, l'index sémantique et le modèle de synthèse tournent localement sur
+                            le poste ou le serveur interne. Aucune donnée métier ne quitte le réseau de l'organisation.
+                        </p>
+                    </article>
                 </div>
             </section>
+
+            <!-- 07. PÉRIMÈTRE & LIMITES -->
+            <section class="doc-section" id="limites">
+                <div class="doc-sec-kicker">07 · Périmètre &amp; bon usage</div>
+                <h2>Ce que Cartographe couvre et ses limites assumées</h2>
+                <ul class="doc-list">
+                    <li><strong>Aide à l'analyse, pas un avis juridique :</strong> Cartographe accélère le cadrage, l'identification des articles pertinents et la structuration des dossiers de risque, mais ne se substitue pas à une revue juridique ou DPO formelle.</li>
+                    <li><strong>Sûreté (safety) ≠ Cybersécurité (security) :</strong> l'outil maintient une distinction stricte entre sécurité physique/fonctionnelle (Annexe I, sûreté) et sécurité des systèmes d'information (MITRE ATLAS, OWASP, D3FEND), ainsi qu'entre <em>objectif de contrôle</em> et <em>mesure technique</em>.</li>
+                    <li><strong>Normes payantes hors base :</strong> pour les textes soumis à licence payante (ex. ISO/IEC 27090, ISO/IEC 27001), l'outil signale explicitement la limite de périmètre plutôt que d'inventer des clauses.</li>
+                    <li><strong>Qualification contextuelle :</strong> la pertinence de l'analyse dépend de la précision des éléments fournis (rôle réel, secteur, données traitées, autonomie d'action). Utilisez le bouton <em>Modifier</em> en en-tête de dossier pour affiner le contexte.</li>
+                </ul>
+            </section>
+
+            <footer class="doc-footer">
+                <span>Cartographe · Documentation méthodologique</span>
+                <a href="/" style="color: var(--ink-1); text-decoration: none; font-weight: 500;">← Retour à l'atelier d'analyse</a>
+            </footer>
         </main>
     </div>
 
-    <footer class="footer">
-        <p>Cartographe — Aide à l'analyse, pas un avis juridique. Exécution locale, aucune saisie enregistrée sur disque.</p>
-    </footer>
-
     <script>
-        async function loadLiveMetrics() {
+        (async function hydrateDocs() {
+            const fmtNum = n => (typeof n === 'number' ? n.toLocaleString('fr-FR') : '—');
             try {
-                const [statsResp, healthResp] = await Promise.all([
+                const [statsResp, srcResp] = await Promise.all([
                     fetch('/v1/stats'),
-                    fetch('/v1/health'),
+                    fetch('/v1/sources'),
                 ]);
                 if (statsResp.ok) {
                     const stats = await statsResp.json();
-                    const nc = stats.node_counts || {};
-                    const ec = stats.edge_counts || {};
-                    const sources = stats.sources || [];
-                    const loadedCount = sources.filter(s => s.status === 'loaded').length;
-
-                    document.getElementById('kpi-nodes').textContent = (nc.total ?? 0).toLocaleString('fr-FR');
-                    document.getElementById('kpi-edges').textContent = (ec.total ?? 0).toLocaleString('fr-FR');
-                    document.getElementById('kpi-sources').textContent = `${loadedCount} / ${sources.length}`;
-
-                    for (const fam of ['Acteur', 'SystemeIA', 'Element', 'VoletAttaque', 'VoletDefense', 'Pilotage']) {
-                        const el = document.getElementById(`svg-fam-${fam}`);
-                        if (el && nc[fam] != null) el.textContent = `${nc[fam].toLocaleString('fr-FR')} éléments en base`;
-                    }
-
-                    const tbody = document.getElementById('live-sources-body');
-                    const esc = t => String(t ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-                    tbody.innerHTML = sources.map(s => {
-                        const tagCls = s.status === 'loaded' ? 'tag-validated' : 'tag-inferred';
-                        const statusLbl = s.status === 'loaded' ? 'Chargé' : 'Non chargé';
-                        return `<tr>
-                            <td><strong>${esc(s.name)}</strong></td>
-                            <td>${esc(s.editor)}</td>
-                            <td style="font-family:var(--font-mono);font-size:0.75rem;">${esc(s.version)}</td>
-                            <td><span class="tag ${tagCls}">${statusLbl}</span></td>
-                            <td style="font-family:var(--font-mono);"><strong>${s.loaded_count}</strong></td>
-                            <td style="font-size:0.76rem;color:var(--ink-3);">${esc(s.reason || s.licence)}</td>
-                        </tr>`;
-                    }).join('');
+                    const elN = document.getElementById('kpi-nodes');
+                    const elE = document.getElementById('kpi-edges');
+                    if (elN) elN.textContent = fmtNum(stats.total_nodes);
+                    if (elE) elE.textContent = fmtNum(stats.total_edges);
                 }
-                if (healthResp.ok) {
-                    const h = await healthResp.json();
-                    document.getElementById('kpi-ollama').textContent = h.ollama_available ? 'Actif (local)' : 'Désactivé (repli)';
+                if (srcResp.ok) {
+                    const sources = await srcResp.json();
+                    const loaded = sources.filter(s => s.status === 'loaded' || s.status === 'partial');
+                    const elS = document.getElementById('kpi-sources');
+                    if (elS) elS.textContent = `${loaded.length} / ${sources.length}`;
+                    const tbody = document.getElementById('live-sources-tbody');
+                    if (tbody) {
+                        const statusTag = (st) => {
+                            if (st === 'loaded') return '<span class="tag tag-validated">Chargé</span>';
+                            if (st === 'partial') return '<span class="tag tag-official">IDs publics</span>';
+                            return '<span class="tag">Non chargé (R9)</span>';
+                        };
+                        tbody.innerHTML = sources.map(s => `
+                            <tr>
+                                <td><strong>${s.name}</strong>${s.reason ? `<div class="td-muted" style="margin-top:0.2rem;">${s.reason}</div>` : ''}</td>
+                                <td class="td-muted">${s.editor || '—'}</td>
+                                <td class="td-mono">${s.version || '—'}</td>
+                                <td>${statusTag(s.status)}</td>
+                                <td class="td-mono">${s.loaded_count ? fmtNum(s.loaded_count) : '0'}</td>
+                            </tr>
+                        `).join('');
+                    }
                 }
             } catch {
-                document.getElementById('live-sources-body').innerHTML = '<tr><td colspan="6">Impossible de charger l\'inventaire.</td></tr>';
+                const tbody = document.getElementById('live-sources-tbody');
+                if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="td-muted">Impossible de charger le catalogue en direct.</td></tr>';
             }
-        }
-        document.addEventListener('DOMContentLoaded', loadLiveMetrics);
+        })();
     </script>
 </body>
 </html>
