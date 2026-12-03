@@ -4,7 +4,6 @@
 import {
     renderDecisionGraph,
     renderReferentielSpiderGraph,
-    renderFullGraph,
     highlightDecisionScenario,
     filterReferentielsForMode,
     COMPLIANCE_REFERENTIELS,
@@ -201,14 +200,12 @@ async function startNewAnalysis(text, displayPrompt = null) {
         : (attachedDoc ? `📎 ${attachedDoc.filename} (${attachedDoc.kind})` : text);
     chatHistory = [{ role: 'user', content: bubbleText }];
 
-    // Basculer immédiatement sur la vue conversation (l'écran d'accueil disparaît complètement)
+    // Basculer immédiatement sur l'atelier d'analyse (l'écran d'accueil disparaît complètement)
     welcomeView.hidden = true;
     conversationView.hidden = false;
     btnNewChat.hidden = false;
     chatThread.innerHTML = '';
     window.scrollTo({ top: 0, behavior: 'instant' });
-
-    appendUserBubble(bubbleText);
 
     const turnEl = document.createElement('article');
     turnEl.className = 'assistant-turn';
@@ -243,18 +240,19 @@ async function startNewAnalysis(text, displayPrompt = null) {
             return;
         }
 
-        // Afficher immédiatement la vue 1 · L'essentiel (synthèse LLM streamée) puis précharger en silence le niveau 2 et les pancartes
-        renderMainAnalysisTurn(turnEl, currentAnalysis, null, 'summary');
+        // Afficher immédiatement l'onglet Synthèse puis précharger en silence les vues détaillées et les pancartes
+        currentAnalysis._displayPrompt = bubbleText;
+        renderMainAnalysisTurn(turnEl, currentAnalysis, 'summary');
 
         const bgPayload = { text, options: reqOptions };
         const activeRef = currentAnalysis;
         fetchExecutiveSummary(turnEl, bgPayload, activeRef).finally(() => {
             if (activeRef !== currentAnalysis) return;
             let secondaryBg = Promise.resolve();
-            if (activeRef._activeMode === 'compliance_audit' && !activeRef._refSummaries) {
-                secondaryBg = fetchReferentielSummaries(turnEl, bgPayload, activeRef);
-            } else if ((activeRef.risk_scenarios || []).length && !activeRef._scenarioNarratives) {
+            if ((activeRef.risk_scenarios || []).length && !activeRef._scenarioNarratives) {
                 secondaryBg = fetchScenarioNarratives(turnEl, bgPayload, activeRef);
+            } else if (!activeRef._refSummaries) {
+                secondaryBg = fetchReferentielSummaries(turnEl, bgPayload, activeRef);
             }
             secondaryBg.finally(() => prefetchVisibleNodeSummaries(activeRef));
         });
@@ -370,47 +368,6 @@ async function askModalQuestion(question) {
     } finally {
         isBusy = false;
         if (btnQaSend) btnQaSend.disabled = !qaInput?.value.trim();
-    }
-}
-
-// ===== 2b. SIMULATION WHAT-IF DÉTERMINISTE SUR LA FICHE D'ARCHITECTURE =====
-async function runWhatIfSimulation(turnEl, analysis, overrides) {
-    if (!activeBaseText || isBusy) return;
-    isBusy = true;
-    const prevStage = analysis._activeStage || 'summary';
-    const prevMode = analysis._activeMode || analysis.display_mode || 'risk_direct';
-    const reqOptions = { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' };
-
-    try {
-        const resp = await fetch(`${API_BASE}/simulate`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                text: activeBaseText,
-                current_fact_sheet: analysis.reasoning_report?.fact_sheet || {},
-                overrides,
-                options: reqOptions,
-            }),
-        });
-        if (!resp.ok) return;
-        const sim = await resp.json();
-        if (!sim.analysis) return;
-
-        currentAnalysis = sim.analysis;
-        currentAnalysis._whatIfOpen = true;
-        currentAnalysis._simDelta = {
-            has_changes: Boolean(sim.has_changes),
-            headline: sim.delta_headline || '',
-        };
-        indexAnalysisItems(currentAnalysis);
-        renderMainAnalysisTurn(turnEl, currentAnalysis, prevMode, prevStage);
-
-        if (sim.has_changes && prevStage === 'summary') {
-            const bgPayload = { text: activeBaseText, options: reqOptions };
-            fetchExecutiveSummary(turnEl, bgPayload, currentAnalysis);
-        }
-    } finally {
-        isBusy = false;
     }
 }
 
@@ -820,109 +777,58 @@ async function fetchExecutiveSummary(turnEl, payload, analysisRef) {
     return run;
 }
 
-function renderWhatIfPanel(analysis) {
-    const fs = analysis.reasoning_report?.fact_sheet || {};
-    const comps = new Set(fs.components || []);
-    const acts = new Set(fs.action_capabilities || []);
-    const existing = new Set(fs.existing_controls || []);
-
-    const isProvider = fs.actor_role === 'provider';
-    const isDeployer = fs.actor_role === 'deployer' || !isProvider;
-    const hasRag = comps.has('rag_vector_db');
-    const hasAgentMcp = comps.has('agent_autonomous') || comps.has('mcp_server');
-    const hasEdge = comps.has('edge_iot_sensors');
-    const isReadOnly = existing.has('read_only_access') || acts.has('read_only') || (!acts.has('write_erp_api') && !acts.has('financial_transactions') && !acts.has('code_execution'));
-    const hasAcl = existing.has('rag_acl');
-    const hasHuman = fs.human_oversight === 'full_before_action' || existing.has('human_validation_full');
-    const isSelfHosted = fs.model_origin === 'open_weights_self_hosted';
-    const delta = analysis._simDelta;
-
+function renderDossierHeader(analysis, role, qual) {
+    const promptText = analysis._displayPrompt || activeBaseText || '';
     return `
-        <section class="whatif-panel" id="whatif-panel" ${analysis._whatIfOpen ? '' : 'hidden'}>
-            <div class="whatif-panel-head">
-                <div>
-                    <span class="block-kicker">Hypothèses &amp; Simulation (What-if)</span>
-                    <span class="whatif-sub">Cliquez une hypothèse pour recalculer instantanément les risques et obligations</span>
+        <header class="dossier-header">
+            <div class="dossier-header-main">
+                <div class="dossier-context-row">
+                    <p class="dossier-prompt" id="dossier-prompt-text" title="Cliquer pour afficher tout le texte">${escapeHtml(promptText)}</p>
+                    <div class="dossier-meta-pills">
+                        ${role !== 'Non précisé' ? `<span class="vkpi-role">${escapeHtml(role)}</span>` : ''}
+                        ${qual ? `<span class="tag tag-official">${escapeHtml(qual)}</span>` : ''}
+                    </div>
                 </div>
-                <button type="button" class="mode-link" id="btn-edit-prompt-toggle">✎ Modifier la description</button>
-            </div>
-
-            ${delta ? `
-                <div class="whatif-delta-banner ${delta.has_changes ? 'whatif-delta-changed' : 'whatif-delta-neutral'}">
-                    <span>${delta.has_changes ? 'Impact simulation :' : 'Information :'}</span>
-                    <strong>${escapeHtml(delta.headline)}</strong>
-                </div>
-            ` : ''}
-
-            <div class="whatif-groups">
-                <div class="whatif-group">
-                    <span class="whatif-group-lbl">Rôle</span>
-                    <button type="button" class="sim-pill ${isDeployer ? 'active' : ''}" data-sim-key="actor_role" data-sim-val="deployer">Déployeur</button>
-                    <button type="button" class="sim-pill ${isProvider ? 'active' : ''}" data-sim-key="actor_role" data-sim-val="provider">Fournisseur</button>
-                </div>
-                <div class="whatif-group">
-                    <span class="whatif-group-lbl">Architecture</span>
-                    <button type="button" class="sim-pill ${hasRag ? 'active' : ''}" data-sim-toggle="rag" data-sim-cur="${hasRag}">RAG / Base vectorielle</button>
-                    <button type="button" class="sim-pill ${hasAgentMcp ? 'active' : ''}" data-sim-toggle="agent_mcp" data-sim-cur="${hasAgentMcp}">Agent / MCP</button>
-                    <button type="button" class="sim-pill ${hasEdge ? 'active' : ''}" data-sim-toggle="edge_iot" data-sim-cur="${hasEdge}">Edge / Capteurs</button>
-                </div>
-                <div class="whatif-group">
-                    <span class="whatif-group-lbl">Garde-fous</span>
-                    <button type="button" class="sim-pill ${isReadOnly ? 'active' : ''}" data-sim-toggle="read_only" data-sim-cur="${isReadOnly}">Lecture seule</button>
-                    <button type="button" class="sim-pill ${hasAcl ? 'active' : ''}" data-sim-toggle="acl_rag" data-sim-cur="${hasAcl}">Cloisonnement ACL</button>
-                    <button type="button" class="sim-pill ${hasHuman ? 'active' : ''}" data-sim-toggle="human_oversight" data-sim-cur="${hasHuman}">Validation humaine</button>
-                    <button type="button" class="sim-pill ${isSelfHosted ? 'active' : ''}" data-sim-key="model_origin" data-sim-val="${isSelfHosted ? 'third_party_api' : 'open_weights_self_hosted'}">Modèle auto-hébergé</button>
+                <div class="dossier-header-actions">
+                    <button type="button" class="btn-ghost-sm" id="btn-edit-prompt-toggle">Modifier</button>
+                    <details class="export-menu">
+                        <summary class="mode-switch-btn">Exporter ▾</summary>
+                        <div class="export-dropdown">
+                            <button type="button" class="export-opt" id="btn-inline-pdf">Note PDF / Imprimer</button>
+                            <button type="button" class="export-opt" id="btn-inline-md">Rapport Markdown (.md)</button>
+                            <button type="button" class="export-opt" id="btn-open-qa">Synthèse CODIR / Question…</button>
+                            <button type="button" class="export-opt" id="btn-open-audit">Trace &amp; exclusions (audit)</button>
+                        </div>
+                    </details>
                 </div>
             </div>
-
             <div class="inline-edit-box" id="inline-edit-box" hidden>
                 <textarea id="inline-edit-textarea" rows="3">${escapeHtml(activeBaseText)}</textarea>
                 <div class="inline-edit-actions">
                     <button type="button" class="mode-link" id="btn-cancel-edit">Annuler</button>
-                    <button type="button" class="btn-primary btn-send-sm" id="btn-apply-edit">Relancer l'analyse</button>
+                    <button type="button" class="btn-primary btn-send-sm" id="btn-apply-edit">Réanalyser</button>
                 </div>
             </div>
-        </section>
+        </header>
     `;
 }
 
-function renderStageBar(activeStage, refCount, whatIfOpen = false) {
+function renderEnterpriseTabs(activeTab, scenariosCount, rulesCount, refCount) {
     return `
-        <div class="stage-bar-wrap">
-            <nav class="stage-stepper" aria-label="Niveaux de détail">
-                <button type="button" class="stage-step ${activeStage === 'summary' ? 'active' : ''}" data-stage="summary">
-                    <span class="stage-num">1</span>
-                    <span class="stage-label">L'essentiel</span>
-                </button>
-                <span class="stage-sep" aria-hidden="true">→</span>
-                <button type="button" class="stage-step ${activeStage === 'workbench' ? 'active' : ''}" data-stage="workbench">
-                    <span class="stage-num">2</span>
-                    <span class="stage-label">Analyse &amp; Cartographie</span>
-                </button>
-                <span class="stage-sep" aria-hidden="true">→</span>
-                <button type="button" class="stage-step ${activeStage === 'referentiels' ? 'active' : ''}" data-stage="referentiels">
-                    <span class="stage-num">3</span>
-                    <span class="stage-label">Référentiels officiels</span>
-                    <span class="stage-count">${refCount}</span>
-                </button>
-            </nav>
-            <div class="stage-bar-actions">
-                <button type="button" class="mode-switch-btn ${whatIfOpen ? 'btn-active-pill' : ''}" id="btn-toggle-whatif" title="Ajuster les hypothèses détectées et simuler l'impact">
-                    ⚙ Ajuster / Simuler
-                </button>
-                <button type="button" class="mode-switch-btn" id="btn-open-qa" title="Poser une question ou générer un résumé CODIR">
-                    ? Question / CODIR
-                </button>
-                <details class="export-menu">
-                    <summary class="mode-switch-btn">Exporter ▾</summary>
-                    <div class="export-dropdown">
-                        <button type="button" class="export-opt" id="btn-inline-pdf">Note PDF / Imprimer</button>
-                        <button type="button" class="export-opt" id="btn-inline-md">Rapport Markdown (.md)</button>
-                        <button type="button" class="export-opt" id="btn-open-audit">Trace &amp; exclusions (audit)</button>
-                    </div>
-                </details>
-            </div>
-        </div>
+        <nav class="enterprise-tabs" role="tablist" aria-label="Vues de l'analyse">
+            <button type="button" role="tab" aria-selected="${activeTab === 'summary'}" class="ent-tab ${activeTab === 'summary' ? 'active' : ''}" data-tab="summary">
+                Synthèse
+            </button>
+            <button type="button" role="tab" aria-selected="${activeTab === 'risks'}" class="ent-tab ${activeTab === 'risks' ? 'active' : ''}" data-tab="risks">
+                Risques <span class="ent-tab-count">${scenariosCount}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="${activeTab === 'compliance'}" class="ent-tab ${activeTab === 'compliance' ? 'active' : ''}" data-tab="compliance">
+                Conformité <span class="ent-tab-count">${rulesCount}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="${activeTab === 'referentiels'}" class="ent-tab ${activeTab === 'referentiels' ? 'active' : ''}" data-tab="referentiels">
+                Référentiels <span class="ent-tab-count">${refCount}</span>
+            </button>
+        </nav>
     `;
 }
 
@@ -974,15 +880,11 @@ function renderAllReferentielsStage(refCounts, cachedSummaries, activeFilter = '
                     `;
                 }).join('')}
             </div>
-            <div class="stage-cta-row">
-                <button type="button" class="mode-switch-btn" data-jump-stage="summary">← Retour à l'essentiel</button>
-                <button type="button" class="btn-primary-stage" data-jump-stage="workbench">Voir l'analyse &amp; la cartographie →</button>
-            </div>
         </div>
     `;
 }
 
-function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage = null) {
+function renderMainAnalysisTurn(turnEl, analysis, forcedTab = null) {
     const exec = analysis.executive_summary || {};
     const rr = analysis.reasoning_report || {};
     const refs = analysis.par_referentiel || [];
@@ -997,12 +899,11 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
     const p0Count = actions.filter(a => a.priority === 'P0').length;
     const critRules = rules.filter(r => r.severity === 'alerte_critique');
 
-    const activeMode = forcedMode || analysis._activeMode || analysis.display_mode || 'risk_direct';
+    const activeTab = forcedTab || analysis._activeTab || 'summary';
+    analysis._activeTab = activeTab;
+    const activeMode = activeTab === 'compliance' ? 'compliance_audit' : 'risk_direct';
     analysis._activeMode = activeMode;
-    const isRiskMode = activeMode === 'risk_direct';
-
-    const activeStage = forcedStage || analysis._activeStage || 'summary';
-    analysis._activeStage = activeStage;
+    const isRiskMode = activeTab === 'risks';
 
     const refCounts = refs.map(r => {
         const count =
@@ -1024,16 +925,14 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
 
     const reqFws = rr.fact_sheet?.requested_frameworks || [];
     const complianceRefCounts = filterReferentielsForMode(refCounts, 'compliance_audit', reqFws);
-    const canSwitchLens = isRiskMode ? (rules.length > 0 || refCounts.length > 0) : scenarios.length > 0;
 
-    // Nettoyer une instance Cytoscape existante avant tout changement d'étape
     if (currentCy) { currentCy.destroy(); currentCy = null; }
 
-    const stageBarHtml = renderStageBar(activeStage, refCounts.length, Boolean(analysis._whatIfOpen));
-    const whatIfHtml = renderWhatIfPanel(analysis);
-    let stageBodyHtml = '';
+    const headerHtml = renderDossierHeader(analysis, role, qual);
+    const tabsHtml = renderEnterpriseTabs(activeTab, scenarios.length, rules.length, refCounts.length);
+    let bodyHtml = '';
 
-    if (activeStage === 'summary') {
+    if (activeTab === 'summary') {
         const ov = analysis._overview || buildDeterministicOverview(analysis);
         const isPolished = Boolean(analysis._overview);
         const renderChip = (item, label, extraCls = '') => {
@@ -1047,15 +946,8 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
         const riskProse = ov.risques_synthese || (ov.risques.length ? 'Synthèse des risques par MLX en cours…' : 'Question réglementaire pure — décrivez une architecture technique pour évaluer les risques cyber.');
         const measProse = ov.mesures_synthese || (ov.mesures.length ? 'Synthèse des mesures prioritaires par MLX en cours…' : 'Consultez les référentiels officiels pour les mesures de contrôle détaillées.');
 
-        stageBodyHtml = `
+        bodyHtml = `
             <section class="ov-hero">
-                <div class="ov-hero-top">
-                    <div class="ov-hero-tags">
-                        ${role !== 'Non précisé' ? `<span class="vkpi-role">${escapeHtml(role)}</span>` : ''}
-                        ${qual ? `<span class="tag tag-official">${escapeHtml(qual)}</span>` : ''}
-                    </div>
-                    <span class="exec-disclaimer">Aide à l'analyse, pas un avis juridique</span>
-                </div>
                 <p class="ov-headline ${isPolished ? '' : 'ov-prose-loading'}" id="ov-headline">${escapeHtml(ov.headline)}</p>
             </section>
 
@@ -1074,7 +966,6 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
             `).join('')}
 
             <div class="ov-pillars-grid">
-                <!-- PILIER 1 : CONFORMITÉ -->
                 <article class="ov-pillar ov-pillar-conf">
                     <header class="ov-pillar-head">
                         <span class="ov-pillar-kicker">Conformité</span>
@@ -1089,13 +980,12 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
                         ` : ''}
                     </div>
                     <footer class="ov-pillar-foot">
-                        <button type="button" class="ov-pillar-link" data-jump-lens="compliance_audit">
-                            Voir le détail conformité &amp; carto →
+                        <button type="button" class="ov-pillar-link" data-tab="compliance">
+                            Détail conformité →
                         </button>
                     </footer>
                 </article>
 
-                <!-- PILIER 2 : RISQUES -->
                 <article class="ov-pillar ov-pillar-risk">
                     <header class="ov-pillar-head">
                         <span class="ov-pillar-kicker">Risques clés</span>
@@ -1110,13 +1000,12 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
                         ` : ''}
                     </div>
                     <footer class="ov-pillar-foot">
-                        <button type="button" class="ov-pillar-link" data-jump-lens="risk_direct">
-                            Voir les scénarios &amp; carto risques →
+                        <button type="button" class="ov-pillar-link" data-tab="risks">
+                            Scénarios &amp; cartographie →
                         </button>
                     </footer>
                 </article>
 
-                <!-- PILIER 3 : MESURES PRIORITAIRES -->
                 <article class="ov-pillar ov-pillar-meas">
                     <header class="ov-pillar-head">
                         <span class="ov-pillar-kicker">Mesures prioritaires</span>
@@ -1131,57 +1020,29 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
                         ` : ''}
                     </div>
                     <footer class="ov-pillar-foot">
-                        <button type="button" class="ov-pillar-link" data-jump-stage="referentiels">
-                            Voir les ${refCounts.length} référentiels officiels →
+                        <button type="button" class="ov-pillar-link" data-tab="referentiels">
+                            Référentiels officiels (${refCounts.length}) →
                         </button>
                     </footer>
                 </article>
             </div>
 
-            <div class="stage-cta-row">
+            <div class="turn-status-line">
                 <span class="turn-model-note" id="exec-summary-meta">
                     ${escapeHtml(analysis._overviewMeta || 'Synthèse en cours par le LLM local (ancrée sur le graphe officiel)…')}
                 </span>
-                <div class="ov-cta-actions">
-                    <button type="button" class="btn-primary-stage" data-jump-stage="workbench">
-                        Explorer l'analyse &amp; la cartographie →
-                    </button>
-                    <button type="button" class="mode-switch-btn" data-jump-stage="referentiels">
-                        Tous les référentiels (${refCounts.length}) →
-                    </button>
-                </div>
             </div>
         `;
-    } else if (activeStage === 'referentiels') {
-        stageBodyHtml = renderAllReferentielsStage(refCounts, analysis._refSummaries, analysis._refFilter || 'all');
+    } else if (activeTab === 'referentiels') {
+        bodyHtml = renderAllReferentielsStage(refCounts, analysis._refSummaries, analysis._refFilter || 'all');
     } else {
         const primaryContentHtml = isRiskMode
-            ? renderRiskScenariosBlock(scenarios, actions)
+            ? (scenarios.length
+                ? renderRiskScenariosBlock(scenarios, actions)
+                : '<div class="empty-tab-card">Aucun scénario technique détecté sur cette saisie. Ajoutez des détails d\'architecture via <strong>Modifier</strong> pour cartographier les chemins d\'attaque.</div>')
             : renderComplianceBlock(rules, excludedReasons, rr.compliance_posture || '', complianceRefCounts, analysis._refSummaries);
 
-        stageBodyHtml = `
-            <!-- BANDEAU SUPÉRIEUR STREAMLINED : STRICTEMENT ADAPTÉ À LA VUE ACTIVE -->
-            <div class="visual-kpi-strip">
-                <div class="vkpi-main">
-                    <span class="mode-badge-pill ${isRiskMode ? 'mode-risk' : 'mode-compliance'}">
-                        ${isRiskMode ? 'Risques & Sécurisation' : 'Conformité & Audit'}
-                    </span>
-                    ${role !== 'Non précisé' ? `<span class="vkpi-role">${escapeHtml(role)}</span>` : ''}
-                    ${isRiskMode
-                        ? `<span class="vkpi-qual"><strong>${scenarios.length}</strong> scénario${scenarios.length > 1 ? 's' : ''} d'attaque · <strong>${p0Count}</strong> priorité${p0Count > 1 ? 's' : ''} P0</span>`
-                        : `<span class="vkpi-qual">${escapeHtml(qual)}</span>`
-                    }
-                </div>
-                <div class="vkpi-counters">
-                    ${canSwitchLens ? `
-                        <button type="button" class="mode-switch-btn" id="btn-switch-lens">
-                            ${isRiskMode ? `Voir la conformité (${rules.length}) ⇄` : `Voir les risques (${scenarios.length}) ⇄`}
-                        </button>
-                    ` : ''}
-                </div>
-            </div>
-
-            <!-- ALERTES CONTEXTUELLES UNIQUEMENT SI PERTINENTES POUR LA VUE -->
+        bodyHtml = `
             ${isRiskMode ? blindSpots.map(bs => `
                 <div class="blindspot-strip">
                     <span class="blindspot-badge">Angle mort</span>
@@ -1196,14 +1057,10 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
                 </div>
             ` : ''}
 
-            <!-- ESPACE 2 COLONNES ÉPURÉ : CONTENU À GAUCHE + CARTOGRAPHIE FOCALISÉE À DROITE -->
             <div class="workbench-split">
                 <div class="workbench-left">
                     ${primaryContentHtml}
-                    <div class="stage-inline-next">
-                        <button type="button" class="mode-switch-btn" data-jump-stage="referentiels">
-                            Encore plus de détail : voir les ${refCounts.length} référentiels officiels →
-                        </button>
+                    <div class="turn-status-line">
                         <span class="turn-model-note">${isRiskMode ? 'Reformulation des scénarios en langage clair…' : 'Résumés par référentiel en langage clair…'}</span>
                     </div>
                 </div>
@@ -1215,9 +1072,8 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
                                 <span class="block-kicker">${isRiskMode ? 'Cartographie des risques' : 'Cartographie réglementaire'}</span>
                             </div>
                             <div class="graph-mode-switch">
-                                <button type="button" class="mode-link active" data-gmode="decision">Synthèse</button>
+                                <button type="button" class="mode-link active" data-gmode="decision">${isRiskMode ? 'Chemins' : 'Obligations'}</button>
                                 <button type="button" class="mode-link" data-gmode="radial" title="Vue en étoile centrée sur les référentiels">Référentiels</button>
-                                <button type="button" class="mode-link" data-gmode="full">Complet</button>
                                 <button type="button" class="mode-link" id="btn-cy-fit" title="Recentrer la vue">Recentrer</button>
                             </div>
                         </div>
@@ -1240,36 +1096,11 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
         `;
     }
 
-    turnEl.innerHTML = `${stageBarHtml}${whatIfHtml}${stageBodyHtml}`;
+    turnEl.innerHTML = `${headerHtml}${tabsHtml}${bodyHtml}`;
 
-    // Bascule panneau Hypothèses & Simulation (What-if)
-    const whatIfPanel = turnEl.querySelector('#whatif-panel');
-    turnEl.querySelector('#btn-toggle-whatif')?.addEventListener('click', (e) => {
-        analysis._whatIfOpen = !analysis._whatIfOpen;
-        if (whatIfPanel) whatIfPanel.hidden = !analysis._whatIfOpen;
-        e.currentTarget.classList.toggle('btn-active-pill', analysis._whatIfOpen);
-    });
-
-    // Modale Question / CODIR à la demande
-    turnEl.querySelector('#btn-open-qa')?.addEventListener('click', () => {
-        if (qaModal) {
-            qaModal.showModal();
-            qaInput?.focus();
-        }
-    });
-
-    // Pilules What-if -> recalcul déterministe immédiat (< 100 ms)
-    turnEl.querySelectorAll('[data-sim-toggle]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const key = btn.dataset.simToggle;
-            const cur = btn.dataset.simCur === 'true';
-            runWhatIfSimulation(turnEl, analysis, { [key]: !cur });
-        });
-    });
-    turnEl.querySelectorAll('[data-sim-key]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            runWhatIfSimulation(turnEl, analysis, { [btn.dataset.simKey]: btn.dataset.simVal });
-        });
+    // Bascule clic sur la ligne du prompt pour déplier/replier
+    turnEl.querySelector('#dossier-prompt-text')?.addEventListener('click', (e) => {
+        e.currentTarget.classList.toggle('dossier-prompt-expanded');
     });
 
     // Édition directe de la description initiale
@@ -1287,21 +1118,16 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
         if (updated) startNewAnalysis(updated, updated);
     });
 
-    const switchToStage = (nextStage, targetMode = null) => {
-        const nextMode = targetMode || activeMode;
-        if (!nextStage || (nextStage === activeStage && nextMode === activeMode)) return;
-        renderMainAnalysisTurn(turnEl, analysis, nextMode, nextStage);
+    const switchTab = (nextTab) => {
+        if (!nextTab || nextTab === activeTab) return;
+        renderMainAnalysisTurn(turnEl, analysis, nextTab);
         const bgPayload = { text: activeBaseText, options: { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' } };
-        if (nextStage === 'summary' && !analysis._overview) {
+        if (nextTab === 'summary' && !analysis._overview) {
             fetchExecutiveSummary(turnEl, bgPayload, analysis);
-        } else if (nextStage === 'referentiels' && !analysis._refSummaries) {
+        } else if ((nextTab === 'compliance' || nextTab === 'referentiels') && !analysis._refSummaries) {
             fetchReferentielSummaries(turnEl, bgPayload, analysis);
-        } else if (nextStage === 'workbench') {
-            if (nextMode === 'compliance_audit' && !analysis._refSummaries) {
-                fetchReferentielSummaries(turnEl, bgPayload, analysis);
-            } else if (nextMode === 'risk_direct' && !analysis._scenarioNarratives && (analysis.risk_scenarios || []).length) {
-                fetchScenarioNarratives(turnEl, bgPayload, analysis);
-            }
+        } else if (nextTab === 'risks' && !analysis._scenarioNarratives && (analysis.risk_scenarios || []).length) {
+            fetchScenarioNarratives(turnEl, bgPayload, analysis);
         }
     };
 
@@ -1311,38 +1137,35 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
         if (found) openModal(found.item, found.referentiel);
     };
 
-    turnEl.querySelectorAll('[data-stage]').forEach(btn => {
-        btn.addEventListener('click', () => switchToStage(btn.dataset.stage));
+    turnEl.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
-    turnEl.querySelectorAll('[data-jump-stage]').forEach(btn => {
-        btn.addEventListener('click', () => switchToStage(btn.dataset.jumpStage));
-    });
-    turnEl.querySelectorAll('[data-jump-lens]').forEach(btn => {
-        btn.addEventListener('click', () => switchToStage('workbench', btn.dataset.jumpLens));
-    });
-    // Clic sur tout élément sourcé (y compris les puces du niveau 1) -> modale officielle
     turnEl.querySelectorAll('[data-open-id]').forEach(btn => {
         btn.addEventListener('click', () => openById(btn.dataset.openId));
     });
 
-    // Menu Exporter / Audit (disponible sur les 3 niveaux)
+    // Menu Exporter (unique menu d'actions secondaires)
     const closeExportMenu = () => {
         const det = turnEl.querySelector('.export-menu');
         if (det) det.open = false;
     };
     turnEl.querySelector('#btn-inline-pdf')?.addEventListener('click', () => { closeExportMenu(); openPrintableDossier(); });
     turnEl.querySelector('#btn-inline-md')?.addEventListener('click', () => { closeExportMenu(); exportMarkdown(); });
+    turnEl.querySelector('#btn-open-qa')?.addEventListener('click', () => {
+        closeExportMenu();
+        if (qaModal) { qaModal.showModal(); qaInput?.focus(); }
+    });
     turnEl.querySelector('#btn-open-audit')?.addEventListener('click', () => { closeExportMenu(); openAuditModal(analysis); });
 
-    // Filtre par famille sur le niveau 3 (Tous les référentiels)
+    // Filtre par famille sur l'onglet Référentiels
     turnEl.querySelectorAll('[data-ref-filter]').forEach(btn => {
         btn.addEventListener('click', () => {
             analysis._refFilter = btn.dataset.refFilter;
-            renderMainAnalysisTurn(turnEl, analysis, activeMode, 'referentiels');
+            renderMainAnalysisTurn(turnEl, analysis, 'referentiels');
         });
     });
 
-    // Dépliage paresseux des référentiels officiels (niveau 2 conformité + niveau 3 complet)
+    // Dépliage paresseux des référentiels officiels
     turnEl.querySelectorAll('details.ref-summary-card').forEach(det => {
         det.addEventListener('toggle', () => {
             if (!det.open) return;
@@ -1357,26 +1180,11 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
         });
     });
 
-    if (activeStage !== 'workbench') return;
+    if (activeTab !== 'risks' && activeTab !== 'compliance') return;
 
     const filteredDecisionGraph = filterDecisionGraphForMode(analysis.decision_graph, activeMode);
-
-    // Réappliquer immédiatement les reformulations déjà en mémoire lors d'une bascule
     if (analysis._scenarioNarratives) applyScenarioNarrativesToDom(turnEl, analysis._scenarioNarratives);
 
-    // Bascule 1 clic entre vue Risques et vue Conformité (+ chargement paresseux des résumés si non encore générés)
-    turnEl.querySelector('#btn-switch-lens')?.addEventListener('click', () => {
-        const nextMode = isRiskMode ? 'compliance_audit' : 'risk_direct';
-        renderMainAnalysisTurn(turnEl, analysis, nextMode, 'workbench');
-        const bgPayload = { text: activeBaseText, options: { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' } };
-        if (nextMode === 'compliance_audit' && !analysis._refSummaries) {
-            fetchReferentielSummaries(turnEl, bgPayload, analysis);
-        } else if (nextMode === 'risk_direct' && !analysis._scenarioNarratives && (analysis.risk_scenarios || []).length) {
-            fetchScenarioNarratives(turnEl, bgPayload, analysis);
-        }
-    });
-
-    // Cartographie focalisée sur le mode actif
     const cyContainer = turnEl.querySelector('#cy-decision');
     currentCy = renderDecisionGraph(cyContainer, filteredDecisionGraph, { onNodeClick: openById });
 
@@ -1384,7 +1192,6 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
         if (currentCy) { currentCy.resize(); currentCy.fit(undefined, 20); }
     });
 
-    // Interaction bidirectionnelle Gauche <-> Droite : survol d'un scénario -> surbrillance dans la cartographie
     turnEl.querySelectorAll('[data-threat-id]').forEach(card => {
         const tid = card.dataset.threatId;
         if (!tid) return;
@@ -1392,7 +1199,7 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
         card.addEventListener('mouseleave', () => highlightDecisionScenario(currentCy, null));
     });
 
-    // Bascule Synthèse / Étoile Référentiels / Graphe complet
+    // 2 vues de graphe propres : Chemins/Obligations | Référentiels
     const graphFoot = turnEl.querySelector('#graph-card-foot');
     const defaultFootHtml = graphFoot ? graphFoot.innerHTML : '';
     const radialFootHtml = `
@@ -1405,17 +1212,9 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
         btn.addEventListener('click', () => {
             turnEl.querySelectorAll('[data-gmode]').forEach(b => b.classList.toggle('active', b === btn));
             if (currentCy) { currentCy.destroy(); currentCy = null; }
-            const gmode = btn.dataset.gmode;
-            if (gmode === 'radial') {
+            if (btn.dataset.gmode === 'radial') {
                 currentCy = renderReferentielSpiderGraph(cyContainer, analysis, { onNodeClick: openById, activeMode });
                 if (graphFoot) graphFoot.innerHTML = radialFootHtml;
-            } else if (gmode === 'full') {
-                currentCy = renderFullGraph(cyContainer, analysis.graph, {
-                    onNodeClick: openById,
-                    activeMode,
-                    requestedFrameworks: reqFws,
-                });
-                if (graphFoot) graphFoot.innerHTML = defaultFootHtml;
             } else {
                 currentCy = renderDecisionGraph(cyContainer, filteredDecisionGraph, { onNodeClick: openById });
                 if (graphFoot) graphFoot.innerHTML = defaultFootHtml;
