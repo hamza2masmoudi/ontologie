@@ -126,31 +126,6 @@
         .story-step-desc {
             font-size: 0.86rem; color: var(--ink-2); margin: 0 0 0.75rem; max-width: 760px; line-height: 1.58;
         }
-        .tech-spec {
-            background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
-            padding: 0.9rem 1.1rem; margin: -0.65rem 0 1.6rem;
-        }
-        .tech-spec-head {
-            display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
-            padding-bottom: 0.5rem; margin-bottom: 0.55rem; border-bottom: 1px solid var(--border);
-        }
-        .tech-spec-title {
-            font-family: var(--font-mono); font-size: 0.69rem; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-1);
-        }
-        .tech-spec-files {
-            font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-3);
-        }
-        .tech-spec-grid {
-            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem 1.25rem;
-            font-size: 0.82rem; color: var(--ink-2); line-height: 1.52;
-        }
-        @media (max-width: 760px) { .tech-spec-grid { grid-template-columns: 1fr; } }
-        .tech-spec-item strong { display: block; color: var(--ink-1); font-size: 0.81rem; margin-bottom: 0.12rem; }
-        .tech-spec-item code {
-            font-family: var(--font-mono); font-size: 0.74rem; background: var(--surface-subtle);
-            padding: 0.05rem 0.3rem; border-radius: 3px; color: var(--ink-1);
-        }
 
         .doc-table-wrap {
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
@@ -292,30 +267,128 @@
 
             <!-- 02. ARCHITECTURE DU MOTEUR -->
             <section class="doc-section" id="pipeline">
-                <div class="doc-sec-kicker">02 · Comment une analyse est construite</div>
-                <h2>Suivre une saisie pas à pas, du texte brut aux sources officielles</h2>
+                <div class="doc-sec-kicker">02 · Architecture visuelle pas à pas</div>
+                <h2>Comment Cartographe construit une analyse, de la source éditeur à l'écran</h2>
                 <p>
-                    Plutôt qu'un schéma abstrait, voici exactement ce qui se passe sous le capot à chaque étape
-                    sur un cas concret d'entreprise.
+                    Six schémas complémentaires pour comprendre concrètement comment la base est construite,
+                    qui décide de quoi, et comment une phrase métier devient une cartographie sourcée.
                 </p>
 
+                <!-- SCHÉMA 2.0 : SÉPARATION DÉTERMINISTE VS LLM -->
+                <div class="story-step-head">
+                    <span class="story-step-num">2.0</span>
+                    <h3>Vue d'ensemble : la frontière stricte entre décision et rédaction</h3>
+                </div>
+                <div class="diagram-frame">
+                    <svg viewBox="0 0 880 184" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Séparation entre couche déterministe et couche LLM local">
+                        <defs>
+                            <marker id="arr0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B4E56"/>
+                            </marker>
+                        </defs>
+                        <!-- Lane 1: Deterministic -->
+                        <rect x="8" y="12" width="864" height="74" rx="8" fill="#F9F9F7" stroke="#111214" stroke-width="1.4"/>
+                        <text x="22" y="33" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#111214">COUCHE DÉTERMINISTE · DÉCIDE (&lt; 150 ms · 0 HALLUCINATION)</text>
+                        <rect x="22" y="43" width="188" height="32" rx="5" fill="#FFFFFF" stroke="#9CA3AF"/>
+                        <text x="116" y="63" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#111214">1 · Analyse saisie &amp; négations</text>
+                        <line x1="210" y1="59" x2="236" y2="59" stroke="#4B4E56" stroke-width="1.4" marker-end="url(#arr0)"/>
+
+                        <rect x="240" y="43" width="188" height="32" rx="5" fill="#FFFBEB" stroke="#B45309"/>
+                        <text x="334" y="63" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#92400E">2 · Règles AI Act &amp; risques</text>
+                        <line x1="428" y1="59" x2="454" y2="59" stroke="#4B4E56" stroke-width="1.4" marker-end="url(#arr0)"/>
+
+                        <rect x="458" y="43" width="194" height="32" rx="5" fill="#EFF6FF" stroke="#1D4ED8"/>
+                        <text x="555" y="63" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#1E3A8A">3 · Graphe officiel + bge-m3</text>
+                        <line x1="652" y1="59" x2="678" y2="59" stroke="#4B4E56" stroke-width="1.4" marker-end="url(#arr0)"/>
+
+                        <rect x="682" y="43" width="176" height="32" rx="5" fill="#ECFDF5" stroke="#15803D"/>
+                        <text x="770" y="63" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#065F46">Faits &amp; liens prouvés</text>
+
+                        <!-- Down arrow from Proven Facts to LLM -->
+                        <line x1="770" y1="75" x2="770" y2="108" stroke="#15803D" stroke-width="1.5" marker-end="url(#arr0)"/>
+
+                        <!-- Lane 2: Local LLM -->
+                        <rect x="8" y="100" width="864" height="72" rx="8" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2" stroke-dasharray="5 3"/>
+                        <text x="22" y="121" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#4B4E56">COUCHE LLM LOCAL · RÉDIGE (~1–3 s · SOUS VERROU STRICT)</text>
+
+                        <rect x="612" y="130" width="246" height="32" rx="5" fill="#F3F4F6" stroke="#4B4E56"/>
+                        <text x="735" y="150" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#111214">4 · Synthèse locale (MLX / Ollama)</text>
+                        <line x1="612" y1="146" x2="578" y2="146" stroke="#4B4E56" stroke-width="1.4" marker-end="url(#arr0)"/>
+
+                        <rect x="330" y="130" width="244" height="32" rx="5" fill="#FEF2F2" stroke="#DC2626"/>
+                        <text x="452" y="150" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#991B1B">5 · Verrou anti-hallucination</text>
+                        <line x1="330" y1="146" x2="296" y2="146" stroke="#4B4E56" stroke-width="1.4" marker-end="url(#arr0)"/>
+
+                        <rect x="22" y="130" width="270" height="32" rx="5" fill="#111214"/>
+                        <text x="157" y="150" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Restitution claire &amp; sourcée (4 onglets)</text>
+                    </svg>
+                </div>
+
+                <!-- SCHÉMA 2.1 : CONSTRUCTION DU GRAPHE -->
+                <div class="story-step-head">
+                    <span class="story-step-num">2.1</span>
+                    <h3>En amont : comment la base officielle est normalisée en graphe</h3>
+                </div>
+                <div class="diagram-frame">
+                    <svg viewBox="0 0 880 198" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ingestion des référentiels officiels dans le graphe et l'index vectoriel">
+                        <defs>
+                            <marker id="arrIng" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B4E56"/>
+                            </marker>
+                        </defs>
+                        <!-- 5 Sources -->
+                        <text x="14" y="20" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#6B7280">TEXTES ÉDITEURS OFFICIELS</text>
+                        <rect x="10" y="28" width="182" height="26" rx="5" fill="#FFFBEB" stroke="#B45309"/>
+                        <text x="22" y="45" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#92400E">AI Act + Omnibus (EUR-Lex)</text>
+                        <rect x="10" y="60" width="182" height="26" rx="5" fill="#FEF2F2" stroke="#DC2626"/>
+                        <text x="22" y="77" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#991B1B">MITRE ATLAS (Techniques IA)</text>
+                        <rect x="10" y="92" width="182" height="26" rx="5" fill="#F5F3FF" stroke="#7C3AED"/>
+                        <text x="22" y="109" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#5B21B6">OWASP LLM &amp; Agentic 2026</text>
+                        <rect x="10" y="124" width="182" height="26" rx="5" fill="#ECFDF5" stroke="#15803D"/>
+                        <text x="22" y="141" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#065F46">MITRE D3FEND (Défenses)</text>
+                        <rect x="10" y="156" width="182" height="26" rx="5" fill="#EFF6FF" stroke="#1D4ED8"/>
+                        <text x="22" y="173" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#1E3A8A">NIST AI RMF / 800-53 / CSF</text>
+
+                        <!-- Connectors to Normalizer -->
+                        <path d="M 192 41 L 240 96 M 192 73 L 240 100 M 192 105 L 240 105 M 192 137 L 240 110 M 192 169 L 240 114" fill="none" stroke="#9CA3AF" stroke-width="1.2"/>
+                        <line x1="234" y1="105" x2="254" y2="105" stroke="#4B4E56" stroke-width="1.5" marker-end="url(#arrIng)"/>
+
+                        <!-- Normalizer -->
+                        <rect x="258" y="38" width="224" height="134" rx="8" fill="#F9F9F7" stroke="#111214" stroke-width="1.4"/>
+                        <text x="272" y="60" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#111214">NORMALISATION &amp; PROVENANCE</text>
+                        <text x="272" y="84" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">• Découpage par article / mesure</text>
+                        <text x="272" y="104" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">• Extrait borné (&le; 1 200 car.)</text>
+                        <text x="272" y="124" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">• URL éditeur + version obligatoires</text>
+                        <text x="272" y="144" font-family="-apple-system, sans-serif" font-size="11" fill="#991B1B">• Zéro texte payant ISO reproduit</text>
+
+                        <!-- Two outputs: Graph + Vector Index -->
+                        <path d="M 482 82 C 510 82, 510 62, 538 62" fill="none" stroke="#111214" stroke-width="1.5" marker-end="url(#arrIng)"/>
+                        <path d="M 482 128 C 510 128, 510 148, 538 148" fill="none" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrIng)"/>
+
+                        <rect x="542" y="24" width="328" height="76" rx="8" fill="#111214"/>
+                        <text x="558" y="46" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#93C5FD">GRAPHE ORIENTÉ EN MÉMOIRE (6 FAMILLES)</text>
+                        <text x="558" y="67" font-family="-apple-system, sans-serif" font-size="11" fill="#FFFFFF">4 800+ nœuds · 6 500+ arêtes typées</text>
+                        <text x="558" y="85" font-family="-apple-system, sans-serif" font-size="10.5" fill="#D1D5DB">Reliés par 123 concepts pivots canoniques</text>
+
+                        <rect x="542" y="112" width="328" height="72" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.3"/>
+                        <text x="558" y="134" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#1E3A8A">INDEX SÉMANTIQUE LOCAL (BGE-M3)</text>
+                        <text x="558" y="155" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">Embeddings pré-calculés hors ligne</text>
+                        <text x="558" y="172" font-family="-apple-system, sans-serif" font-size="10.5" fill="#4B4E56">Permet de retrouver un concept même formulé autrement</text>
+                    </svg>
+                </div>
+
                 <div class="story-banner">
-                    <span class="story-banner-lbl">Fil rouge suivi dans les 4 schémas ci-dessous</span>
+                    <span class="story-banner-lbl">Fil rouge suivi dans les 4 schémas ci-dessous (lors d'une analyse)</span>
                     « Banque française (déployeur) : un agent IA lit les emails clients, interroge une base RAG de contrats <em>sans cloisonnement ACL</em> et appelle l'ERP en écriture via un serveur MCP. »
                 </div>
 
-                <!-- ÉTAPE 2.1 -->
+                <!-- ÉTAPE 2.2 -->
                 <div class="story-step-head">
-                    <span class="story-step-num">2.1</span>
-                    <h3>Extraire la fiche d'architecture (sans tomber dans le piège des négations)</h3>
+                    <span class="story-step-num">2.2</span>
+                    <h3>Transformer la saisie en fiche structurée (avec détection des négations)</h3>
                 </div>
-                <p class="story-step-desc">
-                    Avant de consulter le moindre référentiel, le parseur déterministe découpe la phrase en faits structurés.
-                    Il distingue ce qui est <strong>présent</strong>, ce qui est <strong>nié ou absent</strong> (ex. <em>« sans cloisonnement ACL »</em>)
-                    et rejette immédiatement les saisies hors périmètre IA × Cyber.
-                </p>
                 <div class="diagram-frame">
-                    <svg viewBox="0 0 880 198" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Étape 2.1 : Extraction de la fiche d'architecture">
+                    <svg viewBox="0 0 880 198" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Étape 2.2 : Extraction de la fiche d'architecture">
                         <defs>
                             <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B4E56"/>
@@ -323,82 +396,50 @@
                         </defs>
                         <!-- Input -->
                         <rect x="8" y="16" width="235" height="164" rx="8" fill="#F9F9F7" stroke="#9CA3AF" stroke-width="1.3"/>
-                        <text x="22" y="38" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#6B7280">TEXTE BRUT SAISI</text>
+                        <text x="22" y="38" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#6B7280">SAISIE UTILISATEUR</text>
                         <text x="22" y="62" font-family="-apple-system, sans-serif" font-size="11.5" fill="#111214">« <tspan font-weight="600" fill="#1E3A8A">Banque française (déployeur)</tspan> :</text>
                         <text x="22" y="81" font-family="-apple-system, sans-serif" font-size="11.5" fill="#111214">un <tspan font-weight="600" fill="#92400E">agent IA</tspan> lit les <tspan font-weight="600" fill="#991B1B">emails clients</tspan>,</text>
                         <text x="22" y="100" font-family="-apple-system, sans-serif" font-size="11.5" fill="#111214">interroge une <tspan font-weight="600" fill="#92400E">base RAG</tspan> de contrats</text>
                         <text x="22" y="119" font-family="-apple-system, sans-serif" font-size="11.5" fill="#111214"><tspan font-weight="600" fill="#991B1B">sans cloisonnement ACL</tspan> et appelle</text>
                         <text x="22" y="138" font-family="-apple-system, sans-serif" font-size="11.5" fill="#111214">l'<tspan font-weight="600" fill="#991B1B">ERP en écriture</tspan> via un <tspan font-weight="600" fill="#92400E">MCP</tspan>. »</text>
-                        <text x="22" y="165" font-family="ui-monospace, Menlo, monospace" font-size="9.5" fill="#6B7280">ou document .pptx / .pdf / .svg en RAM</text>
+                        <text x="22" y="165" font-family="ui-monospace, Menlo, monospace" font-size="9.5" fill="#6B7280">ou .pptx / .pdf / .svg lu en RAM</text>
 
                         <line x1="243" y1="98" x2="275" y2="98" stroke="#4B4E56" stroke-width="1.5" marker-end="url(#arr1)"/>
 
                         <!-- 3 Parsers -->
                         <rect x="278" y="16" width="256" height="46" rx="6" fill="#FFFFFF" stroke="#111214" stroke-width="1.2"/>
-                        <text x="292" y="36" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#111214">1 · Garde de périmètre &amp; rôle</text>
-                        <text x="292" y="52" font-family="-apple-system, sans-serif" font-size="10.5" fill="#4B4E56">In-scope IA × Cyber · rôle = déployeur · UE</text>
+                        <text x="292" y="36" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#111214">1 · Périmètre, rôle &amp; secteur</text>
+                        <text x="292" y="52" font-family="-apple-system, sans-serif" font-size="10.5" fill="#4B4E56">Sujet IA × Cyber · Déployeur · Banque (UE)</text>
 
                         <rect x="278" y="75" width="256" height="46" rx="6" fill="#FFFFFF" stroke="#111214" stroke-width="1.2"/>
                         <text x="292" y="95" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#111214">2 · Surfaces &amp; capacités d'action</text>
-                        <text x="292" y="111" font-family="-apple-system, sans-serif" font-size="10.5" fill="#4B4E56">RAG + Agent + MCP + écriture ERP + emails</text>
+                        <text x="292" y="111" font-family="-apple-system, sans-serif" font-size="10.5" fill="#4B4E56">RAG + Agent + MCP + Écriture ERP + Emails</text>
 
                         <rect x="278" y="134" width="256" height="46" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.2"/>
-                        <text x="292" y="154" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#991B1B">3 · Détecteur de négations</text>
-                        <text x="292" y="170" font-family="-apple-system, sans-serif" font-size="10.5" fill="#7F1D1D">« sans ACL » → contrôle MANQUANT (no_rag_acl)</text>
+                        <text x="292" y="154" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#991B1B">3 · Fenêtre de négation locale</text>
+                        <text x="292" y="170" font-family="-apple-system, sans-serif" font-size="10.5" fill="#7F1D1D">« sans ACL » → classé en contrôle manquant</text>
 
                         <line x1="534" y1="98" x2="566" y2="98" stroke="#4B4E56" stroke-width="1.5" marker-end="url(#arr1)"/>
 
                         <!-- Output FactSheet -->
                         <rect x="569" y="16" width="302" height="164" rx="8" fill="#111214"/>
-                        <text x="585" y="38" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#93C5FD">SYSTEMFACTSHEET (&lt; 5 ms)</text>
-                        <text x="585" y="61" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#E5E7EB">actor_role:      "deployer"</text>
-                        <text x="585" y="80" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#E5E7EB">org_type:        "bank_insurance"</text>
-                        <text x="585" y="99" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#FDE68A">components:      [rag, agent, mcp]</text>
-                        <text x="585" y="118" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#FCA5A5">untrusted_in:    [external_emails]</text>
-                        <text x="585" y="137" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#FCA5A5">actions:         [write_erp_api]</text>
-                        <text x="585" y="156" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#FCA5A5">missing_ctrl:    [no_rag_acl]</text>
+                        <text x="585" y="38" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#93C5FD">FICHE D'ARCHITECTURE (&lt; 5 ms)</text>
+                        <text x="585" y="61" font-family="-apple-system, sans-serif" font-size="11" fill="#E5E7EB">Rôle : <tspan font-weight="600" fill="#FFFFFF">Déployeur</tspan> · Secteur : <tspan font-weight="600" fill="#FFFFFF">Banque (UE)</tspan></text>
+                        <text x="585" y="83" font-family="-apple-system, sans-serif" font-size="11" fill="#FDE68A">Composants : RAG · Agent autonome · MCP</text>
+                        <text x="585" y="105" font-family="-apple-system, sans-serif" font-size="11" fill="#FCA5A5">Entrées non fiables : Emails clients externes</text>
+                        <text x="585" y="127" font-family="-apple-system, sans-serif" font-size="11" fill="#FCA5A5">Actions critiques : Écriture API ERP</text>
+                        <text x="585" y="149" font-family="-apple-system, sans-serif" font-size="11" fill="#FCA5A5">Contrôle manquant : Cloisonnement ACL</text>
+                        <text x="585" y="170" font-family="ui-monospace, Menlo, monospace" font-size="9.5" fill="#9CA3AF">Tolérant aux fautes d'accents &amp; franglais</text>
                     </svg>
-                    <div class="diagram-caption">
-                        Résultat : un objet typé et vérifiable. Aucune ambiguïté linguistique ne passe aux étapes suivantes.
-                    </div>
-                </div>
-                <div class="tech-spec">
-                    <div class="tech-spec-head">
-                        <span class="tech-spec-title">Sous le capot · Comment c'est exécuté</span>
-                        <span class="tech-spec-files">nlu/situation.py · reasoning/facts.py · nlu/doc_extract.py</span>
-                    </div>
-                    <div class="tech-spec-grid">
-                        <div class="tech-spec-item">
-                            <strong>Normalisation &amp; expressions régulières</strong>
-                            Décomposition Unicode <code>NFKD</code> + suppression des accents (<code>_norm_ascii</code>) avant passage d'un jeu de motifs FR/EN compilés. Un mot sans accent (<em>« deploie »</em>, <em>« genere »</em>) matche exactement comme avec accent.
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Fenêtre de négation bornée</strong>
-                            <code>_has_negated()</code> inspecte la proposition courante (bornée par <code>[^.,;!?()]*$</code>) pour détecter <em>« sans »</em>, <em>« pas de »</em>, <em>« hors »</em> sans jamais contaminer la clause suivante ni une parenthèse.
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Extraction de documents en RAM</strong>
-                            Les fichiers <code>.pptx</code> (XML slides), <code>.pdf</code> (<code>pypdf</code>), <code>.svg</code>/<code>.drawio</code> (balises texte) sont décodés depuis le buffer mémoire base64 sans jamais toucher le disque.
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Repli sémantique strictement borné</strong>
-                            Si la saisie décrit un cas complexe sans mot-clé technique explicite, un appel JSON local peut suggérer des composants issus d'une <em>liste blanche fermée</em> — sans jamais pouvoir écraser une négation ou une exclusion légale.
-                        </div>
-                    </div>
                 </div>
 
-                <!-- ÉTAPE 2.2 -->
+                <!-- ÉTAPE 2.3 -->
                 <div class="story-step-head">
-                    <span class="story-step-num">2.2</span>
-                    <h3>Croiser les faits : qualification réglementaire &amp; scénarios combinatoires</h3>
+                    <span class="story-step-num">2.3</span>
+                    <h3>Raisonner en parallèle : règles AI Act vs scénarios d'attaque combinatoires</h3>
                 </div>
-                <p class="story-step-desc">
-                    La fiche d'architecture alimente deux moteurs déterministes en parallèle : l'un qualifie le système
-                    au regard de l'AI Act (en justifiant aussi ce qui est <strong>écarté</strong>), l'autre croise les surfaces
-                    exposées avec les contrôles manquants pour identifier les vrais chemins d'attaque.
-                </p>
                 <div class="diagram-frame">
-                    <svg viewBox="0 0 880 226" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Étape 2.2 : Double moteur réglementaire et risques cyber">
+                    <svg viewBox="0 0 880 226" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Étape 2.3 : Double moteur réglementaire et risques cyber">
                         <defs>
                             <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B4E56"/>
@@ -413,25 +454,25 @@
                         <!-- Branch top (Compliance) -->
                         <path d="M 168 95 C 195 95, 195 56, 224 56" fill="none" stroke="#B45309" stroke-width="1.6" marker-end="url(#arr2)"/>
                         <rect x="228" y="12" width="292" height="92" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="1.4"/>
-                        <text x="242" y="33" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#92400E">VOIE A · MOTEUR AI ACT + OMNIBUS</text>
+                        <text x="242" y="33" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#92400E">VOIE A · ARBRE AI ACT + OMNIBUS</text>
                         <text x="242" y="54" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">• Banque hors scoring crédit → <tspan font-weight="600">hors Annexe III</tspan></text>
-                        <text x="242" y="72" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">• Usage interne/client → <tspan font-weight="600">Art. 4 + Art. 50(1)</tspan></text>
-                        <text x="242" y="90" font-family="-apple-system, sans-serif" font-size="10.5" fill="#78350F">• Trace d'exclusion : Art. 6(2) &amp; Art. 27 écartés</text>
+                        <text x="242" y="72" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">• Déployeur UE → <tspan font-weight="600">Art. 4 + Art. 50(1)</tspan></text>
+                        <text x="242" y="90" font-family="-apple-system, sans-serif" font-size="10.5" fill="#78350F">• Exclusions justifiées : Art. 6(2) &amp; Art. 27</text>
 
                         <line x1="520" y1="56" x2="554" y2="56" stroke="#B45309" stroke-width="1.5" marker-end="url(#arr2)"/>
                         <rect x="558" y="12" width="314" height="92" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.3"/>
                         <text x="572" y="33" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#92400E">OBLIGATIONS &amp; EXCLUSIONS PROUVÉES</text>
                         <text x="572" y="54" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#111214">✓ Art. 4 — Maîtrise de l'IA (en vigueur)</text>
                         <text x="572" y="72" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#111214">✓ Art. 50(1) — Transparence (2 août 2026)</text>
-                        <text x="572" y="90" font-family="-apple-system, sans-serif" font-size="10.5" fill="#6B7280">✗ Annexe III écartée (motif documenté)</text>
+                        <text x="572" y="90" font-family="-apple-system, sans-serif" font-size="10.5" fill="#6B7280">✗ Annexe III écartée (motif affiché dans l'onglet)</text>
 
                         <!-- Branch bottom (Cyber Risks) -->
                         <path d="M 168 128 C 195 128, 195 168, 224 168" fill="none" stroke="#DC2626" stroke-width="1.6" marker-end="url(#arr2)"/>
                         <rect x="228" y="122" width="292" height="92" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
-                        <text x="242" y="143" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#991B1B">VOIE B · MOTEUR RISQUES COMBINATOIRES</text>
-                        <text x="242" y="164" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">• <tspan font-weight="600">Emails externes + MCP écriture</tspan> → détournement</text>
-                        <text x="242" y="182" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">• <tspan font-weight="600">RAG + no_rag_acl</tspan> → fuite inter-utilisateurs</text>
-                        <text x="242" y="200" font-family="-apple-system, sans-serif" font-size="10.5" fill="#7F1D1D">• Angle mort levé : absence de cloisonnement ACL</text>
+                        <text x="242" y="143" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#991B1B">VOIE B · RÈGLES COMBINATOIRES CYBER</text>
+                        <text x="242" y="164" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">• <tspan font-weight="600">Emails + MCP écriture</tspan> → détournement</text>
+                        <text x="242" y="182" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">• <tspan font-weight="600">RAG + absence ACL</tspan> → fuite de données</text>
+                        <text x="242" y="200" font-family="-apple-system, sans-serif" font-size="10.5" fill="#7F1D1D">• Angle mort détecté : droits RAG non cloisonnés</text>
 
                         <line x1="520" y1="168" x2="554" y2="168" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arr2)"/>
                         <rect x="558" y="122" width="314" height="92" rx="8" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.3"/>
@@ -440,47 +481,15 @@
                         <text x="572" y="182" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#111214">! SC-02 — Exfiltration contrats RAG (LLM02)</text>
                         <text x="572" y="200" font-family="-apple-system, sans-serif" font-size="10.5" fill="#065F46">→ Barrières P0 : moindre privilège + ACL RAG</text>
                     </svg>
-                    <div class="diagram-caption">
-                        Séparation nette : les règles de conformité ne polluent jamais la vue Risques, et les exclusions sont tracées pour l'audit.
-                    </div>
-                </div>
-                <div class="tech-spec">
-                    <div class="tech-spec-head">
-                        <span class="tech-spec-title">Sous le capot · Comment c'est exécuté</span>
-                        <span class="tech-spec-files">reasoning/engine.py</span>
-                    </div>
-                    <div class="tech-spec-grid">
-                        <div class="tech-spec-item">
-                            <strong>Règles booléennes pures (zéro probabilité)</strong>
-                            Le moteur évalue des conditions explicites sur <code>SystemFactSheet</code>. Exemple : <code>"external_emails" in untrusted_inputs and "write_erp_api" in action_capabilities</code> déclenche systématiquement <code>SC-01</code> (criticité <code>critique</code>, codes <code>ASI01</code> / <code>ASI02</code>).
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Arbre réglementaire avec motifs d'exclusion</strong>
-                            Chaque règle AI Act vérifie la juridiction, le rôle (<code>provider</code> / <code>deployer</code> / requalification <code>Art. 25</code>) et le domaine. Si une condition n'est pas remplie (ex. banque hors crédit pour l'Annexe III), le motif exact est ajouté dans <code>excluded_reasons[]</code>.
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Détection d'angles morts</strong>
-                            Lorsque un composant sensible est détecté sans son garde-fou associé (ex. <code>rag_vector_db</code> + <code>no_rag_acl</code>, ou <code>write_erp_api</code> sans <code>human_validation_full</code>), un angle mort prioritaire est émis et une action <code>P0</code> est attachée au scénario.
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Priorisation P0 / P1 / P2 &amp; rôles</strong>
-                            Chaque action recommandée est classée par sévérité et affectée à un responsable (<code>Dev IA / Architecte</code>, <code>SecOps</code>, <code>Data</code>, <code>DPO / Juridique</code>) avec son livrable attendu.
-                        </div>
-                    </div>
                 </div>
 
-                <!-- ÉTAPE 2.3 -->
+                <!-- ÉTAPE 2.4 -->
                 <div class="story-step-head">
-                    <span class="story-step-num">2.3</span>
-                    <h3>Épingler chaque résultat aux nœuds officiels du graphe</h3>
+                    <span class="story-step-num">2.4</span>
+                    <h3>Traverser le graphe et épingler les textes officiels exacts</h3>
                 </div>
-                <p class="story-step-desc">
-                    Pour que chaque carte cliquable ouvre exactement le bon texte éditeur, Cartographe épingle les paragraphes
-                    légaux précis et traverse les relations du graphe (<code>TARGETS</code>, <code>MITIGATES</code>) complétées
-                    par l'index sémantique local <code>bge-m3</code>.
-                </p>
                 <div class="diagram-frame">
-                    <svg viewBox="0 0 880 186" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Étape 2.3 : Traversée et ancrage dans le graphe officiel">
+                    <svg viewBox="0 0 880 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Étape 2.4 : Traversée et ancrage dans le graphe officiel">
                         <defs>
                             <marker id="arr3r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
@@ -494,80 +503,51 @@
                         </defs>
                         <!-- Column 1: Surface -->
                         <rect x="10" y="24" width="180" height="62" rx="7" fill="#F2F1EE" stroke="#4B4E56" stroke-width="1.4"/>
-                        <text x="22" y="45" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#4B4E56">SURFACE (SystemeIA)</text>
+                        <text x="22" y="45" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#4B4E56">SURFACE EXPOSÉE</text>
                         <text x="22" y="65" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#111214">Agent MCP &amp; RAG</text>
 
                         <!-- Edge TARGETS -->
                         <line x1="190" y1="55" x2="255" y2="55" stroke="#DC2626" stroke-width="1.6" marker-end="url(#arr3r)"/>
-                        <text x="200" y="47" font-family="ui-monospace, Menlo, monospace" font-size="9" font-weight="600" fill="#991B1B">TARGETS</text>
+                        <text x="200" y="47" font-family="ui-monospace, Menlo, monospace" font-size="9" font-weight="600" fill="#991B1B">CIBLE</text>
 
                         <!-- Column 2: Threat -->
                         <rect x="260" y="18" width="230" height="74" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
-                        <text x="274" y="38" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#991B1B">ATTAQUE (VoletAttaque)</text>
+                        <text x="274" y="38" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#991B1B">MENACE OFFICIELLE</text>
                         <text x="274" y="57" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#111214">OWASP ASI01 · LLM02</text>
                         <text x="274" y="75" font-family="ui-monospace, Menlo, monospace" font-size="9.5" fill="#7F1D1D">+ MITRE ATLAS AML.T0051</text>
 
                         <!-- Edge MITIGATES (Defense -> Threat) -->
                         <line x1="566" y1="55" x2="496" y2="55" stroke="#15803D" stroke-width="1.6" marker-end="url(#arr3g)"/>
-                        <text x="502" y="47" font-family="ui-monospace, Menlo, monospace" font-size="9" font-weight="600" fill="#065F46">MITIGATES</text>
+                        <text x="502" y="47" font-family="ui-monospace, Menlo, monospace" font-size="9" font-weight="600" fill="#065F46">ATTÉNUE</text>
 
                         <!-- Column 3: Defense -->
                         <rect x="570" y="18" width="298" height="74" rx="7" fill="#ECFDF5" stroke="#15803D" stroke-width="1.4"/>
-                        <text x="584" y="38" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#065F46">BARRIÈRE (VoletDefense)</text>
+                        <text x="584" y="38" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#065F46">BARRIÈRE OFFICIELLE</text>
                         <text x="584" y="57" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#111214">MITRE D3FEND · NIST 800-53 r5</text>
-                        <text x="584" y="75" font-family="ui-monospace, Menlo, monospace" font-size="9.5" fill="#065F46">Extrait officiel + URL éditeur attachés</text>
+                        <text x="584" y="75" font-family="-apple-system, sans-serif" font-size="10" fill="#065F46">Extrait officiel + lien éditeur attachés</text>
 
-                        <!-- Bottom row: Legal pinning + bge-m3 -->
-                        <rect x="10" y="114" width="480" height="58" rx="7" fill="#FFFBEB" stroke="#B45309" stroke-width="1.3"/>
-                        <text x="24" y="135" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#92400E">ÉPINGLAGE LÉGAL EXACT (AI ACT)</text>
-                        <text x="24" y="155" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">Art. 4 → <tspan font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#92400E">norm-art-4-1</tspan>   ·   Art. 50(1) → <tspan font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#92400E">norm-art-50-2</tspan> (texte exact EUR-Lex)</text>
+                        <!-- Bottom row: Legal pinning + bge-m3 + modality gate -->
+                        <rect x="10" y="114" width="384" height="60" rx="7" fill="#FFFBEB" stroke="#B45309" stroke-width="1.3"/>
+                        <text x="24" y="135" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#92400E">ÉPINGLAGE LÉGAL EXACT (EUR-LEX)</text>
+                        <text x="24" y="155" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">Chaque clic sur Art. 4 ou Art. 50(1) ouvre le paragraphe exact</text>
 
-                        <line x1="490" y1="143" x2="564" y2="143" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr3b)"/>
+                        <rect x="408" y="114" width="222" height="60" rx="7" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.3"/>
+                        <text x="422" y="135" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#1E3A8A">COMPLÉMENT BGE-M3</text>
+                        <text x="422" y="155" font-family="-apple-system, sans-serif" font-size="10.5" fill="#111214">Repêche les synonymes métier</text>
 
-                        <rect x="570" y="114" width="298" height="58" rx="7" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.3"/>
-                        <text x="584" y="135" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#1E3A8A">INDEX HYBRIDE BGE-M3 (LOCAL)</text>
-                        <text x="584" y="155" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">Complète les concepts hors mots-clés exacts</text>
+                        <rect x="644" y="114" width="224" height="60" rx="7" fill="#F9F9F7" stroke="#4B4E56" stroke-width="1.3"/>
+                        <text x="658" y="135" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#4B4E56">FILTRE PAR MODALITÉ</text>
+                        <text x="658" y="155" font-family="-apple-system, sans-serif" font-size="10.5" fill="#111214">Bloque les risques audio/vision hors sujet</text>
                     </svg>
-                    <div class="diagram-caption">
-                        Chaque élément retenu possède un identifiant canonique, une version de référentiel, un extrait officiel borné et un lien éditeur.
-                    </div>
-                </div>
-                <div class="tech-spec">
-                    <div class="tech-spec-head">
-                        <span class="tech-spec-title">Sous le capot · Comment c'est exécuté</span>
-                        <span class="tech-spec-files">ingest/ · repo/memory_repo.py · retrieve/traverse.py · retrieve/semantic.py</span>
-                    </div>
-                    <div class="tech-spec-grid">
-                        <div class="tech-spec-item">
-                            <strong>Ingestion &amp; index d'adjacence en mémoire</strong>
-                            Les sources officielles (EUR-Lex HTML, MITRE ATLAS YAML, OWASP JSON/MD, D3FEND JSON-LD, NIST OSCAL) sont normalisées en nœuds typés avec provenance obligatoire et chargées dans <code>MemoryRepo</code> (tables d'adjacence entrantes/sortantes en <code>O(1)</code>).
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Épinglage exact des paragraphes légaux</strong>
-                            Pour l'AI Act, le parseur extrait le numéro légal réel du paragraphe (<code>1.</code>, <code>2.</code>) et non l'index HTML. <code>pinned_rule_nodes</code> garantit qu'un clic sur <code>Art. 50(1)</code> ouvre toujours le nœud exact correspondant.
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Recherche hybride : pivots + bge-m3</strong>
-                            L'ancrage combine 123 concepts pivots canoniques (<code>ontology/concepts/*.yaml</code>) avec une similarité cosinus sur les embeddings locaux pré-calculés (<code>bge-m3</code>) des nœuds statiques.
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Traversée BFS bornée &amp; filtres de modalité</strong>
-                            Parcours en largeur (profondeur 2) sur les arêtes <code>TARGETS</code>, <code>MITIGATES</code> et <code>MAPS_TO</code>, avec portes anti-pollution (ex. blocage des attaques audio/vision sur un système purement texte) et séparation stricte des graphes Risques vs Conformité.
-                        </div>
-                    </div>
                 </div>
 
-                <!-- ÉTAPE 2.4 -->
+                <!-- ÉTAPE 2.5 -->
                 <div class="story-step-head">
-                    <span class="story-step-num">2.4</span>
-                    <h3>Rédiger la synthèse locale sous contrôle strict (verrou post-LLM)</h3>
+                    <span class="story-step-num">2.5</span>
+                    <h3>Synthétiser localement et bloquer toute hallucination avant affichage</h3>
                 </div>
-                <p class="story-step-desc">
-                    Le modèle local ne voit <strong>que</strong> les faits déjà prouvés aux étapes précédentes. Sa sortie
-                    est immédiatement inspectée par un filtre déterministe avant d'être affichée à l'utilisateur.
-                </p>
                 <div class="diagram-frame">
-                    <svg viewBox="0 0 880 176" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Étape 2.4 : Synthèse locale et verrou anti-hallucination post-LLM">
+                    <svg viewBox="0 0 880 176" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Étape 2.5 : Synthèse locale et verrou anti-hallucination post-LLM">
                         <defs>
                             <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B4E56"/>
@@ -575,9 +555,9 @@
                         </defs>
                         <!-- Proven facts -->
                         <rect x="8" y="24" width="186" height="128" rx="8" fill="#F9F9F7" stroke="#111214" stroke-width="1.3"/>
-                        <text x="22" y="46" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#6B7280">PAQUET DE FAITS</text>
-                        <text x="22" y="68" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">Uniquement les éléments</text>
-                        <text x="22" y="85" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">validés aux étapes 2.1–2.3 :</text>
+                        <text x="22" y="46" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#6B7280">CONTEXTE FERMÉ</text>
+                        <text x="22" y="68" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">Uniquement les faits</text>
+                        <text x="22" y="85" font-family="-apple-system, sans-serif" font-size="11" fill="#111214">prouvés aux étapes 2.2–2.4 :</text>
                         <text x="22" y="108" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#92400E">• Art. 4, Art. 50(1)</text>
                         <text x="22" y="125" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#991B1B">• ASI01, LLM02</text>
                         <text x="22" y="142" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#065F46">• Moindre privilège, ACL</text>
@@ -586,8 +566,8 @@
 
                         <!-- Local LLM -->
                         <rect x="230" y="24" width="194" height="128" rx="8" fill="#FFFFFF" stroke="#111214" stroke-width="1.4"/>
-                        <text x="244" y="46" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#111214">LLM LOCAL (MLX / OLLAMA)</text>
-                        <text x="244" y="68" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#111214">Qwen2.5-3B-Instruct</text>
+                        <text x="244" y="46" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#111214">MODÈLE LOCAL</text>
+                        <text x="244" y="68" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#111214">Qwen2.5-3B (MLX / Ollama)</text>
                         <text x="244" y="90" font-family="-apple-system, sans-serif" font-size="11" fill="#4B4E56">Rédige en français clair :</text>
                         <text x="244" y="109" font-family="-apple-system, sans-serif" font-size="10.5" fill="#4B4E56">• Chapeau exécutif</text>
                         <text x="244" y="126" font-family="-apple-system, sans-serif" font-size="10.5" fill="#4B4E56">• Synthèse des 3 piliers</text>
@@ -597,7 +577,7 @@
 
                         <!-- Post-LLM Guard -->
                         <rect x="460" y="24" width="212" height="128" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
-                        <text x="474" y="46" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#991B1B">VERROU POST-LLM (DÉTERM.)</text>
+                        <text x="474" y="46" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="700" fill="#991B1B">VERROU POST-GÉNÉRATION</text>
                         <text x="474" y="68" font-family="-apple-system, sans-serif" font-size="10.8" fill="#7F1D1D">✗ Article absent des faits ? → Retiré</text>
                         <text x="474" y="89" font-family="-apple-system, sans-serif" font-size="10.8" fill="#7F1D1D">✗ Code cyber inventé ? → Retiré</text>
                         <text x="474" y="110" font-family="-apple-system, sans-serif" font-size="10.8" fill="#7F1D1D">✗ Verdict légal absolu ? → Bloqué</text>
@@ -613,33 +593,6 @@
                         <text x="722" y="110" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#111214">3 · Conformité</text>
                         <text x="722" y="130" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#111214">4 · Référentiels</text>
                     </svg>
-                    <div class="diagram-caption">
-                        Même si le modèle local est indisponible ou tente d'extrapoler, l'utilisateur reçoit toujours une restitution exacte et sourcée.
-                    </div>
-                </div>
-                <div class="tech-spec">
-                    <div class="tech-spec-head">
-                        <span class="tech-spec-title">Sous le capot · Comment c'est exécuté</span>
-                        <span class="tech-spec-files">llm/client.py · retrieve/pipeline.py · api/main.py</span>
-                    </div>
-                    <div class="tech-spec-grid">
-                        <div class="tech-spec-item">
-                            <strong>Inférence locale MLX + bascule Ollama</strong>
-                            En mode <code>LLM_PROVIDER=auto</code>, le client interroge d'abord <code>mlx_lm.server</code> (<code>127.0.0.1:8088</code>, GPU Apple Silicon, ~1–3 s), bascule automatiquement sur Ollama (<code>127.0.0.1:11434</code>) si absent, ou retourne la synthèse déterministe.
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Contrainte de contexte fermé</strong>
-                            Le prompt système n'envoie jamais la base complète : uniquement le JSON compact des faits validés aux étapes 2.1–2.3, avec <code>max_tokens</code> borné et sortie JSON stricte (4 champs pour la vue Synthèse).
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Filtre dur post-LLM (<code>verify_prose_grounding</code>)</strong>
-                            Chaque chaîne produite est inspectée par regex : tout <code>Art. X</code>, <code>AML.Txxxx</code>, <code>ASIxx</code>, <code>LLMxx</code> ou <code>D3-xxx</code> absent de l'ensemble <code>allowed_articles ∪ allowed_codes</code> est supprimé ; toute formulation interdite (avis légal absolu) déclenche le repli déterministe.
-                        </div>
-                        <div class="tech-spec-item">
-                            <strong>Cache LRU en RAM &amp; préchargement paresseux</strong>
-                            Les réponses sont mises en cache en mémoire vive (<code>OrderedDict</code>, max 64 entrées indexées par <code>SHA-256</code>). Les résumés des pancartes cliquables se préchargent en silence après la vue Synthèse pour une ouverture instantanée au clic.
-                        </div>
-                    </div>
                 </div>
             </section>
 
