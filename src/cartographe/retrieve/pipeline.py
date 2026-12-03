@@ -989,3 +989,148 @@ async def refine_analysis_live(
         },
         "analysis": after_resp,
     }
+
+
+async def simulate_fact_sheet_overrides(
+    base_text: str,
+    current_fact_sheet: dict,
+    overrides: dict,
+    options,
+    repo: GraphRepo,
+) -> dict:
+    """Simulation What-if 100 % déterministe (< 100 ms) à partir de bascules structurées sur SystemFactSheet."""
+    fast_opts = options.model_copy(update={"include_brief": False})
+    try:
+        base_facts = SystemFactSheet.model_validate(current_fact_sheet)
+    except Exception:
+        base_facts = extract_fact_sheet(base_text)
+
+    patched = base_facts.model_copy(deep=True)
+    comps = list(patched.components)
+    actions = list(patched.action_capabilities)
+    existing = list(patched.existing_controls)
+    missing = list(patched.missing_controls)
+
+    def _toggle_list(lst: list[str], item: str, on: bool) -> list[str]:
+        if on and item not in lst:
+            lst.append(item)
+        elif not on and item in lst:
+            lst = [x for x in lst if x != item]
+        return lst
+
+    if "actor_role" in overrides and overrides["actor_role"] in ("deployer", "provider"):
+        patched.actor_role = overrides["actor_role"]
+    if "model_origin" in overrides and overrides["model_origin"] in (
+        "third_party_api", "open_weights_self_hosted", "fine_tuned", "trained_from_scratch", "unknown"
+    ):
+        patched.model_origin = overrides["model_origin"]
+    if "public_facing" in overrides and overrides["public_facing"] in ("internal_only", "customer_facing", "public_publication"):
+        patched.public_facing = overrides["public_facing"]
+
+    if "rag" in overrides:
+        comps = _toggle_list(comps, "rag_vector_db", bool(overrides["rag"]))
+    if "agent_mcp" in overrides:
+        on = bool(overrides["agent_mcp"])
+        comps = _toggle_list(comps, "agent_autonomous", on)
+        comps = _toggle_list(comps, "mcp_server", on)
+        if not on:
+            actions = [a for a in actions if a not in ("write_erp_api", "financial_transactions", "code_execution")]
+    if "edge_iot" in overrides:
+        comps = _toggle_list(comps, "edge_iot_sensors", bool(overrides["edge_iot"]))
+    if "read_only" in overrides:
+        ro = bool(overrides["read_only"])
+        existing = _toggle_list(existing, "read_only_access", ro)
+        if ro:
+            actions = [a for a in actions if a not in ("write_erp_api", "financial_transactions", "code_execution")]
+            actions = _toggle_list(actions, "read_only", True)
+            patched.negations = _toggle_list(list(patched.negations), "no_write_actions", True)
+        else:
+            actions = _toggle_list(actions, "read_only", False)
+            actions = _toggle_list(actions, "write_erp_api", True)
+            patched.negations = _toggle_list(list(patched.negations), "no_write_actions", False)
+    if "acl_rag" in overrides:
+        on = bool(overrides["acl_rag"])
+        existing = _toggle_list(existing, "rag_acl", on)
+        missing = _toggle_list(missing, "no_rag_acl", not on)
+    if "human_oversight" in overrides:
+        on = bool(overrides["human_oversight"])
+        patched.human_oversight = "full_before_action" if on else "none"
+        existing = _toggle_list(existing, "human_validation_full", on)
+        if on:
+            existing = _toggle_list(existing, "human_validation_threshold", False)
+
+    patched.components = comps
+    patched.action_capabilities = actions
+    patched.existing_controls = existing
+    patched.missing_controls = missing
+
+    before_resp = await analyze_text(
+        AnalyzeRequest(text=base_text, options=fast_opts),
+        repo,
+        llm_client=None,
+        precomputed_facts=base_facts,
+    )
+    after_resp = await analyze_text(
+        AnalyzeRequest(text=base_text, options=fast_opts),
+        repo,
+        llm_client=None,
+        precomputed_facts=patched,
+    )
+
+    sc_b = {s["title"] for s in (before_resp.risk_scenarios or [])}
+    sc_a = {s["title"] for s in (after_resp.risk_scenarios or [])}
+    added_sc = sorted(sc_a - sc_b)
+    removed_sc = sorted(sc_b - sc_a)
+
+    rr_b = before_resp.reasoning_report or {}
+    rr_a = after_resp.reasoning_report or {}
+    rules_b = {r["article_ref"] for r in (rr_b.get("applicable_rules") or [])}
+    rules_a = {r["article_ref"] for r in (rr_a.get("applicable_rules") or [])}
+    added_rules = sorted(rules_a - rules_b)
+    removed_rules = sorted(rules_b - rules_a)
+
+    bs_b = set(rr_b.get("blind_spots") or [])
+    bs_a = set(rr_a.get("blind_spots") or [])
+    removed_bs = sorted(bs_b - bs_a)
+    added_bs = sorted(bs_a - bs_b)
+
+    p0_b = sum(1 for a in (rr_b.get("recommended_actions") or []) if a.get("priority") == "P0")
+    p0_a = sum(1 for a in (rr_a.get("recommended_actions") or []) if a.get("priority") == "P0")
+    role_b = (before_resp.executive_summary or {}).get("role")
+    role_a = (after_resp.executive_summary or {}).get("role")
+
+    bits: list[str] = []
+    if len(after_resp.risk_scenarios) != len(before_resp.risk_scenarios):
+        diff_sc = len(after_resp.risk_scenarios) - len(before_resp.risk_scenarios)
+        bits.append(f"{'+' if diff_sc > 0 else ''}{diff_sc} scénario(s)")
+    if p0_a != p0_b:
+        diff_p0 = p0_a - p0_b
+        bits.append(f"{'+' if diff_p0 > 0 else ''}{diff_p0} priorité(s) P0")
+    if removed_bs:
+        bits.append(f"-{len(removed_bs)} angle(s) mort(s) levé(s)")
+    if added_bs:
+        bits.append(f"+{len(added_bs)} angle(s) mort(s)")
+    if added_rules or removed_rules:
+        diff_r = len(rules_a) - len(rules_b)
+        bits.append(f"{'+' if diff_r > 0 else ''}{diff_r} obligation(s) AI Act")
+    if role_a != role_b:
+        bits.append(f"rôle : {role_b} → {role_a}")
+
+    has_changes = bool(bits or added_sc or removed_sc or added_rules or removed_rules)
+    headline = (
+        " · ".join(bits)
+        if bits
+        else ("Simulation appliquée : ajustement interne des scénarios." if has_changes else "Aucun impact sur les risques ou obligations détectés.")
+    )
+    return {
+        "has_changes": has_changes,
+        "delta_headline": headline,
+        "changes": {
+            "added_scenarios": added_sc[:4],
+            "removed_scenarios": removed_sc[:4],
+            "added_rules": added_rules[:6],
+            "removed_rules": removed_rules[:6],
+            "blind_spots_removed": len(removed_bs),
+        },
+        "analysis": after_resp,
+    }

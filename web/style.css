@@ -165,8 +165,8 @@ body {
 .conversation-view { flex: 1; display: flex; flex-direction: column; }
 .chat-thread {
     width: 100%; max-width: 1640px; margin: 0 auto;
-    padding: 1.15rem 1.35rem 6.5rem;
-    display: flex; flex-direction: column; gap: 1.15rem;
+    padding: 1.05rem 1.35rem 2.5rem;
+    display: flex; flex-direction: column; gap: 1rem;
 }
 
 .user-turn { display: flex; justify-content: flex-start; }
@@ -953,3 +953,76 @@ body {
     display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
 }
 .ref-filter-pills { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+
+/* ===== BARRE D'ACTIONS + PANNEAU HYPOTHÈSES & SIMULATION (WHAT-IF) ===== */
+.stage-bar-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.btn-active-pill {
+    background: var(--obsidian) !important; color: #FFFFFF !important; border-color: var(--obsidian) !important;
+}
+.whatif-panel {
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+    padding: 0.85rem 1.05rem; display: flex; flex-direction: column; gap: 0.7rem;
+}
+.whatif-panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap;
+}
+.whatif-sub { display: block; font-size: 0.76rem; color: var(--ink-3); margin-top: 0.1rem; }
+.whatif-delta-banner {
+    display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;
+    padding: 0.42rem 0.75rem; border-radius: var(--r-sm); font-size: 0.8rem;
+}
+.whatif-delta-changed {
+    background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-ink);
+}
+.whatif-delta-neutral {
+    background: var(--surface-subtle); border: 1px solid var(--border); color: var(--ink-2);
+}
+.whatif-groups { display: flex; flex-wrap: wrap; gap: 0.65rem 1.25rem; align-items: center; }
+.whatif-group { display: flex; align-items: center; gap: 0.32rem; flex-wrap: wrap; }
+.whatif-group-lbl {
+    font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); margin-right: 0.15rem;
+}
+.sim-pill {
+    background: var(--ground); color: var(--ink-2); border: 1px solid var(--border-strong);
+    border-radius: 999px; padding: 0.24rem 0.68rem;
+    font-family: inherit; font-size: 0.76rem; font-weight: 500; cursor: pointer;
+    transition: all 140ms var(--ease);
+}
+.sim-pill:hover { border-color: var(--obsidian); color: var(--ink-1); }
+.sim-pill.active {
+    background: var(--obsidian); color: #FFFFFF; border-color: var(--obsidian); font-weight: 600;
+}
+
+.inline-edit-box {
+    border-top: 1px solid var(--border); padding-top: 0.65rem;
+    display: flex; flex-direction: column; gap: 0.45rem;
+}
+.inline-edit-box textarea {
+    width: 100%; font-family: inherit; font-size: 0.86rem; line-height: 1.5;
+    padding: 0.6rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+    background: var(--ground); color: var(--ink-1); resize: vertical;
+}
+.inline-edit-actions { display: flex; justify-content: flex-end; gap: 0.5rem; align-items: center; }
+
+/* ===== MODALE QUESTION / CODIR À LA DEMANDE ===== */
+.qa-quick-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.7rem; }
+.qa-quick-btn {
+    background: var(--surface-subtle); color: var(--ink-1); border: 1px solid var(--border-strong);
+    border-radius: 999px; padding: 0.28rem 0.75rem; font-family: inherit; font-size: 0.77rem; font-weight: 500;
+    cursor: pointer; transition: border-color 140ms var(--ease), background 140ms var(--ease);
+}
+.qa-quick-btn:hover { border-color: var(--obsidian); background: var(--surface); }
+.qa-composer {
+    display: flex; gap: 0.5rem; align-items: flex-end;
+    background: var(--ground); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+    padding: 0.45rem 0.55rem;
+}
+.qa-composer textarea {
+    flex: 1; background: transparent; border: none; outline: none; resize: none;
+    font-family: inherit; font-size: 0.88rem; color: var(--ink-1); line-height: 1.5;
+}
+.qa-answer-wrap {
+    margin-top: 0.9rem; padding-top: 0.85rem; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 0.55rem; max-height: 46vh; overflow-y: auto;
+}

@@ -52,6 +52,7 @@ from cartographe.retrieve.pipeline import (
     generate_risk_scenario_narratives,
     generate_structured_overview,
     refine_analysis_live,
+    simulate_fact_sheet_overrides,
     stream_synthesis_markdown,
     summarize_node_plain_french,
     verify_prose_grounding,
@@ -391,6 +392,32 @@ async def extract_doc_endpoint(
         extracted_text=doc.extracted_text,
         truncated=doc.truncated,
     )
+
+
+@app.post("/v1/simulate", tags=["Analysis"])
+async def simulate_endpoint(
+    payload: dict,
+    repo: GraphRepo = Depends(get_repo_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Simulation What-if 100 % déterministe sur la fiche d'architecture (SystemFactSheet)."""
+    from cartographe.models import AnalyzeOptions
+
+    base_text = str(payload.get("text") or "").strip()
+    if not base_text:
+        raise HTTPException(status_code=400, detail="Texte de base requis pour la simulation.")
+    opts = AnalyzeOptions(**(payload.get("options") or {}))
+    res = await simulate_fact_sheet_overrides(
+        base_text=base_text,
+        current_fact_sheet=payload.get("current_fact_sheet") or {},
+        overrides=payload.get("overrides") or {},
+        options=opts,
+        repo=repo,
+    )
+    return {
+        **res,
+        "analysis": res["analysis"].model_dump(mode="json"),
+    }
 
 
 @app.post("/v1/refine", response_model=RefineResponse, tags=["Analysis"])

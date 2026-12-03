@@ -32,10 +32,14 @@ const chatThread = document.getElementById('chat-thread');
 const inputText = document.getElementById('input-text');
 const btnAnalyze = document.getElementById('btn-analyze');
 const inputError = document.getElementById('input-error');
-const followupInput = document.getElementById('followup-input');
-const btnFollowup = document.getElementById('btn-followup');
 const btnNewChat = document.getElementById('btn-new-chat');
 const itemModal = document.getElementById('item-modal');
+const qaModal = document.getElementById('qa-modal');
+const qaInput = document.getElementById('qa-input');
+const btnQaSend = document.getElementById('btn-qa-send');
+const qaAnswerWrap = document.getElementById('qa-answer-wrap');
+const qaAnswerBody = document.getElementById('qa-answer-body');
+const qaAnswerMeta = document.getElementById('qa-answer-meta');
 const docFileInput = document.getElementById('doc-file-input');
 const btnAttachDoc = document.getElementById('btn-attach-doc');
 const attachedDocPill = document.getElementById('attached-doc-pill');
@@ -125,19 +129,28 @@ function setupListeners() {
         updateAnalyzeButtonState();
     });
 
-    // Follow-up input façon Claude
-    followupInput.addEventListener('input', () => {
-        followupInput.style.height = 'auto';
-        followupInput.style.height = Math.min(followupInput.scrollHeight, 140) + 'px';
-        btnFollowup.disabled = followupInput.value.trim().length === 0 || isBusy;
+    // Modale Question / CODIR à la demande
+    const closeQa = () => qaModal?.close();
+    document.getElementById('qa-modal-close')?.addEventListener('click', closeQa);
+    qaModal?.addEventListener('click', e => { if (e.target === qaModal) closeQa(); });
+    qaInput?.addEventListener('input', () => {
+        if (btnQaSend) btnQaSend.disabled = qaInput.value.trim().length === 0 || isBusy;
     });
-    followupInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey && !btnFollowup.disabled) {
+    qaInput?.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey && btnQaSend && !btnQaSend.disabled) {
             e.preventDefault();
-            sendFollowup(followupInput.value.trim());
+            askModalQuestion(qaInput.value.trim());
         }
     });
-    btnFollowup.addEventListener('click', () => sendFollowup(followupInput.value.trim()));
+    btnQaSend?.addEventListener('click', () => askModalQuestion(qaInput?.value.trim() || ''));
+    document.querySelectorAll('.qa-quick-btn[data-qa-prompt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const q = btn.dataset.qaPrompt || '';
+            if (qaInput) qaInput.value = q;
+            if (btnQaSend) btnQaSend.disabled = false;
+            askModalQuestion(q);
+        });
+    });
 
     // Nouvelle analyse / Brand reset
     const resetHome = () => {
@@ -171,7 +184,7 @@ function setupListeners() {
     document.getElementById('nav-sources')?.addEventListener('click', openSourcesModal);
     document.getElementById('btn-validate-item')?.addEventListener('click', validateCurrentModalItem);
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { itemModal.close(); resModal?.close(); }
+        if (e.key === 'Escape') { itemModal.close(); resModal?.close(); qaModal?.close(); }
     });
 }
 
@@ -249,8 +262,7 @@ async function startNewAnalysis(text, displayPrompt = null) {
         turnEl.innerHTML = `<div class="error-banner">${escapeHtml(err.message)}</div>`;
     } finally {
         isBusy = false;
-        btnFollowup.disabled = followupInput.value.trim().length === 0;
-        followupInput.focus();
+        updateAnalyzeButtonState();
     }
 }
 
@@ -330,125 +342,75 @@ async function fetchReferentielSummaries(turnEl, payload, analysisRef) {
     }
 }
 
-// ===== 2. QUESTION DE SUIVI VIVANTE : RECALCUL LIVE + CARTOGRAPHIE OU RÉPONSE EXPLICATIVE =====
-async function sendFollowup(question, forceRecalculate = false) {
+// ===== 2. QUESTION À LA DEMANDE (MODALE CODIR / EXPLICATION ANCRÉE SUR L'ANALYSE) =====
+async function askModalQuestion(question) {
     if (!question || !activeBaseText || isBusy) return;
     isBusy = true;
-    followupInput.value = '';
-    followupInput.style.height = 'auto';
-    btnFollowup.disabled = true;
-
-    if (!forceRecalculate) appendUserBubble(question);
-
-    const turnEl = document.createElement('article');
-    turnEl.className = 'assistant-turn followup-turn';
-    turnEl.innerHTML = `<div class="turn-loading">${forceRecalculate ? 'Recalcul de l\'analyse et de la cartographie…' : 'Analyse de votre suivi…'}</div>`;
-    chatThread.appendChild(turnEl);
-    turnEl.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    if (btnQaSend) btnQaSend.disabled = true;
+    if (qaAnswerWrap) qaAnswerWrap.hidden = false;
+    if (qaAnswerBody) qaAnswerBody.innerHTML = '<span class="stream-cursor"></span>';
+    if (qaAnswerMeta) qaAnswerMeta.textContent = 'Rédaction ancrée sur votre analyse en cours…';
 
     const reqOptions = { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' };
-
     try {
-        // Étape 1 : détecter si le suivi modifie l'architecture / les hypothèses (recalcul live!)
-        const refResp = await fetch(`${API_BASE}/refine`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                base_text: activeBaseText,
-                refinement: question,
-                current_fact_sheet: currentAnalysis?.reasoning_report?.fact_sheet || null,
-                force_recalculate: forceRecalculate,
-                options: reqOptions,
-            }),
-        });
-        const refData = refResp.ok ? await refResp.json() : { is_architecture_update: false };
-
-        if (refData.is_architecture_update && refData.analysis) {
-            // Mettre à jour en direct le contexte, les scénarios et la cartographie à droite !
-            const prevStage = currentAnalysis?._activeStage || 'workbench';
-            activeBaseText = refData.updated_text || activeBaseText;
-            currentAnalysis = refData.analysis;
-            indexAnalysisItems(currentAnalysis);
-
-            if (mainTurnEl) {
-                renderMainAnalysisTurn(mainTurnEl, currentAnalysis, null, prevStage);
-                const bgPayload = { text: activeBaseText, options: reqOptions };
-                const activeRef = currentAnalysis;
-                const firstPass = prevStage === 'summary'
-                    ? fetchExecutiveSummary(mainTurnEl, bgPayload, activeRef)
-                    : Promise.resolve();
-                firstPass.finally(() => {
-                    if (activeRef !== currentAnalysis) return;
-                    if ((activeRef.risk_scenarios || []).length) {
-                        fetchScenarioNarratives(mainTurnEl, bgPayload, activeRef);
-                    }
-                    fetchReferentielSummaries(mainTurnEl, bgPayload, activeRef);
-                });
-            }
-
-            const ch = refData.changes || {};
-            const removed = [...(ch.removed_scenarios || []), ...(ch.removed_rules || []).map(r => `AI Act ${r}`)];
-            const added = [...(ch.added_scenarios || []), ...(ch.added_rules || []).map(r => `AI Act ${r}`)];
-            turnEl.innerHTML = `
-                <div class="delta-card">
-                    <div class="delta-card-head">
-                        <span class="delta-badge">Analyse &amp; cartographie mises à jour</span>
-                        <strong>${escapeHtml(refData.delta_headline)}</strong>
-                    </div>
-                    ${(removed.length || added.length) ? `
-                        <div class="delta-lists">
-                            ${removed.length ? `<div class="delta-col delta-good"><span>Écartés / évités</span><ul>${removed.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>` : ''}
-                            ${added.length ? `<div class="delta-col delta-risk"><span>Nouveaux éléments</span><ul>${added.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>` : ''}
-                        </div>
-                    ` : ''}
-                    <div class="delta-foot">
-                        <button type="button" class="mode-switch-btn" id="btn-scroll-workspace">↑ Voir la cartographie mise à jour</button>
-                    </div>
-                </div>
-            `;
-            turnEl.querySelector('#btn-scroll-workspace')?.addEventListener('click', () => {
-                if (mainTurnEl && currentAnalysis) {
-                    renderMainAnalysisTurn(mainTurnEl, currentAnalysis, null, 'workbench');
-                }
-                mainTurnEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            });
-            chatHistory.push({ role: 'user', content: question });
-            chatHistory.push({ role: 'assistant', content: refData.delta_headline });
-            return;
-        }
-
-        // Sinon : question pure d'explication -> réponse streamée ancrée sur l'analyse à jour + bouton recalcul optionnel
-        turnEl.innerHTML = `
-            <div class="prose-block prose-stream"><span class="stream-cursor"></span></div>
-            <div class="turn-foot-meta">
-                <span class="turn-model-note">Rédaction ancrée sur l'analyse…</span>
-                <button type="button" class="mode-switch-btn btn-force-refine" title="Intégrer cette précision dans l'architecture et recalculer la cartographie">
-                    ↻ Recalculer la cartographie avec cette précision
-                </button>
-            </div>
-        `;
-        const proseEl = turnEl.querySelector('.prose-stream');
-        const metaModelEl = turnEl.querySelector('.turn-model-note');
-        turnEl.querySelector('.btn-force-refine')?.addEventListener('click', () => sendFollowup(question, true));
-
         const finalText = await streamIntoElement(
             {
                 text: activeBaseText,
                 options: reqOptions,
                 followup_question: question,
-                history: chatHistory.slice(-6),
+                history: chatHistory.slice(-4),
             },
-            proseEl,
-            metaModelEl
+            qaAnswerBody,
+            qaAnswerMeta
         );
         chatHistory.push({ role: 'user', content: question });
         if (finalText) chatHistory.push({ role: 'assistant', content: finalText });
     } catch {
-        turnEl.innerHTML = '<p style="color:var(--p0-ink);font-size:0.85rem;">Impossible de traiter ce message de suivi.</p>';
+        if (qaAnswerBody) qaAnswerBody.innerHTML = '<p style="color:var(--p0-ink);font-size:0.85rem;">Impossible de répondre à cette question.</p>';
     } finally {
         isBusy = false;
-        btnFollowup.disabled = followupInput.value.trim().length === 0;
-        followupInput.focus();
+        if (btnQaSend) btnQaSend.disabled = !qaInput?.value.trim();
+    }
+}
+
+// ===== 2b. SIMULATION WHAT-IF DÉTERMINISTE SUR LA FICHE D'ARCHITECTURE =====
+async function runWhatIfSimulation(turnEl, analysis, overrides) {
+    if (!activeBaseText || isBusy) return;
+    isBusy = true;
+    const prevStage = analysis._activeStage || 'summary';
+    const prevMode = analysis._activeMode || analysis.display_mode || 'risk_direct';
+    const reqOptions = { depth: 2, include_unreviewed: true, include_brief: false, language: 'fr' };
+
+    try {
+        const resp = await fetch(`${API_BASE}/simulate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                text: activeBaseText,
+                current_fact_sheet: analysis.reasoning_report?.fact_sheet || {},
+                overrides,
+                options: reqOptions,
+            }),
+        });
+        if (!resp.ok) return;
+        const sim = await resp.json();
+        if (!sim.analysis) return;
+
+        currentAnalysis = sim.analysis;
+        currentAnalysis._whatIfOpen = true;
+        currentAnalysis._simDelta = {
+            has_changes: Boolean(sim.has_changes),
+            headline: sim.delta_headline || '',
+        };
+        indexAnalysisItems(currentAnalysis);
+        renderMainAnalysisTurn(turnEl, currentAnalysis, prevMode, prevStage);
+
+        if (sim.has_changes && prevStage === 'summary') {
+            const bgPayload = { text: activeBaseText, options: reqOptions };
+            fetchExecutiveSummary(turnEl, bgPayload, currentAnalysis);
+        }
+    } finally {
+        isBusy = false;
     }
 }
 
@@ -858,7 +820,73 @@ async function fetchExecutiveSummary(turnEl, payload, analysisRef) {
     return run;
 }
 
-function renderStageBar(activeStage, refCount) {
+function renderWhatIfPanel(analysis) {
+    const fs = analysis.reasoning_report?.fact_sheet || {};
+    const comps = new Set(fs.components || []);
+    const acts = new Set(fs.action_capabilities || []);
+    const existing = new Set(fs.existing_controls || []);
+
+    const isProvider = fs.actor_role === 'provider';
+    const isDeployer = fs.actor_role === 'deployer' || !isProvider;
+    const hasRag = comps.has('rag_vector_db');
+    const hasAgentMcp = comps.has('agent_autonomous') || comps.has('mcp_server');
+    const hasEdge = comps.has('edge_iot_sensors');
+    const isReadOnly = existing.has('read_only_access') || acts.has('read_only') || (!acts.has('write_erp_api') && !acts.has('financial_transactions') && !acts.has('code_execution'));
+    const hasAcl = existing.has('rag_acl');
+    const hasHuman = fs.human_oversight === 'full_before_action' || existing.has('human_validation_full');
+    const isSelfHosted = fs.model_origin === 'open_weights_self_hosted';
+    const delta = analysis._simDelta;
+
+    return `
+        <section class="whatif-panel" id="whatif-panel" ${analysis._whatIfOpen ? '' : 'hidden'}>
+            <div class="whatif-panel-head">
+                <div>
+                    <span class="block-kicker">Hypothèses &amp; Simulation (What-if)</span>
+                    <span class="whatif-sub">Cliquez une hypothèse pour recalculer instantanément les risques et obligations</span>
+                </div>
+                <button type="button" class="mode-link" id="btn-edit-prompt-toggle">✎ Modifier la description</button>
+            </div>
+
+            ${delta ? `
+                <div class="whatif-delta-banner ${delta.has_changes ? 'whatif-delta-changed' : 'whatif-delta-neutral'}">
+                    <span>${delta.has_changes ? 'Impact simulation :' : 'Information :'}</span>
+                    <strong>${escapeHtml(delta.headline)}</strong>
+                </div>
+            ` : ''}
+
+            <div class="whatif-groups">
+                <div class="whatif-group">
+                    <span class="whatif-group-lbl">Rôle</span>
+                    <button type="button" class="sim-pill ${isDeployer ? 'active' : ''}" data-sim-key="actor_role" data-sim-val="deployer">Déployeur</button>
+                    <button type="button" class="sim-pill ${isProvider ? 'active' : ''}" data-sim-key="actor_role" data-sim-val="provider">Fournisseur</button>
+                </div>
+                <div class="whatif-group">
+                    <span class="whatif-group-lbl">Architecture</span>
+                    <button type="button" class="sim-pill ${hasRag ? 'active' : ''}" data-sim-toggle="rag" data-sim-cur="${hasRag}">RAG / Base vectorielle</button>
+                    <button type="button" class="sim-pill ${hasAgentMcp ? 'active' : ''}" data-sim-toggle="agent_mcp" data-sim-cur="${hasAgentMcp}">Agent / MCP</button>
+                    <button type="button" class="sim-pill ${hasEdge ? 'active' : ''}" data-sim-toggle="edge_iot" data-sim-cur="${hasEdge}">Edge / Capteurs</button>
+                </div>
+                <div class="whatif-group">
+                    <span class="whatif-group-lbl">Garde-fous</span>
+                    <button type="button" class="sim-pill ${isReadOnly ? 'active' : ''}" data-sim-toggle="read_only" data-sim-cur="${isReadOnly}">Lecture seule</button>
+                    <button type="button" class="sim-pill ${hasAcl ? 'active' : ''}" data-sim-toggle="acl_rag" data-sim-cur="${hasAcl}">Cloisonnement ACL</button>
+                    <button type="button" class="sim-pill ${hasHuman ? 'active' : ''}" data-sim-toggle="human_oversight" data-sim-cur="${hasHuman}">Validation humaine</button>
+                    <button type="button" class="sim-pill ${isSelfHosted ? 'active' : ''}" data-sim-key="model_origin" data-sim-val="${isSelfHosted ? 'third_party_api' : 'open_weights_self_hosted'}">Modèle auto-hébergé</button>
+                </div>
+            </div>
+
+            <div class="inline-edit-box" id="inline-edit-box" hidden>
+                <textarea id="inline-edit-textarea" rows="3">${escapeHtml(activeBaseText)}</textarea>
+                <div class="inline-edit-actions">
+                    <button type="button" class="mode-link" id="btn-cancel-edit">Annuler</button>
+                    <button type="button" class="btn-primary btn-send-sm" id="btn-apply-edit">Relancer l'analyse</button>
+                </div>
+            </div>
+        </section>
+    `;
+}
+
+function renderStageBar(activeStage, refCount, whatIfOpen = false) {
     return `
         <div class="stage-bar-wrap">
             <nav class="stage-stepper" aria-label="Niveaux de détail">
@@ -878,14 +906,22 @@ function renderStageBar(activeStage, refCount) {
                     <span class="stage-count">${refCount}</span>
                 </button>
             </nav>
-            <details class="export-menu">
-                <summary class="mode-switch-btn">Exporter ▾</summary>
-                <div class="export-dropdown">
-                    <button type="button" class="export-opt" id="btn-inline-pdf">Note PDF / Imprimer</button>
-                    <button type="button" class="export-opt" id="btn-inline-md">Rapport Markdown (.md)</button>
-                    <button type="button" class="export-opt" id="btn-open-audit">Trace &amp; exclusions (audit)</button>
-                </div>
-            </details>
+            <div class="stage-bar-actions">
+                <button type="button" class="mode-switch-btn ${whatIfOpen ? 'btn-active-pill' : ''}" id="btn-toggle-whatif" title="Ajuster les hypothèses détectées et simuler l'impact">
+                    ⚙ Ajuster / Simuler
+                </button>
+                <button type="button" class="mode-switch-btn" id="btn-open-qa" title="Poser une question ou générer un résumé CODIR">
+                    ? Question / CODIR
+                </button>
+                <details class="export-menu">
+                    <summary class="mode-switch-btn">Exporter ▾</summary>
+                    <div class="export-dropdown">
+                        <button type="button" class="export-opt" id="btn-inline-pdf">Note PDF / Imprimer</button>
+                        <button type="button" class="export-opt" id="btn-inline-md">Rapport Markdown (.md)</button>
+                        <button type="button" class="export-opt" id="btn-open-audit">Trace &amp; exclusions (audit)</button>
+                    </div>
+                </details>
+            </div>
         </div>
     `;
 }
@@ -993,7 +1029,8 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
     // Nettoyer une instance Cytoscape existante avant tout changement d'étape
     if (currentCy) { currentCy.destroy(); currentCy = null; }
 
-    const stageBarHtml = renderStageBar(activeStage, refCounts.length);
+    const stageBarHtml = renderStageBar(activeStage, refCounts.length, Boolean(analysis._whatIfOpen));
+    const whatIfHtml = renderWhatIfPanel(analysis);
     let stageBodyHtml = '';
 
     if (activeStage === 'summary') {
@@ -1203,7 +1240,52 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedMode = null, forcedStage
         `;
     }
 
-    turnEl.innerHTML = `${stageBarHtml}${stageBodyHtml}`;
+    turnEl.innerHTML = `${stageBarHtml}${whatIfHtml}${stageBodyHtml}`;
+
+    // Bascule panneau Hypothèses & Simulation (What-if)
+    const whatIfPanel = turnEl.querySelector('#whatif-panel');
+    turnEl.querySelector('#btn-toggle-whatif')?.addEventListener('click', (e) => {
+        analysis._whatIfOpen = !analysis._whatIfOpen;
+        if (whatIfPanel) whatIfPanel.hidden = !analysis._whatIfOpen;
+        e.currentTarget.classList.toggle('btn-active-pill', analysis._whatIfOpen);
+    });
+
+    // Modale Question / CODIR à la demande
+    turnEl.querySelector('#btn-open-qa')?.addEventListener('click', () => {
+        if (qaModal) {
+            qaModal.showModal();
+            qaInput?.focus();
+        }
+    });
+
+    // Pilules What-if -> recalcul déterministe immédiat (< 100 ms)
+    turnEl.querySelectorAll('[data-sim-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const key = btn.dataset.simToggle;
+            const cur = btn.dataset.simCur === 'true';
+            runWhatIfSimulation(turnEl, analysis, { [key]: !cur });
+        });
+    });
+    turnEl.querySelectorAll('[data-sim-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            runWhatIfSimulation(turnEl, analysis, { [btn.dataset.simKey]: btn.dataset.simVal });
+        });
+    });
+
+    // Édition directe de la description initiale
+    const editBox = turnEl.querySelector('#inline-edit-box');
+    const editTa = turnEl.querySelector('#inline-edit-textarea');
+    turnEl.querySelector('#btn-edit-prompt-toggle')?.addEventListener('click', () => {
+        if (editBox) editBox.hidden = !editBox.hidden;
+        if (editBox && !editBox.hidden) editTa?.focus();
+    });
+    turnEl.querySelector('#btn-cancel-edit')?.addEventListener('click', () => {
+        if (editBox) editBox.hidden = true;
+    });
+    turnEl.querySelector('#btn-apply-edit')?.addEventListener('click', () => {
+        const updated = editTa?.value.trim() || '';
+        if (updated) startNewAnalysis(updated, updated);
+    });
 
     const switchToStage = (nextStage, targetMode = null) => {
         const nextMode = targetMode || activeMode;

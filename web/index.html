@@ -69,26 +69,9 @@
             </div>
         </section>
 
-        <!-- FIL CONVERSATIONNEL FAÇON CLAUDE (SYNTHÈSE + GRAPHE UTILE + RÉFÉRENTIELS + OUTILS À LA DEMANDE) -->
-        <section id="conversation-view" class="conversation-view" hidden aria-label="Analyse et conversation">
+        <!-- ATELIER D'ANALYSE PROGRESSIF (1. L'ESSENTIEL → 2. ANALYSE & CARTOGRAPHIE → 3. RÉFÉRENTIELS) -->
+        <section id="conversation-view" class="conversation-view" hidden aria-label="Analyse et cartographie">
             <div id="chat-thread" class="chat-thread"></div>
-
-            <!-- INPUT DE SUIVI FIXÉ EN BAS -->
-            <div class="followup-dock">
-                <div class="followup-dock-inner">
-                    <div class="composer composer-followup">
-                        <textarea
-                            id="followup-input"
-                            placeholder="Affiner l'analyse (ex. Et si on passe en lecture seule ? Détaille les règles SIEM pour SC-01 ? Résume pour le CODIR)…"
-                            aria-label="Question de suivi"
-                            rows="1"
-                        ></textarea>
-                        <button type="button" id="btn-followup" class="btn-primary btn-send-sm" disabled>
-                            <span>Envoyer</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
         </section>
     </main>
 
@@ -137,6 +120,32 @@
                 <button class="modal-close" id="resource-modal-close" aria-label="Fermer">&times;</button>
             </div>
             <div id="resource-modal-body" class="resource-body"></div>
+        </div>
+    </dialog>
+
+    <!-- MODALE QUESTION / CODIR À LA DEMANDE (ANCRÉE SUR L'ANALYSE COURANTE) -->
+    <dialog id="qa-modal" class="modal" aria-labelledby="qa-modal-title">
+        <div class="modal-content modal-wide">
+            <div class="modal-header">
+                <div>
+                    <h2 id="qa-modal-title">Question sur cette analyse</h2>
+                    <div class="modal-official-sub">Réponse locale ancrée uniquement sur le graphe officiel de votre analyse en cours</div>
+                </div>
+                <button class="modal-close" id="qa-modal-close" aria-label="Fermer">&times;</button>
+            </div>
+            <div class="qa-quick-row">
+                <button type="button" class="qa-quick-btn" data-qa-prompt="Rédige un résumé exécutif en 5 points pour un CODIR non technique.">Résumé CODIR</button>
+                <button type="button" class="qa-quick-btn" data-qa-prompt="Quelles sont les 3 actions techniques les plus urgentes à lancer cette semaine ?">Plan 7 jours</button>
+                <button type="button" class="qa-quick-btn" data-qa-prompt="Explique simplement les obligations AI Act qui s'appliquent à mon cas et leurs échéances.">Expliquer l'AI Act</button>
+            </div>
+            <div class="qa-composer">
+                <textarea id="qa-input" rows="2" placeholder="Posez une question précise sur votre analyse (ex. Explique SC-01 à mon DSI, quelles preuves préparer pour un audit ?)…"></textarea>
+                <button type="button" id="btn-qa-send" class="btn-primary btn-send-sm" disabled>Demander</button>
+            </div>
+            <div id="qa-answer-wrap" class="qa-answer-wrap" hidden>
+                <div id="qa-answer-body" class="prose-block"></div>
+                <div id="qa-answer-meta" class="turn-model-note"></div>
+            </div>
         </div>
     </dialog>
 
