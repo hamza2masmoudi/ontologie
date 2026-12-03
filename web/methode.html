@@ -126,6 +126,31 @@
         .story-step-desc {
             font-size: 0.86rem; color: var(--ink-2); margin: 0 0 0.75rem; max-width: 760px; line-height: 1.58;
         }
+        .tech-spec {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+            padding: 0.9rem 1.1rem; margin: -0.65rem 0 1.6rem;
+        }
+        .tech-spec-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
+            padding-bottom: 0.5rem; margin-bottom: 0.55rem; border-bottom: 1px solid var(--border);
+        }
+        .tech-spec-title {
+            font-family: var(--font-mono); font-size: 0.69rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-1);
+        }
+        .tech-spec-files {
+            font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-3);
+        }
+        .tech-spec-grid {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem 1.25rem;
+            font-size: 0.82rem; color: var(--ink-2); line-height: 1.52;
+        }
+        @media (max-width: 760px) { .tech-spec-grid { grid-template-columns: 1fr; } }
+        .tech-spec-item strong { display: block; color: var(--ink-1); font-size: 0.81rem; margin-bottom: 0.12rem; }
+        .tech-spec-item code {
+            font-family: var(--font-mono); font-size: 0.74rem; background: var(--surface-subtle);
+            padding: 0.05rem 0.3rem; border-radius: 3px; color: var(--ink-1);
+        }
 
         .doc-table-wrap {
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
@@ -337,6 +362,30 @@
                         Résultat : un objet typé et vérifiable. Aucune ambiguïté linguistique ne passe aux étapes suivantes.
                     </div>
                 </div>
+                <div class="tech-spec">
+                    <div class="tech-spec-head">
+                        <span class="tech-spec-title">Sous le capot · Comment c'est exécuté</span>
+                        <span class="tech-spec-files">nlu/situation.py · reasoning/facts.py · nlu/doc_extract.py</span>
+                    </div>
+                    <div class="tech-spec-grid">
+                        <div class="tech-spec-item">
+                            <strong>Normalisation &amp; expressions régulières</strong>
+                            Décomposition Unicode <code>NFKD</code> + suppression des accents (<code>_norm_ascii</code>) avant passage d'un jeu de motifs FR/EN compilés. Un mot sans accent (<em>« deploie »</em>, <em>« genere »</em>) matche exactement comme avec accent.
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Fenêtre de négation bornée</strong>
+                            <code>_has_negated()</code> inspecte la proposition courante (bornée par <code>[^.,;!?()]*$</code>) pour détecter <em>« sans »</em>, <em>« pas de »</em>, <em>« hors »</em> sans jamais contaminer la clause suivante ni une parenthèse.
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Extraction de documents en RAM</strong>
+                            Les fichiers <code>.pptx</code> (XML slides), <code>.pdf</code> (<code>pypdf</code>), <code>.svg</code>/<code>.drawio</code> (balises texte) sont décodés depuis le buffer mémoire base64 sans jamais toucher le disque.
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Repli sémantique strictement borné</strong>
+                            Si la saisie décrit un cas complexe sans mot-clé technique explicite, un appel JSON local peut suggérer des composants issus d'une <em>liste blanche fermée</em> — sans jamais pouvoir écraser une négation ou une exclusion légale.
+                        </div>
+                    </div>
+                </div>
 
                 <!-- ÉTAPE 2.2 -->
                 <div class="story-step-head">
@@ -393,6 +442,30 @@
                     </svg>
                     <div class="diagram-caption">
                         Séparation nette : les règles de conformité ne polluent jamais la vue Risques, et les exclusions sont tracées pour l'audit.
+                    </div>
+                </div>
+                <div class="tech-spec">
+                    <div class="tech-spec-head">
+                        <span class="tech-spec-title">Sous le capot · Comment c'est exécuté</span>
+                        <span class="tech-spec-files">reasoning/engine.py</span>
+                    </div>
+                    <div class="tech-spec-grid">
+                        <div class="tech-spec-item">
+                            <strong>Règles booléennes pures (zéro probabilité)</strong>
+                            Le moteur évalue des conditions explicites sur <code>SystemFactSheet</code>. Exemple : <code>"external_emails" in untrusted_inputs and "write_erp_api" in action_capabilities</code> déclenche systématiquement <code>SC-01</code> (criticité <code>critique</code>, codes <code>ASI01</code> / <code>ASI02</code>).
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Arbre réglementaire avec motifs d'exclusion</strong>
+                            Chaque règle AI Act vérifie la juridiction, le rôle (<code>provider</code> / <code>deployer</code> / requalification <code>Art. 25</code>) et le domaine. Si une condition n'est pas remplie (ex. banque hors crédit pour l'Annexe III), le motif exact est ajouté dans <code>excluded_reasons[]</code>.
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Détection d'angles morts</strong>
+                            Lorsque un composant sensible est détecté sans son garde-fou associé (ex. <code>rag_vector_db</code> + <code>no_rag_acl</code>, ou <code>write_erp_api</code> sans <code>human_validation_full</code>), un angle mort prioritaire est émis et une action <code>P0</code> est attachée au scénario.
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Priorisation P0 / P1 / P2 &amp; rôles</strong>
+                            Chaque action recommandée est classée par sévérité et affectée à un responsable (<code>Dev IA / Architecte</code>, <code>SecOps</code>, <code>Data</code>, <code>DPO / Juridique</code>) avec son livrable attendu.
+                        </div>
                     </div>
                 </div>
 
@@ -459,6 +532,30 @@
                         Chaque élément retenu possède un identifiant canonique, une version de référentiel, un extrait officiel borné et un lien éditeur.
                     </div>
                 </div>
+                <div class="tech-spec">
+                    <div class="tech-spec-head">
+                        <span class="tech-spec-title">Sous le capot · Comment c'est exécuté</span>
+                        <span class="tech-spec-files">ingest/ · repo/memory_repo.py · retrieve/traverse.py · retrieve/semantic.py</span>
+                    </div>
+                    <div class="tech-spec-grid">
+                        <div class="tech-spec-item">
+                            <strong>Ingestion &amp; index d'adjacence en mémoire</strong>
+                            Les sources officielles (EUR-Lex HTML, MITRE ATLAS YAML, OWASP JSON/MD, D3FEND JSON-LD, NIST OSCAL) sont normalisées en nœuds typés avec provenance obligatoire et chargées dans <code>MemoryRepo</code> (tables d'adjacence entrantes/sortantes en <code>O(1)</code>).
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Épinglage exact des paragraphes légaux</strong>
+                            Pour l'AI Act, le parseur extrait le numéro légal réel du paragraphe (<code>1.</code>, <code>2.</code>) et non l'index HTML. <code>pinned_rule_nodes</code> garantit qu'un clic sur <code>Art. 50(1)</code> ouvre toujours le nœud exact correspondant.
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Recherche hybride : pivots + bge-m3</strong>
+                            L'ancrage combine 123 concepts pivots canoniques (<code>ontology/concepts/*.yaml</code>) avec une similarité cosinus sur les embeddings locaux pré-calculés (<code>bge-m3</code>) des nœuds statiques.
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Traversée BFS bornée &amp; filtres de modalité</strong>
+                            Parcours en largeur (profondeur 2) sur les arêtes <code>TARGETS</code>, <code>MITIGATES</code> et <code>MAPS_TO</code>, avec portes anti-pollution (ex. blocage des attaques audio/vision sur un système purement texte) et séparation stricte des graphes Risques vs Conformité.
+                        </div>
+                    </div>
+                </div>
 
                 <!-- ÉTAPE 2.4 -->
                 <div class="story-step-head">
@@ -518,6 +615,30 @@
                     </svg>
                     <div class="diagram-caption">
                         Même si le modèle local est indisponible ou tente d'extrapoler, l'utilisateur reçoit toujours une restitution exacte et sourcée.
+                    </div>
+                </div>
+                <div class="tech-spec">
+                    <div class="tech-spec-head">
+                        <span class="tech-spec-title">Sous le capot · Comment c'est exécuté</span>
+                        <span class="tech-spec-files">llm/client.py · retrieve/pipeline.py · api/main.py</span>
+                    </div>
+                    <div class="tech-spec-grid">
+                        <div class="tech-spec-item">
+                            <strong>Inférence locale MLX + bascule Ollama</strong>
+                            En mode <code>LLM_PROVIDER=auto</code>, le client interroge d'abord <code>mlx_lm.server</code> (<code>127.0.0.1:8088</code>, GPU Apple Silicon, ~1–3 s), bascule automatiquement sur Ollama (<code>127.0.0.1:11434</code>) si absent, ou retourne la synthèse déterministe.
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Contrainte de contexte fermé</strong>
+                            Le prompt système n'envoie jamais la base complète : uniquement le JSON compact des faits validés aux étapes 2.1–2.3, avec <code>max_tokens</code> borné et sortie JSON stricte (4 champs pour la vue Synthèse).
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Filtre dur post-LLM (<code>verify_prose_grounding</code>)</strong>
+                            Chaque chaîne produite est inspectée par regex : tout <code>Art. X</code>, <code>AML.Txxxx</code>, <code>ASIxx</code>, <code>LLMxx</code> ou <code>D3-xxx</code> absent de l'ensemble <code>allowed_articles ∪ allowed_codes</code> est supprimé ; toute formulation interdite (avis légal absolu) déclenche le repli déterministe.
+                        </div>
+                        <div class="tech-spec-item">
+                            <strong>Cache LRU en RAM &amp; préchargement paresseux</strong>
+                            Les réponses sont mises en cache en mémoire vive (<code>OrderedDict</code>, max 64 entrées indexées par <code>SHA-256</code>). Les résumés des pancartes cliquables se préchargent en silence après la vue Synthèse pour une ouverture instantanée au clic.
+                        </div>
                     </div>
                 </div>
             </section>
