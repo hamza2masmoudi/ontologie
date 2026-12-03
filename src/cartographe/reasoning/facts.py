@@ -112,7 +112,7 @@ def _has_affirmative(low: str, pattern: str) -> bool:
     for m in re.finditer(pat_a, low_a):
         prefix = low_a[max(0, m.start() - 55) : m.start()]
         if _re_search(
-            r"\b(?:sans|aucun\w*|pas\s+de|ce\s+n'est\s+pas|n'est\s+pas|hors|jamais|ne\s+\w+\s+pas|n'\w+\s+pas|without|no|not|never)\b[^.,;!?]*$",
+            r"\b(?:sans|aucun\w*|pas\s+de|ce\s+n'est\s+pas|n'est\s+pas|hors|jamais|ne\s+\w+\s+pas|n'\w+\s+pas|without|no|not|never)\b[^.,;!?()]*$",
             prefix,
         ):
             continue
@@ -505,16 +505,16 @@ async def extract_fact_sheet_semantic(
     Les garde-fous déterministes (négations, Art. 5, Annexe III, normes ISO payantes) restent prioritaires.
     """
     base = extract_fact_sheet(text)
+    # N'appeler le repli sémantique 3B QUE lorsque l'extraction déterministe n'a identifié
+    # NI composant, NI domaine Annexe III, NI Annexe I, NI pratique interdite (évite les hallucinations de composants).
     needs_semantic = (
         llm_client is not None
         and llm_client.provider not in ("none", "off", "disabled", "")
         and base.query_intent == "build_or_deploy_ai"
         and len(text.strip()) >= 24
-        and (
-            not base.components
-            or base.actor_role == "unknown"
-            or (len(base.components) == 1 and base.components[0] in ("llm", "third_party_saas"))
-        )
+        and not base.components
+        and base.annex_iii_domain == "none"
+        and not base.annex_i_product_safety
         and base.prohibited_cues == "none"
     )
     if not needs_semantic:
@@ -571,8 +571,11 @@ async def extract_fact_sheet_semantic(
         base.actor_role = out["actor_role"]
     if base.org_type == "unknown" and out.get("org_type") in valid_orgs:
         base.org_type = out["org_type"]
+    # Composants techniques stricts : n'accepter depuis le 3B que les composants génériques non-hallucinogènes
+    # (jamais inventer rag_vector_db, mcp_tools, agent_autonomous, inference_api ou siem_soc s'ils ne figurent pas dans le texte)
+    safe_llm_comps = {"llm", "chatbot", "predictive_scoring", "media_generation", "edge_iot", "third_party_saas"}
     for c in (out.get("components") or []):
-        if c in valid_comps and c not in base.components and f"no_{c}" not in base.negations:
+        if c in safe_llm_comps and c not in base.components and f"no_{c}" not in base.negations:
             base.components.append(c)
     for a in (out.get("action_capabilities") or []):
         if a in valid_acts and a not in base.action_capabilities:
