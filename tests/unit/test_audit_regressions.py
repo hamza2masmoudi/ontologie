@@ -181,3 +181,130 @@ def test_concepts_have_typed_family_attributes_and_subclass_edges():
 
     # Nouvelles arêtes SUBCLASS_OF générées depuis parent:
     assert len(edges) >= 80
+
+
+def test_graph_driven_reasoning_dynamic_milestones_and_sanctions():
+    """Chantier 1 : engine.py doit lire jalons, sanctions, exception Art. 6(3) et profils acteurs depuis le graphe."""
+    from copy import deepcopy
+    from cartographe.reasoning.engine import run_reasoning_engine
+    from cartographe.reasoning.graph_knowledge import get_graph_knowledge
+
+    base_kb = get_graph_knowledge(None)
+    assert base_kb.milestones["annex_iii"]["date"] == "2027-12-02"
+    assert base_kb.sanctions["prohibited"]["max_amount_eur"] == 35_000_000
+
+    # Mutation du graphe en mémoire : engine.py doit refléter les nouvelles valeurs sans modification du code
+    custom_kb = deepcopy(base_kb)
+    custom_kb.milestones["annex_iii"]["date"] = "2028-06-30"
+    custom_kb.sanctions["prohibited"]["max_amount_eur"] = 42_000_000
+
+    hr_res = run_reasoning_engine(
+        "Nous déployons un outil IA interne de tri de CV et scoring de candidats pour notre service RH.",
+        graph_kb=custom_kb,
+    )
+    hr_rules = [r for r in hr_res.applicable_rules if r.article_num in (6, 26)]
+    assert hr_rules, "Règles Haut Risque Annexe III (Art. 6 / Art. 26) attendues"
+    assert any("30 juin 2028" in (r.effective_date or "") for r in hr_rules)
+    assert hr_res.role_profile is not None
+    assert hr_res.role_profile.get("key_articles")
+
+    prohib_res = run_reasoning_engine(
+        "Système de notation sociale citoyenne attribuant un score de comportement en espace public.",
+        graph_kb=custom_kb,
+    )
+    art5_rules = [r for r in prohib_res.applicable_rules if r.rule_id == "R-AI-01"]
+    assert art5_rules, "Règle R-AI-01 (Art. 5) attendue"
+    assert "42 M€" in art5_rules[0].gap_note
+    assert "non atténuable" in art5_rules[0].gap_note.lower()
+
+
+def test_graph_driven_reasoning_with_full_repo_edges():
+    """Chantier 1 : la traversée MemoryRepo enrichit graph_driven_evidence avec sensibilité + arêtes TARGETS/MITIGATES."""
+    import asyncio
+    from cartographe.ingest.loader import load_into_repo
+    from cartographe.reasoning.engine import run_reasoning_engine
+    from cartographe.repo import MemoryRepo
+
+    repo = MemoryRepo()
+    asyncio.run(load_into_repo(repo, validate=False))
+
+    res = run_reasoning_engine(
+        "Nous concevons un agent IA autonome avec RAG pgvector et serveur MCP connecté à notre ERP interne.",
+        repo=repo,
+    )
+    assert res.graph_driven_evidence, "graph_driven_evidence doit être renseigné depuis le graphe"
+    by_comp = {ev["component"]: ev for ev in res.graph_driven_evidence}
+    assert any(
+        ev["targets_count"] > 0 or ev["mitigates_count"] > 0
+        for ev in by_comp.values()
+    ), f"Arêtes TARGETS/MITIGATES attendues dans graph_driven_evidence : {by_comp}"
+    assert any(ev.get("sensitivity_level") for ev in by_comp.values())
+    assert res.role_profile is not None
+
+
+def test_vlm_diagram_extraction_and_ocr_fallback(monkeypatch):
+    """Chantier 2 : fusion VLM + OCR en RAM, nettoyage <think>, redimensionnement et bascule OCR seul."""
+    import base64
+    import io
+    from PIL import Image
+    from cartographe.models import DocExtractResponse, HealthResponse
+    from cartographe.nlu import doc_extract
+    from cartographe.nlu.vision_vlm import _clean_vlm_output, _prepare_pil_image_ram
+
+    # 1. Nettoyage balises <think> et blocs markdown
+    cleaned = _clean_vlm_output("<think>raisonnement interne</think>\n```text\n- Flux : Email -> Agent LLM (lecture)\n```")
+    assert cleaned == "- Flux : Email -> Agent LLM (lecture)"
+
+    # 2. Redimensionnement RAM-only ≤ 1024px
+    big = Image.new("RGB", (2400, 1200), (255, 255, 255))
+    buf_big = io.BytesIO()
+    big.save(buf_big, format="PNG")
+    resized = _prepare_pil_image_ram(buf_big.getvalue())
+    assert max(resized.size) <= 1024
+    assert resized.size == (1024, 512)
+
+    # 3. Fusion VLM + OCR sur image PNG en base64
+    small = Image.new("RGB", (320, 180), (255, 255, 255))
+    buf_small = io.BytesIO()
+    small.save(buf_small, format="PNG")
+    b64_png = base64.b64encode(buf_small.getvalue()).decode("ascii")
+
+    monkeypatch.setattr(doc_extract, "_ocr_image_bytes", lambda _raw: "Email Client | Agent LLM | Serveur MCP ERP")
+    monkeypatch.setattr(
+        doc_extract,
+        "analyze_diagram_image_bytes",
+        lambda _raw, ocr_hint="": "- Composants IA & SI : Agent LLM, Serveur MCP ERP\n- Flux orientés : Email Client -> Agent LLM (lecture) -> Serveur MCP ERP (écriture)",
+    )
+    doc = doc_extract.extract_document_from_base64("archi.png", b64_png)
+    assert doc.used_vlm is True
+    assert "VLM" in doc.kind
+    assert "[Analyse visuelle VLM — composants & flux]" in doc.extracted_text
+    assert "Serveur MCP ERP (écriture)" in doc.extracted_text
+    assert "[Texte OCR]" in doc.extracted_text
+
+    # 4. Bascule gracieuse OCR seul si VLM indisponible / retourne ""
+    monkeypatch.setattr(doc_extract, "analyze_diagram_image_bytes", lambda _raw, ocr_hint="": "")
+    doc_fallback = doc_extract.extract_document_from_base64("archi.png", b64_png)
+    assert doc_fallback.used_vlm is False
+    assert doc_fallback.kind == "Image OCR (.png)"
+    assert "Serveur MCP ERP" in doc_fallback.extracted_text
+
+    # 5. Contrats Pydantic exposés par l'API
+    h = HealthResponse(
+        status="ok",
+        neo4j_connected=False,
+        ollama_available=False,
+        embeddings_available=False,
+        mlx_available=True,
+        ocr_available=True,
+        vlm_available=True,
+    )
+    assert h.vlm_available is True
+    d = DocExtractResponse(
+        filename="archi.png",
+        kind="Image VLM + OCR (.png)",
+        pages_or_slides=1,
+        extracted_text="ok",
+        used_vlm=True,
+    )
+    assert d.used_vlm is True

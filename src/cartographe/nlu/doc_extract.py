@@ -21,12 +21,15 @@ import zipfile
 import zlib
 from dataclasses import dataclass
 
+from cartographe.nlu.vision_vlm import analyze_diagram_image_bytes, is_vlm_available
+
 MAX_FILE_BYTES = 16 * 1024 * 1024  # 16 Mo
 MAX_UNCOMPRESSED_BYTES = 48 * 1024 * 1024  # 48 Mo (anti ZIP bomb)
 MAX_IMAGE_PIXELS = 25_000_000  # 25 MP (anti decompression bomb)
 MAX_EXTRACTED_CHARS = 7500
 MAX_OCR_PDF_PAGES = 12
 MAX_OCR_PPTX_IMAGES = 6
+MAX_VLM_EMBEDDED_IMAGES = 2
 MAX_OCR_BUDGET_SECONDS = 35.0
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"}
 
@@ -42,6 +45,7 @@ class ExtractedDoc:
     pages_or_slides: int
     extracted_text: str
     truncated: bool = False
+    used_vlm: bool = False
 
 
 def _clean_block(text: str) -> str:
@@ -131,11 +135,12 @@ def _render_pdf_page_png(raw: bytes, page_num: int) -> bytes:
     return b""
 
 
-def _extract_pptx_bytes(raw: bytes) -> tuple[str, int, bool]:
-    """Extrait les textes des diapositives, notes, SmartArt + OCR sur les images/schémas intégrés en RAM."""
+def _extract_pptx_bytes(raw: bytes) -> tuple[str, int, bool, bool]:
+    """Extrait les textes des diapositives, notes, SmartArt + OCR & VLM sur les images/schémas intégrés en RAM."""
     parts: list[str] = []
     slide_count = 0
     used_ocr = False
+    used_vlm = False
     with zipfile.ZipFile(io.BytesIO(raw)) as zf:
         total_uncompressed = sum(info.file_size for info in zf.infolist())
         if total_uncompressed > MAX_UNCOMPRESSED_BYTES:
@@ -182,6 +187,8 @@ def _extract_pptx_bytes(raw: bytes) -> tuple[str, int, bool]:
 
         ocr_attempts = 0
         ocr_found = 0
+        vlm_attempts = 0
+        vlm_ready = is_vlm_available()
         deadline = time.monotonic() + MAX_OCR_BUDGET_SECONDS
         for mp in media_imgs:
             if ocr_attempts >= MAX_OCR_PPTX_IMAGES or time.monotonic() > deadline:
@@ -191,23 +198,40 @@ def _extract_pptx_bytes(raw: bytes) -> tuple[str, int, bool]:
                 continue
             ocr_attempts += 1
             ocr_txt = _ocr_image_bytes(img_bytes)
-            if len(ocr_txt) >= 18:
+            vlm_txt = ""
+            if (
+                vlm_ready
+                and len(img_bytes) >= 25_000
+                and vlm_attempts < MAX_VLM_EMBEDDED_IMAGES
+                and time.monotonic() <= deadline - 5.0
+            ):
+                vlm_attempts += 1
+                vlm_txt = _clean_block(analyze_diagram_image_bytes(img_bytes, ocr_hint=ocr_txt))
+                if vlm_txt:
+                    used_vlm = True
+            if vlm_txt or len(ocr_txt) >= 18:
                 ocr_found += 1
-                used_ocr = True
-                parts.append(f"[Image intégrée {ocr_found} — OCR] {ocr_txt}")
+                if vlm_txt:
+                    parts.append(f"[Schéma intégré {ocr_found} — VLM] {vlm_txt}")
+                if len(ocr_txt) >= 18:
+                    used_ocr = True
+                    parts.append(f"[Image intégrée {ocr_found} — OCR] {ocr_txt}")
 
-    return _clean_block("\n".join(parts)), slide_count, used_ocr
+    return _clean_block("\n".join(parts)), slide_count, used_ocr, used_vlm
 
 
-def _extract_pdf_bytes(raw: bytes) -> tuple[str, int, bool]:
-    """Extrait le texte d'un PDF en RAM via pypdf, avec bascule OCR automatique sur les pages scannées / images."""
+def _extract_pdf_bytes(raw: bytes) -> tuple[str, int, bool, bool]:
+    """Extrait le texte d'un PDF en RAM via pypdf, avec bascule OCR + VLM sur les pages scannées / schémas."""
     from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(raw))
     total_pages = len(reader.pages)
     pages_txt: list[str] = []
     used_ocr = False
+    used_vlm = False
     ocr_pages_done = 0
+    vlm_pages_done = 0
+    vlm_ready = is_vlm_available()
 
     deadline = time.monotonic() + MAX_OCR_BUDGET_SECONDS
     for idx, page in enumerate(reader.pages[:40], 1):
@@ -219,15 +243,27 @@ def _extract_pdf_bytes(raw: bytes) -> tuple[str, int, bool]:
             png = _render_pdf_page_png(raw, idx)
             if png:
                 ocr_txt = _ocr_image_bytes(png)
+                vlm_txt = ""
+                if (
+                    vlm_ready
+                    and vlm_pages_done < MAX_VLM_EMBEDDED_IMAGES
+                    and time.monotonic() <= deadline - 5.0
+                ):
+                    vlm_pages_done += 1
+                    vlm_txt = _clean_block(analyze_diagram_image_bytes(png, ocr_hint=ocr_txt))
+                    if vlm_txt:
+                        used_vlm = True
+                if vlm_txt:
+                    pages_txt.append(f"[Page {idx} — VLM] {vlm_txt}")
                 if ocr_txt:
                     used_ocr = True
                     pages_txt.append(f"[Page {idx} — OCR] {ocr_txt}")
-                elif txt:
+                elif not vlm_txt and txt:
                     pages_txt.append(f"[Page {idx}] {txt}")
         elif txt:
             pages_txt.append(f"[Page {idx}] {txt}")
 
-    return _clean_block("\n\n".join(pages_txt)), total_pages, used_ocr
+    return _clean_block("\n\n".join(pages_txt)), total_pages, used_ocr, used_vlm
 
 
 def _extract_svg_bytes(raw: bytes) -> tuple[str, int]:
@@ -294,18 +330,45 @@ def extract_document_from_base64(filename: str, content_base64: str) -> Extracte
     if len(raw) > MAX_FILE_BYTES:
         raise ValueError("Fichier trop volumineux (limite 16 Mo).")
 
+    used_vlm = False
     try:
         if ext == ".pptx":
-            text, count, used_ocr = _extract_pptx_bytes(raw)
-            kind = "PowerPoint + OCR (.pptx)" if used_ocr else "PowerPoint (.pptx)"
+            text, count, used_ocr, used_vlm = _extract_pptx_bytes(raw)
+            if used_vlm and used_ocr:
+                kind = "PowerPoint + VLM + OCR (.pptx)"
+            elif used_vlm:
+                kind = "PowerPoint + VLM (.pptx)"
+            elif used_ocr:
+                kind = "PowerPoint + OCR (.pptx)"
+            else:
+                kind = "PowerPoint (.pptx)"
         elif ext == ".pdf":
-            text, count, used_ocr = _extract_pdf_bytes(raw)
-            kind = "PDF + OCR (.pdf)" if used_ocr else "PDF (.pdf)"
+            text, count, used_ocr, used_vlm = _extract_pdf_bytes(raw)
+            if used_vlm and used_ocr:
+                kind = "PDF + VLM + OCR (.pdf)"
+            elif used_vlm:
+                kind = "PDF + VLM (.pdf)"
+            elif used_ocr:
+                kind = "PDF + OCR (.pdf)"
+            else:
+                kind = "PDF (.pdf)"
         elif ext in IMAGE_EXTS:
             ocr_txt = _ocr_image_bytes(raw)
-            text = _clean_block(f"Schéma / image analysé par OCR local :\n{ocr_txt}") if ocr_txt else ""
+            vlm_txt = _clean_block(analyze_diagram_image_bytes(raw, ocr_hint=ocr_txt))
+            used_vlm = bool(vlm_txt)
+            blocks: list[str] = []
+            if vlm_txt:
+                blocks.append(f"[Analyse visuelle VLM — composants & flux]\n{vlm_txt}")
+            if ocr_txt:
+                blocks.append(f"[Texte OCR]\n{ocr_txt}")
+            text = _clean_block("\n\n".join(blocks)) if blocks else ""
             count = 1
-            kind = f"Image OCR ({ext})"
+            if vlm_txt and ocr_txt:
+                kind = f"Image VLM + OCR ({ext})"
+            elif vlm_txt:
+                kind = f"Image VLM ({ext})"
+            else:
+                kind = f"Image OCR ({ext})"
         elif ext == ".svg":
             text, count = _extract_svg_bytes(raw)
             kind = "Schéma SVG (.svg)"
@@ -342,4 +405,5 @@ def extract_document_from_base64(filename: str, content_base64: str) -> Extracte
         pages_or_slides=count,
         extracted_text=text,
         truncated=truncated,
+        used_vlm=used_vlm,
     )

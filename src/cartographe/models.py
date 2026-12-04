@@ -579,6 +579,7 @@ class DocExtractResponse(BaseModel):
     pages_or_slides: int
     extracted_text: str
     truncated: bool = False
+    used_vlm: bool = False
 
 
 class NarrateScenariosResponse(BaseModel):
@@ -669,6 +670,7 @@ class HealthResponse(BaseModel):
     embeddings_available: bool
     mlx_available: bool = False
     ocr_available: bool = False
+    vlm_available: bool = False
     version: str = "0.1.0"
 
 

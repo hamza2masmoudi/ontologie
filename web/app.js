@@ -69,7 +69,8 @@ async function handleDocFileSelected(file) {
     inputError.hidden = true;
     btnAttachDoc.disabled = true;
     const prevLbl = btnAttachDoc.textContent;
-    btnAttachDoc.textContent = 'Lecture en RAM…';
+    const isLikelyImg = /\.(png|jpe?g|webp|tiff?|bmp)$/i.test(file.name || '');
+    btnAttachDoc.textContent = isLikelyImg ? 'Analyse VLM + OCR en RAM…' : 'Lecture en RAM…';
     try {
         const b64 = await new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -91,7 +92,8 @@ async function handleDocFileSelected(file) {
         const lowerName = data.filename.toLowerCase();
         const isImg = /\.(png|jpe?g|webp|tiff?|bmp)$/.test(lowerName);
         const unit = lowerName.endsWith('.pptx') ? 'slide(s)' : (isImg ? 'image' : 'page(s)');
-        attachedDocLabel.textContent = `${data.filename} · ${data.kind} (${data.pages_or_slides} ${unit} extrait en RAM)`;
+        const vlmTag = data.used_vlm ? ' · vision VLM locale' : '';
+        attachedDocLabel.textContent = `${data.filename} · ${data.kind} (${data.pages_or_slides} ${unit} extrait en RAM${vlmTag})`;
         attachedDocPill.hidden = false;
         updateAnalyzeButtonState();
     } catch (err) {
@@ -1441,6 +1443,8 @@ function openAuditModal(analysis) {
     const fs = rr.fact_sheet || {};
     const ents = analysis.situation?.entities || [];
     const excluded = rr.excluded_reasons || [];
+    const gde = rr.graph_driven_evidence || [];
+    const rp = rr.role_profile || null;
 
     title.textContent = 'Trace d\'audit & exclusions logiques';
     body.innerHTML = `
@@ -1456,6 +1460,36 @@ function openAuditModal(analysis) {
                     ${(fs.existing_controls || []).map(c => `<span class="tag tag-validated">Existant : ${escapeHtml(c)}</span>`).join('')}
                 </div>
             </div>
+            ${(rp || gde.length) ? `
+                <div>
+                    <div class="drawer-group-title">Preuves Graph-Driven (ontologie typée)</div>
+                    ${rp ? `
+                        <div style="margin-bottom:0.45rem;color:var(--ink-2);line-height:1.45;">
+                            <strong>Profil acteur :</strong> ${escapeHtml(rp.role_label || rp.actor_role || '')}
+                            ${(rp.key_articles && rp.key_articles.length) ? ` · <span style="font-family:var(--font-mono);font-size:0.74rem;">${escapeHtml(rp.key_articles.join(', '))}</span>` : ''}
+                            ${rp.liability_scope ? `<div style="font-size:0.76rem;color:var(--ink-3);margin-top:0.15rem;">${escapeHtml(rp.liability_scope)}</div>` : ''}
+                        </div>
+                    ` : ''}
+                    ${gde.length ? `
+                        <div style="display:flex;flex-direction:column;gap:0.35rem;">
+                            ${gde.map(ev => {
+                                const compLabel = (ev.concept_labels && ev.concept_labels.length) ? ev.concept_labels.join(' · ') : (ev.component || '');
+                                return `
+                                <div style="padding:0.4rem 0.55rem;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);">
+                                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.35rem;">
+                                        <strong>${escapeHtml(compLabel)}</strong>
+                                        ${ev.sensitivity_level ? `<span class="tag tag-inferred">Sensibilité ${escapeHtml(ev.sensitivity_level)}</span>` : ''}
+                                        <span class="tag">${Number(ev.targets_count || 0)} menaces TARGETS</span>
+                                        <span class="tag tag-validated">${Number(ev.mitigates_count || 0)} contrôles MITIGATES</span>
+                                    </div>
+                                    ${(ev.top_attack_codes && ev.top_attack_codes.length) ? `<div style="font-size:0.74rem;color:var(--ink-3);margin-top:0.2rem;font-family:var(--font-mono);">Attaques : ${escapeHtml(ev.top_attack_codes.join(' · '))}</div>` : ''}
+                                    ${(ev.top_defense_codes && ev.top_defense_codes.length) ? `<div style="font-size:0.74rem;color:var(--ink-3);margin-top:0.1rem;font-family:var(--font-mono);">Défenses : ${escapeHtml(ev.top_defense_codes.join(' · '))}</div>` : ''}
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            ` : ''}
             ${excluded.length ? `
                 <div>
                     <div class="drawer-group-title">Exclusions conditionnelles (${excluded.length})</div>

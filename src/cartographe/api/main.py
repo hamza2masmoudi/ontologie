@@ -44,6 +44,7 @@ from cartographe.models import (
     SynthesizeRequest,
 )
 from cartographe.nlu.doc_extract import extract_document_from_base64, is_ocr_available
+from cartographe.nlu.vision_vlm import is_vlm_available
 from cartographe.repo import MemoryRepo, Neo4jRepo
 from cartographe.repo.base import GraphRepo
 from cartographe.retrieve.pipeline import (
@@ -207,6 +208,7 @@ async def health(repo: GraphRepo = Depends(get_repo_dep), llm: LLMClient = Depen
         embeddings_available=embed_ok,
         mlx_available=mlx_ok,
         ocr_available=is_ocr_available(),
+        vlm_available=is_vlm_available(),
     )
 
 
@@ -416,6 +418,7 @@ async def extract_doc_endpoint(
         pages_or_slides=doc.pages_or_slides,
         extracted_text=doc.extracted_text,
         truncated=doc.truncated,
+        used_vlm=doc.used_vlm,
     )
 
 

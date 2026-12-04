@@ -15,12 +15,16 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from cartographe.models import NodeBase
 from cartographe.reasoning.facts import SystemFactSheet, extract_fact_sheet
+from cartographe.reasoning.graph_knowledge import (
+    GraphKnowledge,
+    get_graph_knowledge,
+)
 
 
 class ApplicableRule(BaseModel):
@@ -84,10 +88,26 @@ class ReasoningResult(BaseModel):
     r9_notices: list[str] = Field(default_factory=list)
     scope_notices: list[str] = Field(default_factory=list)
     focused_referentiels: set[str] = Field(default_factory=set)
+    graph_driven_evidence: list[dict[str, Any]] = Field(default_factory=list)
+    role_profile: dict[str, Any] = Field(default_factory=dict)
 
 
-def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[ApplicableRule], list[str], set[int], set[str]]:
-    """Arbre de décision conditionnel AI Act complet (rôles Art. 22–25, Annexe III, GPAI, Art. 50, calendrier)."""
+def _evaluate_ai_act(
+    f: SystemFactSheet,
+    kb: GraphKnowledge | None = None,
+) -> tuple[str, str, str, list[ApplicableRule], list[str], set[int], set[str]]:
+    """Arbre de décision conditionnel AI Act complet piloté par les attributs du graphe
+    (jalons Pilotage:Milestone, sanctions Pilotage:Sanction, exceptions Pilotage:Exception, rôles Acteur)."""
+    kb = kb or get_graph_knowledge()
+    dt_prohibited = kb.format_milestone_badge("prohibited", prefix="En vigueur") or "En vigueur · 2 fév. 2025"
+    dt_gpai = kb.format_milestone_badge("gpai", prefix="En vigueur") or "En vigueur · 2 août 2025"
+    dt_transparency = kb.format_milestone_badge("transparency", prefix="Échéance") or "Échéance · 2 août 2026"
+    dt_omnibus_ncii = kb.format_milestone_badge("omnibus_ncii", prefix="Échéance") or "Échéance · 2 déc. 2026 (Omnibus 2026/1744)"
+    dt_annex_iii = kb.format_milestone_badge("annex_iii", prefix="Échéance") or "Échéance · 2 déc. 2027 (report Omnibus 2026/1744)"
+    dt_annex_i = kb.format_milestone_badge("annex_i", prefix="Échéance") or "Échéance · 2 août 2028 (report Omnibus 2026/1744)"
+    sanctions_summary = kb.format_sanctions_summary()
+    exc63_cond = (kb.exceptions.get("art6_3") or {}).get("condition") or "Tâche préparatoire étroite hors profilage"
+
     rules: list[ApplicableRule] = []
     excluded_reasons: list[str] = []
     excluded_nums: set[int] = set()
@@ -106,13 +126,13 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 rule_id="R-AI-99",
                 article_ref="Art. 99(3)",
                 article_num=99,
-                title_fr="Art. 99 — Plafonds d'amendes administratives (35 M€ / 7 % · 15 M€ / 3 % · 7,5 M€ / 1 %)",
+                title_fr=f"Art. 99 — Plafonds d'amendes administratives ({sanctions_summary})",
                 severity="alerte_critique",
-                condition_matched="Consultation des sanctions pécuniaires AI Act",
+                condition_matched="Consultation des sanctions pécuniaires AI Act (paliers lus depuis Pilotage:Sanction)",
                 compliance_status="a_verifier",
-                effective_date="Applicable · 2 août 2025",
+                effective_date=kb.format_milestone_badge("gpai", prefix="Applicable") or "Applicable · 2 août 2025",
                 deliverable_fr="Cartographie d'exposition aux plafonds Art. 99",
-                gap_note="Jusqu'à 35 M€ ou 7 % du CA mondial pour non-respect de l'Art. 5 ; 15 M€ ou 3 % pour obligations haut risque / transparence ; 7,5 M€ ou 1 % pour informations inexactes.",
+                gap_note=f"Paliers Art. 99 ({sanctions_summary}) : non-respect Art. 5 (plafond maximal) ; obligations haut risque / transparence ; informations inexactes.",
             ),
             ApplicableRule(
                 rule_id="R-AI-101",
@@ -220,7 +240,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             severity="applicable",
             condition_matched="Usage effectif d'outils IA par les collaborateurs",
             compliance_status="non_couvert",
-            effective_date="En vigueur · 2 fév. 2025",
+            effective_date=dt_prohibited,
             deliverable_fr="Charte d'usage IA signée + attestation de sensibilisation",
             gap_note="Encadrer l'usage par une charte claire, former les collaborateurs aux données interdites sur les LLM publics et déployer une alternative interne maîtrisée.",
         ))
@@ -250,9 +270,9 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             severity="alerte_critique",
             condition_matched=f"Indice détecté : {f.prohibited_cues}",
             compliance_status="non_couvert",
-            effective_date="Échéance · 2 déc. 2026 (Omnibus 2026/1744)" if is_ncii else "En vigueur · 2 fév. 2025",
+            effective_date=dt_omnibus_ncii if is_ncii else dt_prohibited,
             deliverable_fr="Note de qualification juridique bloquante (Go / No-Go)",
-            gap_note="Revue juridique bloquante indispensable avant toute poursuite du projet (plafond de sanction maximal Art. 99(3)).",
+            gap_note=f"Pratique potentiellement non atténuable techniquement (mitigable=false) : revue juridique bloquante indispensable avant toute poursuite du projet (plafond Art. 99(3) : {sanctions_summary.split(' · ')[0]}).",
         ))
 
     if "child_vulnerability_art5_1_b" in f.secondary_signals:
@@ -264,7 +284,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             severity="alerte_critique",
             condition_matched="Système d'IA interagissant avec des enfants / intégré dans un jouet",
             compliance_status="a_verifier",
-            effective_date="En vigueur · 2 fév. 2025",
+            effective_date=dt_prohibited,
             deliverable_fr="Revue juridique & garde-fous anti-manipulation pour mineurs (Art. 5(1)(b))",
             gap_note="Vérifier que le dialogue vocal n'exploite jamais la vulnérabilité liée à l'âge d'un enfant pour influencer dangereusement son comportement (pratique interdite Art. 5(1)(b)).",
         ))
@@ -279,7 +299,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             severity="applicable",
             condition_matched=f"Rôle = {f.actor_role} (obligation générale transversale)",
             compliance_status="non_couvert",
-            effective_date="En vigueur · 2 fév. 2025",
+            effective_date=dt_prohibited,
             deliverable_fr="Plan de formation IA + preuves de sensibilisation",
             gap_note="Former les équipes utilisatrices et techniques aux limites, risques d'injection et usages autorisés du système.",
         ))
@@ -312,7 +332,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="alerte_critique",
                 condition_matched=f"Risque de requalification détecté : {motif_25}",
                 compliance_status="non_couvert",
-                effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                effective_date=dt_annex_iii,
                 deliverable_fr="Analyse juridique de chaîne de valeur + répartition contractuelle Art. 25",
                 gap_note="Apposer sa marque ou modifier substantiellement un système à haut risque transfère l'ensemble des obligations Fournisseur (Art. 9–17) sur votre organisation.",
             ))
@@ -327,7 +347,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="applicable",
                 condition_matched=f"Importation dans l'UE sur domaine {dom_txt}",
                 compliance_status="non_couvert",
-                effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                effective_date=dt_annex_iii,
                 deliverable_fr="Check-list importateur (marquage CE, déclaration UE, mandataire Art. 22, doc technique)",
                 gap_note="Avant mise sur le marché UE, s'assurer que le fournisseur hors UE a réalisé l'évaluation de conformité, établi la documentation technique (Annexe IV) et désigné un mandataire dans l'UE (Art. 22).",
             ))
@@ -345,7 +365,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="applicable",
                 condition_matched=f"Distribution sur domaine {dom_txt}",
                 compliance_status="non_couvert",
-                effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                effective_date=dt_annex_iii,
                 deliverable_fr="Contrôle de conformité formelle (marquage CE, notice Art. 13)",
                 gap_note="S'assurer de la présence du marquage CE, de la notice d'utilisation et de l'absence d'altération des conditions de stockage/transport.",
             ))
@@ -367,7 +387,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="applicable",
                 condition_matched=f"Déployeur sur domaine {dom_txt}",
                 compliance_status="partiel" if (has_partial or has_full) else "non_couvert",
-                effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                effective_date=dt_annex_iii,
                 deliverable_fr="Notice fournisseur archivée + désignation supervision humaine + rétention logs ≥ 6 mois",
                 gap_note="Appliquer la notice fournisseur, désigner une supervision humaine compétente, surveiller les entrées et conserver les journaux 6 mois minimum.",
             ))
@@ -380,7 +400,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched="Déploiement d'un système IA à haut risque sur le lieu de travail / RH",
                     compliance_status="non_couvert",
-                    effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_iii,
                     deliverable_fr="Note & PV d'information du CSE / représentants des travailleurs",
                     gap_note="Informer formellement les représentants des travailleurs (CSE) et les salariés concernés avant la mise en service du système RH.",
                 ))
@@ -392,7 +412,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="applicable",
                 condition_matched=f"Déployeur d'un système Annexe III prenant ou assistant des décisions sur des personnes ({dom_txt})",
                 compliance_status="non_couvert",
-                effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                effective_date=dt_annex_iii,
                 deliverable_fr="Notice d'information aux personnes physiques soumises au système IA",
                 gap_note="Informer les personnes physiques qu'elles font l'objet de l'utilisation d'un système d'IA à haut risque (applicable à tous les déployeurs Annexe III).",
             ))
@@ -405,7 +425,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched=f"Autorité publique déployant un système à haut risque ({dom_txt})",
                     compliance_status="non_couvert",
-                    effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_iii,
                     deliverable_fr="Fiche d'enregistrement dans la base de données de l'UE",
                     gap_note="Enregistrer le déploiement dans la base de données de l'UE (Art. 49(3)) avant mise en service.",
                 ))
@@ -418,7 +438,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched=f"Déployeur ({f.org_type}) sur système à haut risque ({dom_txt})",
                     compliance_status="non_couvert",
-                    effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_iii,
                     deliverable_fr="Dossier FRIA (Art. 27) articulé avec l'AIPD RGPD (Art. 35)",
                     gap_note="Réaliser et documenter une FRIA avant la première mise en service (obligatoire pour organismes publics hors infra critique et pour tout déployeur en scoring crédit / assurance vie-santé).",
                 ))
@@ -437,7 +457,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="non_couvert",
-                    effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_iii,
                     deliverable_fr="Registre continu des risques IA & tests d'atténuation",
                     gap_note="Formaliser l'analyse des risques connus et prévisibles (biais, erreurs, cybersécurité) sur tout le cycle de vie.",
                 ),
@@ -449,7 +469,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="non_couvert",
-                    effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_iii,
                     deliverable_fr="Rapport d'audit des jeux de données & mesure de biais",
                     gap_note="Vérifier la représentativité, l'absence de biais préjudiciables (notamment historiques) et la conformité RGPD des jeux d'entraînement/validation.",
                 ),
@@ -461,7 +481,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="non_couvert",
-                    effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_iii,
                     deliverable_fr="Notice d'utilisation déployeur (performances, limites, interprétation)",
                     gap_note="Fournir une notice claire aux déployeurs détaillant les performances, limites connues et modalités d'interprétation des scores.",
                 ),
@@ -473,7 +493,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="partiel" if f.human_oversight in ("full_before_action", "threshold_partial") else "non_couvert",
-                    effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_iii,
                     deliverable_fr="Spécifications d'interface de supervision humaine & arrêt d'urgence",
                     gap_note="Intégrer des mécanismes permettant à l'opérateur humain de comprendre, contester ou interrompre une décision (anti-biais d'automatisation).",
                 ),
@@ -485,7 +505,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="non_couvert",
-                    effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_iii,
                     deliverable_fr="Rapports de tests adversariaux, robustesse et résilience cyber",
                     gap_note="Garantir la résilience contre les erreurs, manipulations adversariales et empoisonnements de données/modèles.",
                 ),
@@ -497,7 +517,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched=f"Fournisseur / Art. 25 sur domaine {dom_txt}",
                     compliance_status="non_couvert",
-                    effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_iii,
                     deliverable_fr="Dossier technique Annexe IV + Déclaration UE de conformité + SMQ Art. 17",
                     gap_note="Tenir la documentation technique (Art. 11), la journalisation (Art. 12), l'évaluation de conformité et le système de gestion de la qualité (Art. 17).",
                 ),
@@ -512,7 +532,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             severity="alerte_critique",
             condition_matched="Système embarqué assurant une fonction de sécurité physique / produit (machines, chariots/véhicules autonomes, médical)",
             compliance_status="non_couvert",
-            effective_date="Échéance · 2 août 2028 (report Omnibus 2026/1744)",
+            effective_date=dt_annex_i,
             deliverable_fr="Évaluation de conformité sectorielle (Machines / MDR) intégrant les exigences AI Act",
             gap_note="Un système d'IA agissant comme composant de sécurité d'un produit soumis à marquage CE (Annexe I) relève en principe du régime haut risque (échéance 2 août 2028, report Omnibus 2026/1744).",
         ))
@@ -526,7 +546,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="applicable",
                 condition_matched="Déployeur d'un système embarqué à fonction de sécurité (Annexe I)",
                 compliance_status="non_couvert",
-                effective_date="Échéance · 2 août 2028 (report Omnibus 2026/1744)",
+                effective_date=dt_annex_i,
                 deliverable_fr="Notice fabricant appliquée + supervision humaine + journalisation ≥ 6 mois",
                 gap_note="Respecter la notice d'utilisation du fabricant, assurer la surveillance opérationnelle et signaler tout dysfonctionnement de sûreté.",
             ))
@@ -541,7 +561,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched="Composant de sécurité produit (Annexe I)",
                     compliance_status="non_couvert",
-                    effective_date="Échéance · 2 août 2028 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_i,
                     deliverable_fr="Analyse de risques sûreté (safety) & cybersécurité intégrée au dossier CE",
                     gap_note="Couvrir à la fois les défaillances de sûreté physique (faux négatifs sur présence humaine) et la résistance aux attaques adversariales.",
                 ),
@@ -553,7 +573,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                     severity="applicable",
                     condition_matched="Composant de sécurité produit (Annexe I)",
                     compliance_status="non_couvert",
-                    effective_date="Échéance · 2 août 2028 (report Omnibus 2026/1744)",
+                    effective_date=dt_annex_i,
                     deliverable_fr="Rapports de tests de robustesse capteurs & sécurité des poids embarqués",
                     gap_note="Garantir la résilience face aux perturbations physiques/optiques (évasion) et l'intégrité du modèle embarqué.",
                 ),
@@ -575,9 +595,9 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             article_num=6,
             title_fr="Art. 6(3) & 6(4) — Dérogation potentielle au haut risque (tâche préparatoire)",
             severity="conditionnel",
-            condition_matched="Indice de tâche préparatoire étroite (à vérifier : dérogation exclue s'il y a profilage)",
+            condition_matched=f"Dérogation défaisable (Pilotage:Exception) : {exc63_cond}",
             compliance_status="a_verifier",
-            effective_date="Échéance · 2 déc. 2027 (report Omnibus 2026/1744)",
+            effective_date=dt_annex_iii,
             deliverable_fr="Auto-évaluation écrite Art. 6(4) + enregistrement base UE Art. 49(2)",
             gap_note="Si le système n'effectue qu'une tâche préparatoire sans profilage, documenter formellement la dérogation avant mise en service et l'enregistrer dans la base UE.",
         ))
@@ -593,7 +613,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="applicable",
                 condition_matched="Fournisseur entraînant un modèle d'IA à usage général mis sur le marché UE",
                 compliance_status="non_couvert",
-                effective_date="En vigueur · 2 août 2025",
+                effective_date=dt_gpai,
                 deliverable_fr="Documentation Annexe XI + politique droit d'auteur + résumé d'entraînement",
                 gap_note="Tenir la documentation technique (Annexe XI), fournir les infos aux intégrateurs aval, respecter la directive droit d'auteur et publier un résumé détaillé des données d'entraînement.",
             ),
@@ -605,7 +625,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
                 severity="conditionnel",
                 condition_matched="À vérifier selon la puissance de calcul d'entraînement ou désignation par la Commission",
                 compliance_status="a_verifier",
-                effective_date="En vigueur · 2 août 2025",
+                effective_date=dt_gpai,
                 deliverable_fr="Rapport d'évaluation adversariale (red teaming) & notification incidents graves",
                 gap_note="Si le modèle atteint le seuil de risque systémique : conduire des évaluations adversariales, atténuer les risques systémiques, notifier les incidents graves et renforcer la cybersécurité.",
             ),
@@ -623,7 +643,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             severity="conditionnel",
             condition_matched="Interaction directe avec des personnes physiques",
             compliance_status="a_verifier",
-            effective_date="Échéance · 2 août 2026",
+            effective_date=dt_transparency,
             deliverable_fr="Mention claire d'interaction IA dans l'interface utilisateur",
             gap_note="Informer clairement les personnes physiques qu'elles interagissent avec un système d'IA, sauf si cela est évident au vu du contexte.",
         ))
@@ -637,7 +657,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             severity="applicable",
             condition_matched="Système de reconnaissance des émotions hors lieu de travail/éducation (non interdit par Art. 5(1)(f), mais soumis à transparence)",
             compliance_status="non_couvert",
-            effective_date="Échéance · 2 août 2026",
+            effective_date=dt_transparency,
             deliverable_fr="Affichage et notice d'information claire des personnes exposées + base légale RGPD",
             gap_note="Informer clairement les personnes physiques qu'elles sont exposées à un système de reconnaissance des émotions et traiter les données conformément au RGPD.",
         ))
@@ -651,7 +671,7 @@ def _evaluate_ai_act(f: SystemFactSheet) -> tuple[str, str, str, list[Applicable
             severity="applicable",
             condition_matched="Génération de contenus audio, image, vidéo synthétique ou deepfake détectée",
             compliance_status="non_couvert",
-            effective_date="Échéance · 2 août 2026",
+            effective_date=dt_transparency,
             deliverable_fr="Filigrane lisible par machine (C2PA / watermark) + mention deepfake",
             gap_note="Intégrer un marquage lisible par machine sur les sorties synthétiques (Art. 50(2)) et signaler explicitement les contenus manipulés / deepfakes (Art. 50(4)).",
         ))
@@ -1305,12 +1325,20 @@ def _derive_actions(f: SystemFactSheet, rules: list[ApplicableRule], threats: li
     return top_actions
 
 
-def run_reasoning_engine(text: str, facts: SystemFactSheet | None = None) -> ReasoningResult:
-    """Point d'entrée complet des Couches 1 & 2."""
+def run_reasoning_engine(
+    text: str,
+    facts: SystemFactSheet | None = None,
+    repo: Any | None = None,
+    graph_kb: GraphKnowledge | None = None,
+) -> ReasoningResult:
+    """Point d'entrée complet des Couches 1 & 2, enrichi par GraphKnowledge (Graph-Driven Reasoning)."""
     facts = facts if facts is not None else extract_fact_sheet(text)
-    q_code, q_label, posture, rules, excluded_reasons, excluded_nums, excluded_refs = _evaluate_ai_act(facts)
+    kb = graph_kb or get_graph_knowledge(repo)
+    q_code, q_label, posture, rules, excluded_reasons, excluded_nums, excluded_refs = _evaluate_ai_act(facts, kb=kb)
     threats, blind_spots, exclude_training = _evaluate_threats(facts)
     actions = _derive_actions(facts, rules, threats)
+    graph_evidence, graph_queries = kb.collect_component_evidence(facts.components)
+    role_profile = kb.role_profiles.get(facts.actor_role, {})
 
     # Notices de transparence R9 (normes ISO payantes) + frontières réglementaires hors base
     r9_notices: list[str] = []
@@ -1379,6 +1407,9 @@ def run_reasoning_engine(text: str, facts: SystemFactSheet | None = None) -> Rea
             queries.append("ISO/IEC 42001")
         if "T-07" in {t.threat_id for t in threats}:
             queries.extend(["AML.M0020", "LLM01", "LLM05", "LLM09"])
+        # Enrichissement Graph-Driven : codes TARGETS / MITIGATES découverts directement sur les concepts composants
+        if graph_queries:
+            queries.extend(graph_queries)
 
     return ReasoningResult(
         fact_sheet=facts,
@@ -1398,6 +1429,8 @@ def run_reasoning_engine(text: str, facts: SystemFactSheet | None = None) -> Rea
         r9_notices=r9_notices,
         scope_notices=scope_notices,
         focused_referentiels=focused_refs,
+        graph_driven_evidence=graph_evidence,
+        role_profile=role_profile,
     )
 
 

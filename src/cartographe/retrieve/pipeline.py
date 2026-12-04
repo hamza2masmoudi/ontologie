@@ -427,7 +427,7 @@ async def analyze_text(
     reasoning = None
     if not situation.contexte.get("out_of_scope"):
         facts = precomputed_facts if precomputed_facts is not None else await extract_fact_sheet_semantic(safe_text, llm_client=llm_client)
-        reasoning = run_reasoning_engine(safe_text, facts=facts)
+        reasoning = run_reasoning_engine(safe_text, facts=facts, repo=repo)
         # Synchroniser rôle, qualification et purger les inconnues déjà résolues (zéro contradiction)
         role_map = {"provider": "Fournisseur", "deployer": "Deployeur", "importer": "Importateur", "distributor": "Distributeur"}
         inconnues = list(situation.inconnues or [])

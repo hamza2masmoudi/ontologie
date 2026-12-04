@@ -759,6 +759,8 @@ def assemble_response(
             "recommended_actions": [a.model_dump() for a in reasoning.recommended_actions],
             "r9_notices": reasoning.r9_notices,
             "scope_notices": reasoning.scope_notices,
+            "graph_driven_evidence": reasoning.graph_driven_evidence,
+            "role_profile": reasoning.role_profile,
         }
 
     # 7b. PIPELINE INVERSÉ : Construire les Scénarios de Risque & Chemins d'Attaque compréhensibles
