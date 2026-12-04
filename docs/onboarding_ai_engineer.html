@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartographe — Onboarding Architecture &amp; AI Engineering</title>
+<style>
+  :root {
+    --bg: #FAFAF8;
+    --surface: #FFFFFF;
+    --surface-alt: #F4F3EF;
+    --ink-1: #111214;
+    --ink-2: #3F424A;
+    --ink-3: #6E717A;
+    --border: #E5E4DF;
+    --border-strong: #CECDC6;
+    --accent: #0F4C81;
+    --accent-soft: #EEF4FA;
+    --risk: #B91C1C;
+    --risk-soft: #FEF2F2;
+    --def: #15803D;
+    --def-soft: #ECFDF5;
+    --law: #B45309;
+    --law-soft: #FFFBEB;
+    --purple: #6D28D9;
+    --purple-soft: #F5F3FF;
+    --mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    --serif: "Iowan Old Style", "Georgia", serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink-1);
+    line-height: 1.62;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Layout */
+  .shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    max-width: 1260px;
+    margin: 0 auto;
+    min-height: 100vh;
+  }
+
+  /* Sidebar TOC */
+  .toc {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 2rem 1.4rem;
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+    overflow-y: auto;
+  }
+  .toc-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+    margin-bottom: 0.25rem;
+  }
+  .toc-sub {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 1.75rem;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 0.2rem; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-2);
+    font-size: 0.83rem;
+    padding: 0.38rem 0.6rem;
+    border-radius: 5px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--surface-alt); color: var(--ink-1); }
+  .toc-num {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--ink-3);
+    margin-right: 0.4rem;
+  }
+  .toc-foot {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.74rem;
+    color: var(--ink-3);
+    line-height: 1.45;
+  }
+
+  /* Main */
+  .main { padding: 2.6rem 3.2rem 4.5rem; max-width: 960px; }
+
+  .hero {
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2.6rem;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: 2.25rem;
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.9rem;
+  }
+  .lead {
+    font-size: 1.03rem;
+    color: var(--ink-2);
+    max-width: 72ch;
+    margin-bottom: 1.5rem;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.85rem;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+  }
+  .kpi-val {
+    font-family: var(--mono);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--ink-1);
+    line-height: 1.2;
+  }
+  .kpi-lbl {
+    font-size: 0.76rem;
+    color: var(--ink-3);
+    margin-top: 0.25rem;
+  }
+
+  section { margin-bottom: 3rem; scroll-margin-top: 1.5rem; }
+  .sec-kicker {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+    margin-bottom: 0.3rem;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-size: 1.55rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 1.25rem 0 0.45rem;
+    color: var(--ink-1);
+  }
+  p { color: var(--ink-2); margin-bottom: 0.85rem; }
+  ul, ol { padding-left: 1.25rem; color: var(--ink-2); margin-bottom: 0.9rem; }
+  li { margin-bottom: 0.35rem; }
+  li strong { color: var(--ink-1); }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.82em;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    color: var(--ink-1);
+  }
+  pre {
+    background: #14161A;
+    color: #E8EAED;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    padding: 1rem 1.15rem;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.55;
+    margin: 0.75rem 0 1rem;
+  }
+  pre .cm { color: #8A93A2; }
+
+  /* Cards & Grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin: 1rem 0; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.9rem; margin: 1rem 0; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.05rem 1.15rem;
+  }
+  .card-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.14rem 0.45rem;
+    border-radius: 4px;
+    margin-bottom: 0.45rem;
+    background: var(--surface-alt);
+    color: var(--ink-2);
+    border: 1px solid var(--border);
+  }
+  .tag-blue { background: var(--accent-soft); color: var(--accent); border-color: #C7DDF2; }
+  .tag-red { background: var(--risk-soft); color: var(--risk); border-color: #FECACA; }
+  .tag-green { background: var(--def-soft); color: var(--def); border-color: #BBF7D0; }
+  .tag-amber { background: var(--law-soft); color: var(--law); border-color: #FDE68A; }
+  .tag-purple { background: var(--purple-soft); color: var(--purple); border-color: #DDD6FE; }
+  .card h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--ink-1); }
+  .card p { font-size: 0.86rem; margin-bottom: 0; }
+
+  /* Callout */
+  .callout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1rem 0;
+    font-size: 0.89rem;
+    color: var(--ink-2);
+  }
+  .callout-warn { border-left-color: var(--law); background: var(--law-soft); }
+  .callout strong { color: var(--ink-1); }
+
+  /* Diagram frame */
+  .diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.15rem;
+    margin: 1.1rem 0;
+    overflow-x: auto;
+  }
+  .diagram-cap {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--ink-3);
+    margin-top: 0.6rem;
+    text-align: center;
+  }
+
+  /* Tables */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 1rem 0;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th, td {
+    text-align: left;
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  th {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-3);
+    background: var(--surface-alt);
+  }
+  .mono { font-family: var(--mono); font-size: 0.78rem; }
+
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    padding: 0.12rem 0.42rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .pill-ok { background: var(--def-soft); color: var(--def); border-color: #BBF7D0; }
+  .pill-part { background: var(--accent-soft); color: var(--accent); border-color: #C7DDF2; }
+  .pill-no { background: var(--surface-alt); color: var(--ink-3); }
+
+  footer {
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .main { padding: 1.6rem 1.25rem 3rem; }
+    .kpi-row, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="toc">
+    <div class="toc-brand">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="5" height="5" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="9.5" y="1.5" width="5" height="5" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5.5" y="9.5" width="5" height="5" fill="currentColor"/>
+        <path d="M4 6.5V8H12V6.5M8 8V9.5" stroke="currentColor" stroke-width="1.2"/>
+      </svg>
+      Cartographe
+    </div>
+    <div class="toc-sub">Brief AI Engineer · v2026.12</div>
+    <nav class="toc-nav">
+      <a href="#vision"><span class="toc-num">01</span>Vision &amp; Thèse produit</a>
+      <a href="#pipeline"><span class="toc-num">02</span>Architecture &amp; Pipeline</a>
+      <a href="#ontologie"><span class="toc-num">03</span>Ontologie &amp; Sources</a>
+      <a href="#raisonnement"><span class="toc-num">04</span>Moteur déterministe</a>
+      <a href="#llm"><span class="toc-num">05</span>Stratégie LLM local (MLX)</a>
+      <a href="#ocr"><span class="toc-num">06</span>Documents, OCR &amp; Sécurité</a>
+      <a href="#ui"><span class="toc-num">07</span>Interface &amp; Livrables</a>
+      <a href="#guardrails"><span class="toc-num">08</span>Règles non-négociables</a>
+      <a href="#quickstart"><span class="toc-num">09</span>Démarrage &amp; Démo</a>
+    </nav>
+    <div class="toc-foot">
+      Document interne d'onboarding.<br>
+      Exécution locale souveraine · RAM-only.<br>
+      Aide à l'analyse, pas un avis juridique.
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="kicker">Onboarding Technique · AI Engineering</div>
+      <h1>Cartographe — Atelier local de cartographie IA × Cybersécurité &amp; Conformité</h1>
+      <p class="lead">
+        À partir d'une description libre d'architecture IA — ou d'un support importé (PowerPoint, PDF scanné, schéma image/SVG/draw.io) — Cartographe identifie en quelques centaines de millisecondes les <strong>scénarios d'attaque</strong>, les <strong>angles morts sur les contrôles existants</strong>, les <strong>barrières techniques</strong> et les <strong>obligations réglementaires AI Act</strong>, en s'appuyant sur un graphe ontologique sourcé et un petit LLM local strictement encadré.
+      </p>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-val">4 802</div>
+          <div class="kpi-lbl">Nœuds officiels sourcés</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">6 560</div>
+          <div class="kpi-lbl">Arêtes typées &amp; ponts</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">13</div>
+          <div class="kpi-lbl">Référentiels catalogués</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">&lt; 150 ms</div>
+          <div class="kpi-lbl">Analyse cœur déterministe</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 01. VISION -->
+    <section id="vision">
+      <div class="sec-kicker">01 · Vision &amp; Thèse d'ingénierie</div>
+      <h2>Pourquoi une architecture « Deterministic-First » et pas un RAG classique ?</h2>
+      <p>
+        En cybersécurité IA et en conformité réglementaire (AI Act), un chatbot RAG naïf échoue pour trois raisons structurelles : il mélange les rôles (<em>Fournisseur</em> vs <em>Déployeur</em>), il laisse fuiter des faux positifs entre modalités (ex. citer du prompt injection LLM sur un capteur Edge vision, ou des deepfakes sur un agent bancaire interne), et il invente des numéros d'articles ou des clauses ISO inexistantes.
+      </p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-tag tag-blue">Principe fondateur</span>
+          <h4>Le graphe décide, le LLM rédige</h4>
+          <p>
+            Toute la logique critique (qualification indicative AI Act, exclusions conditionnelles, combinaisons de menaces, angles morts, priorisation P0/P1/P2) est exécutée par un <strong>moteur déterministe + graphe de connaissances</strong> en &lt; 150 ms. Le LLM local n'intervient qu'en aval pour reformuler en français clair et répondre aux questions CODIR.
+          </p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-green">Souveraineté &amp; Confidentialité</span>
+          <h4>Zéro cloud, zéro écriture disque</h4>
+          <p>
+            Le moteur, l'index vectoriel, l'OCR (Tesseract + <code>pdftoppm</code>) et le modèle MLX tournent localement sur le poste. Aucune description d'architecture ni aucun document joint n'est écrit sur disque ni journalisé (traitement strictement en RAM).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. PIPELINE -->
+    <section id="pipeline">
+      <div class="sec-kicker">02 · Chaîne d'analyse (« quoi fait quoi » en 3 schémas)</div>
+      <h2>Comment une saisie devient une cartographie sourcée</h2>
+      <p>
+        Plutôt que de tout confier à un LLM, Cartographe découpe l'analyse en <strong>3 étapes visuelles simples</strong> : d'abord comprendre et décider de manière déterministe (&lt; 150 ms), ensuite récupérer les preuves dans le graphe, enfin faire rédiger la synthèse par un petit LLM local encadré.
+      </p>
+
+      <h3>Schéma 1 — Suivre un exemple réel de bout en bout</h3>
+      <div class="diagram">
+        <svg viewBox="0 0 880 390" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Exemple concret traversant toute la chaîne d'analyse">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#4B4E56"/>
+            </marker>
+            <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#0F4C81"/>
+            </marker>
+          </defs>
+
+          <!-- INPUT -->
+          <rect x="20" y="14" width="840" height="58" rx="8" fill="#14161A"/>
+          <text x="38" y="34" font-family="SF Mono, monospace" font-size="9.5" font-weight="600" fill="#93C5FD">ENTRÉE UTILISATEUR (TEXTE OU DOCUMENT OCR EN RAM)</text>
+          <text x="38" y="54" font-size="11.5" fill="#F8FAFC">« Banque déployeur : RAG interne (SSO actif, sans ACL) + agent MCP en écriture sur l'ERP, validation humaine &gt; 10 k€. »</text>
+
+          <line x1="440" y1="72" x2="440" y2="96" stroke="#4B4E56" stroke-width="1.6" marker-end="url(#arr)"/>
+
+          <!-- STEP 1: FACTSHEET -->
+          <rect x="20" y="98" width="265" height="128" rx="8" fill="#EEF4FA" stroke="#0F4C81" stroke-width="1.5"/>
+          <text x="34" y="119" font-family="SF Mono, monospace" font-size="9.5" font-weight="700" fill="#0F4C81">ÉTAPE 1 · EXTRACTION (2 ms)</text>
+          <text x="34" y="137" font-size="11" font-weight="600" fill="#111214">Produit une FactSheet structurée</text>
+          <text x="34" y="156" font-family="SF Mono, monospace" font-size="9.2" fill="#1E3A5F">• role: deployer (bank)</text>
+          <text x="34" y="171" font-family="SF Mono, monospace" font-size="9.2" fill="#1E3A5F">• components: [rag, mcp, agent]</text>
+          <text x="34" y="186" font-family="SF Mono, monospace" font-size="9.2" fill="#15803D">• existing: [sso, seuil_10k]</text>
+          <text x="34" y="201" font-family="SF Mono, monospace" font-size="9.2" fill="#B91C1C">• missing: [no_rag_acl]</text>
+          <text x="34" y="216" font-family="SF Mono, monospace" font-size="8.8" fill="#6E717A">+ filtre anti-injection &amp; hors-scope</text>
+
+          <line x1="285" y1="162" x2="309" y2="162" stroke="#4B4E56" stroke-width="1.6" marker-end="url(#arr)"/>
+
+          <!-- STEP 2: RULES ENGINE -->
+          <rect x="311" y="98" width="268" height="128" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+          <text x="325" y="119" font-family="SF Mono, monospace" font-size="9.5" font-weight="700" fill="#B45309">ÉTAPE 2 · RAISONNEMENT (1 ms)</text>
+          <text x="325" y="137" font-size="11" font-weight="600" fill="#111214">Décide règles, menaces &amp; angles morts</text>
+          <text x="325" y="156" font-size="9.5" fill="#78350F">• AI Act : Art. 4, 50(1) · écarte Ann. III</text>
+          <text x="325" y="172" font-size="9.5" fill="#991B1B">• Menaces : T-01, T-02, T-03 (critiques)</text>
+          <text x="325" y="188" font-size="9.5" fill="#991B1B">• Angles morts : SSO ≠ ACL · smurfing</text>
+          <text x="325" y="204" font-size="9.5" fill="#166534">• Actions : P0 ACL, P0 MCP, P1 SIEM</text>
+          <text x="325" y="218" font-family="SF Mono, monospace" font-size="8.8" fill="#6E717A">→ génère les requêtes graphe ciblées</text>
+
+          <line x1="579" y1="162" x2="603" y2="162" stroke="#4B4E56" stroke-width="1.6" marker-end="url(#arr)"/>
+
+          <!-- STEP 3: GRAPH -->
+          <rect x="605" y="98" width="255" height="128" rx="8" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+          <text x="619" y="119" font-family="SF Mono, monospace" font-size="9.5" font-weight="700" fill="#5B21B6">ÉTAPE 3 · GRAPHE (~90 ms)</text>
+          <text x="619" y="137" font-size="11" font-weight="600" fill="#111214">Trouve les preuves officielles</text>
+          <text x="619" y="156" font-size="9.5" fill="#4C1D95">• Ancre sur concepts + BFS 2 sauts</text>
+          <text x="619" y="172" font-size="9.5" fill="#4C1D95">• Remonte ATLAS, OWASP, NIST, AI Act</text>
+          <text x="619" y="188" font-size="9.5" fill="#4C1D95">• Coupe les articles &amp; modalités exclus</text>
+          <text x="619" y="204" font-size="9.5" fill="#166534">• Relie chaque carte à un vrai node_id</text>
+          <text x="619" y="218" font-family="SF Mono, monospace" font-size="8.8" fill="#6E717A">→ Affichage immédiat des 4 onglets</text>
+
+          <!-- Connector down -->
+          <line x1="732" y1="226" x2="732" y2="258" stroke="#0F4C81" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-b)"/>
+
+          <!-- STEP 4: ASYNC LLM -->
+          <rect x="20" y="260" width="840" height="114" rx="8" fill="#FFFFFF" stroke="#111214" stroke-width="1.3"/>
+          <text x="36" y="281" font-family="SF Mono, monospace" font-size="9.5" font-weight="700" fill="#0F4C81">ÉTAPE 4 · ENRICHISSEMENT ASYNCHRONE EN ARRIÈRE-PLAN (0,6 – 3 s · NON-BLOQUANT)</text>
+
+          <rect x="36" y="294" width="248" height="64" rx="6" fill="#EEF4FA" stroke="#0F4C81"/>
+          <text x="160" y="314" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F4C81">LLM Local (Qwen3.5-4B MLX)</text>
+          <text x="160" y="331" text-anchor="middle" font-size="9.3" fill="#3F424A">Reçoit uniquement le JSON des faits prouvés</text>
+          <text x="160" y="346" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#4B4E56">T=0 · enable_thinking=False</text>
+
+          <line x1="284" y1="326" x2="316" y2="326" stroke="#4B4E56" stroke-width="1.5" marker-end="url(#arr)"/>
+
+          <rect x="318" y="294" width="248" height="64" rx="6" fill="#FEF2F2" stroke="#B91C1C"/>
+          <text x="442" y="314" text-anchor="middle" font-size="10.5" font-weight="600" fill="#991B1B">Garde-fou Post-LLM</text>
+          <text x="442" y="331" text-anchor="middle" font-size="9.3" fill="#3F424A">Supprime tout article/code absent des faits</text>
+          <text x="442" y="346" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#991B1B">Bloque verdicts juridiques &amp; R6</text>
+
+          <line x1="566" y1="326" x2="598" y2="326" stroke="#4B4E56" stroke-width="1.5" marker-end="url(#arr)"/>
+
+          <rect x="600" y="294" width="244" height="64" rx="6" fill="#ECFDF5" stroke="#15803D"/>
+          <text x="722" y="314" text-anchor="middle" font-size="10.5" font-weight="600" fill="#166534">Livrables prêts à l'écran</text>
+          <text x="722" y="331" text-anchor="middle" font-size="9.3" fill="#3F424A">Synthèse 3 piliers · Scénarios clairs</text>
+          <text x="722" y="346" text-anchor="middle" font-size="9.3" fill="#3F424A">Résumés au clic · Q&amp;A CODIR · PDF/MD</text>
+        </svg>
+        <div class="diagram-cap">Schéma 1 — Le cœur déterministe décide en &lt; 150 ms ; le LLM local ne fait que reformuler des faits déjà prouvés.</div>
+      </div>
+
+      <h3>Schéma 2 — Comment le graphe retrouve les bons nœuds sans bruit (Retrieval hybride)</h3>
+      <div class="diagram">
+        <svg viewBox="0 0 880 235" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retrieval hybride dans le graphe ontologique">
+          <defs>
+            <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#4B4E56"/>
+            </marker>
+          </defs>
+
+          <!-- 3 parallel inputs -->
+          <rect x="20" y="18" width="220" height="54" rx="6" fill="#EEF4FA" stroke="#0F4C81"/>
+          <text x="130" y="38" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F4C81">A · Ancrage ontologique</text>
+          <text x="130" y="56" text-anchor="middle" font-size="9.2" fill="#3F424A">Termes → Concepts + ancêtres SUBCLASS_OF</text>
+
+          <rect x="20" y="90" width="220" height="54" rx="6" fill="#F5F3FF" stroke="#6D28D9"/>
+          <text x="130" y="110" text-anchor="middle" font-size="10.5" font-weight="600" fill="#5B21B6">B · Fulltext trigrammes</text>
+          <text x="130" y="128" text-anchor="middle" font-size="9.2" fill="#3F424A">Requêtes ciblées + repli multi-mots</text>
+
+          <rect x="20" y="162" width="220" height="54" rx="6" fill="#ECFDF5" stroke="#15803D"/>
+          <text x="130" y="182" text-anchor="middle" font-size="10.5" font-weight="600" fill="#166534">C · Sémantique (bge-m3)</text>
+          <text x="130" y="200" text-anchor="middle" font-size="9.2" fill="#3F424A">Cosinus sur index pré-calculé (.npz)</text>
+
+          <!-- Merge arrows -->
+          <path d="M240 45 L285 45 L285 117 L315 117" fill="none" stroke="#4B4E56" stroke-width="1.4" marker-end="url(#ar2)"/>
+          <line x1="240" y1="117" x2="315" y2="117" stroke="#4B4E56" stroke-width="1.4" marker-end="url(#ar2)"/>
+          <path d="M240 189 L285 189 L285 117 L315 117" fill="none" stroke="#4B4E56" stroke-width="1.4"/>
+
+          <!-- BFS -->
+          <rect x="317" y="64" width="170" height="106" rx="7" fill="#FFFFFF" stroke="#111214" stroke-width="1.4"/>
+          <text x="402" y="88" text-anchor="middle" font-size="10.8" font-weight="600" fill="#111214">Expansion BFS (2 sauts)</text>
+          <text x="402" y="108" text-anchor="middle" font-size="9.3" fill="#4B4E56">Suit les liens typés :</text>
+          <text x="402" y="124" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.7" fill="#0F4C81">TARGETS · MITIGATES</text>
+          <text x="402" y="139" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.7" fill="#B45309">IMPOSES_ON · MAPS_TO</text>
+          <text x="402" y="156" text-anchor="middle" font-size="8.8" fill="#6E717A">Trace chaque chemin « pourquoi »</text>
+
+          <line x1="487" y1="117" x2="517" y2="117" stroke="#4B4E56" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+          <!-- Filter -->
+          <rect x="519" y="64" width="166" height="106" rx="7" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.4"/>
+          <text x="602" y="88" text-anchor="middle" font-size="10.8" font-weight="600" fill="#991B1B">Filtre anti-bruit dur</text>
+          <text x="602" y="108" text-anchor="middle" font-size="9.2" fill="#7F1D1D">✗ Articles AI Act exclus</text>
+          <text x="602" y="125" text-anchor="middle" font-size="9.2" fill="#7F1D1D">✗ Bruit LLM sur Edge/Vision</text>
+          <text x="602" y="142" text-anchor="middle" font-size="9.2" fill="#7F1D1D">✗ Hors date (filtre as_of)</text>
+          <text x="602" y="159" text-anchor="middle" font-size="8.8" fill="#6E717A">Zéro contamination croisée</text>
+
+          <line x1="685" y1="117" x2="715" y2="117" stroke="#4B4E56" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+          <!-- Output -->
+          <rect x="717" y="64" width="144" height="106" rx="7" fill="#ECFDF5" stroke="#15803D" stroke-width="1.4"/>
+          <text x="789" y="88" text-anchor="middle" font-size="10.8" font-weight="600" fill="#166534">Sous-graphe final</text>
+          <text x="789" y="108" text-anchor="middle" font-size="9.3" fill="#065F46">• Scoré &amp; classé</text>
+          <text x="789" y="125" text-anchor="middle" font-size="9.3" fill="#065F46">• 8 buckets métier</text>
+          <text x="789" y="142" text-anchor="middle" font-size="9.3" fill="#065F46">• Graphe 4 colonnes</text>
+          <text x="789" y="159" text-anchor="middle" font-size="9.3" fill="#065F46">• Zéro clic mort</text>
+        </svg>
+        <div class="diagram-cap">Schéma 2 — 3 signaux de recherche fusionnent, s'étendent sur 2 sauts dans le graphe, puis passent dans un filtre dur par modalité.</div>
+      </div>
+
+      <h3>Schéma 3 — Ingestion de documents &amp; OCR strictement en RAM</h3>
+      <div class="diagram">
+        <svg viewBox="0 0 880 135" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline d'extraction de documents et OCR en RAM">
+          <defs>
+            <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#4B4E56"/>
+            </marker>
+          </defs>
+          <rect x="20" y="20" width="165" height="92" rx="7" fill="#FFFFFF" stroke="#111214" stroke-width="1.3"/>
+          <text x="102" y="42" text-anchor="middle" font-size="10.5" font-weight="600" fill="#111214">Fichier déposé (≤ 16 Mo)</text>
+          <text x="102" y="61" text-anchor="middle" font-size="9.2" fill="#4B4E56">.pdf · .pptx · .png · .jpg</text>
+          <text x="102" y="76" text-anchor="middle" font-size="9.2" fill="#4B4E56">.svg · .drawio · .md · .txt</text>
+          <text x="102" y="97" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#B91C1C">Anti-ZIP-bomb (48 Mo / 25 MP)</text>
+
+          <line x1="185" y1="66" x2="218" y2="66" stroke="#4B4E56" stroke-width="1.4" marker-end="url(#ar3)"/>
+
+          <rect x="220" y="20" width="195" height="92" rx="7" fill="#EEF4FA" stroke="#0F4C81"/>
+          <text x="317" y="42" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F4C81">Extraction native rapide</text>
+          <text x="317" y="61" text-anchor="middle" font-size="9.2" fill="#3F424A">• PDF texte (pypdf)</text>
+          <text x="317" y="76" text-anchor="middle" font-size="9.2" fill="#3F424A">• Slides, notes &amp; SmartArt PPTX</text>
+          <text x="317" y="91" text-anchor="middle" font-size="9.2" fill="#3F424A">• Libellés SVG &amp; .drawio (deflate)</text>
+
+          <line x1="415" y1="66" x2="448" y2="66" stroke="#4B4E56" stroke-width="1.4" marker-end="url(#ar3)"/>
+
+          <rect x="450" y="20" width="215" height="92" rx="7" fill="#FFFBEB" stroke="#B45309"/>
+          <text x="557" y="42" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400E">Bascule OCR auto (si scan/image)</text>
+          <text x="557" y="61" text-anchor="middle" font-size="9.2" fill="#78350F">pdftoppm (180 DPI) → Pillow gris</text>
+          <text x="557" y="76" text-anchor="middle" font-size="9.2" fill="#78350F">→ Tesseract (fra+eng) stdin→stdout</text>
+          <text x="557" y="96" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#15803D">0 fichier temp · budget 35 s</text>
+
+          <line x1="665" y1="66" x2="698" y2="66" stroke="#4B4E56" stroke-width="1.4" marker-end="url(#ar3)"/>
+
+          <rect x="700" y="20" width="160" height="92" rx="7" fill="#ECFDF5" stroke="#15803D"/>
+          <text x="780" y="48" text-anchor="middle" font-size="10.5" font-weight="600" fill="#166534">Texte prêt à analyser</text>
+          <text x="780" y="68" text-anchor="middle" font-size="9.2" fill="#065F46">≤ 7 500 chars propres</text>
+          <text x="780" y="86" text-anchor="middle" font-size="9.2" fill="#065F46">Exécuté en thread séparé</text>
+        </svg>
+        <div class="diagram-cap">Schéma 3 — Tout document (même PDF scanné ou schéma PNG) est converti en texte en mémoire vive avant d'entrer dans l'Étape 1.</div>
+      </div>
+    </section>
+
+    <!-- 03. ONTOLOGIE -->
+    <section id="ontologie">
+      <div class="sec-kicker">03 · Ontologie unifiée (Comprendre le graphe en 2 schémas)</div>
+      <h2>Comment les 6 familles, nœuds et liens s'emboîtent</h2>
+      <p>
+        L'ontologie unifie <strong>13 référentiels</strong> dans un seul modèle de graphe orienté (<code>4 802</code> nœuds · <code>6 560</code> arêtes). Au lieu de stocker des paragraphes en vrac, chaque fait est un <strong>nœud typé</strong> relié aux autres par des <strong>arêtes orientées et sourcées</strong>.
+      </p>
+
+      <h3>Schéma 4 — Anatomie concrète d'un lien (Nœud → Arête → Nœud)</h3>
+      <div class="diagram">
+        <svg viewBox="0 0 880 250" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Anatomie concrète de deux nœuds reliés par une arête MITIGATES">
+          <defs>
+            <marker id="ar-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#15803D"/>
+            </marker>
+          </defs>
+
+          <!-- LEFT NODE -->
+          <rect x="20" y="18" width="275" height="214" rx="8" fill="#ECFDF5" stroke="#15803D" stroke-width="1.6"/>
+          <rect x="20" y="18" width="275" height="32" rx="8" fill="#15803D"/>
+          <text x="34" y="39" font-family="SF Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">NŒUD SOURCE · VoletDefense</text>
+
+          <text x="34" y="68" font-size="9.5" font-weight="700" fill="#065F46">1. Identité</text>
+          <text x="34" y="83" font-family="SF Mono, monospace" font-size="8.8" fill="#111214">id: mitre-atlas:2026.10:AML.M0028</text>
+          <text x="34" y="97" font-family="SF Mono, monospace" font-size="8.8" fill="#111214">kind: ControlImplementation</text>
+          <text x="34" y="111" font-size="9.2" fill="#3F424A">label_fr: Moindre privilège des outils agent</text>
+
+          <text x="34" y="133" font-size="9.5" font-weight="700" fill="#065F46">2. Contenu (borné R9 ≤ 1 200 chars)</text>
+          <text x="34" y="148" font-size="9" fill="#3F424A">text: Extrait officiel MITRE ATLAS…</text>
+
+          <text x="34" y="170" font-size="9.5" font-weight="700" fill="#065F46">3. Provenance obligatoire (R3 / R4)</text>
+          <text x="34" y="185" font-family="SF Mono, monospace" font-size="8.6" fill="#3F424A">source_ref: AML.M0028 · url: atlas.mitre.org</text>
+          <text x="34" y="199" font-family="SF Mono, monospace" font-size="8.6" fill="#3F424A">asserted_by: source · confidence: 1.0</text>
+          <text x="34" y="213" font-family="SF Mono, monospace" font-size="8.6" fill="#3F424A">valid_from / valid_to · review_status</text>
+
+          <!-- MIDDLE EDGE -->
+          <line x1="295" y1="125" x2="579" y2="125" stroke="#15803D" stroke-width="2.2" marker-end="url(#ar-g)"/>
+          <rect x="330" y="54" width="215" height="142" rx="7" fill="#FFFFFF" stroke="#15803D" stroke-width="1.3"/>
+          <text x="437" y="75" text-anchor="middle" font-family="SF Mono, monospace" font-size="10.5" font-weight="700" fill="#15803D">ARÊTE : MITIGATES</text>
+          <line x1="344" y1="84" x2="531" y2="84" stroke="#E5E4DF"/>
+          <text x="344" y="102" font-family="SF Mono, monospace" font-size="8.6" fill="#111214">mitigation_type: preventive</text>
+          <text x="344" y="117" font-family="SF Mono, monospace" font-size="8.6" fill="#111214">effectiveness: high</text>
+          <text x="344" y="135" font-family="SF Mono, monospace" font-size="8.6" fill="#4B4E56">asserted_by: source | rule</text>
+          <text x="344" y="150" font-family="SF Mono, monospace" font-size="8.6" fill="#4B4E56">confidence: 0.95</text>
+          <text x="344" y="168" font-size="8.8" fill="#6E717A">Autres attributs selon le type :</text>
+          <text x="344" y="182" font-family="SF Mono, monospace" font-size="8.3" fill="#6E717A">exception_condition · map_relation</text>
+
+          <!-- RIGHT NODE -->
+          <rect x="583" y="18" width="277" height="214" rx="8" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.6"/>
+          <rect x="583" y="18" width="277" height="32" rx="8" fill="#B91C1C"/>
+          <text x="597" y="39" font-family="SF Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">NŒUD CIBLE · VoletAttaque</text>
+
+          <text x="597" y="68" font-size="9.5" font-weight="700" fill="#991B1B">1. Identité</text>
+          <text x="597" y="83" font-family="SF Mono, monospace" font-size="8.8" fill="#111214">id: mitre-atlas:2026.10:AML.T0051.001</text>
+          <text x="597" y="97" font-family="SF Mono, monospace" font-size="8.8" fill="#111214">kind: Technique</text>
+          <text x="597" y="111" font-size="9.2" fill="#3F424A">label_fr: Injection de prompt indirecte</text>
+
+          <text x="597" y="133" font-size="9.5" font-weight="700" fill="#991B1B">2. Attributs métier spécialisés</text>
+          <text x="597" y="148" font-family="SF Mono, monospace" font-size="8.6" fill="#3F424A">mitre_id / owasp_id · lifecycle_phase</text>
+          <text x="597" y="162" font-size="8.9" fill="#6E717A">(Sur AI Act : force, authority, ceiling_eur)</text>
+
+          <text x="597" y="184" font-size="9.5" font-weight="700" fill="#991B1B">3. Provenance obligatoire (R3 / R4)</text>
+          <text x="597" y="199" font-family="SF Mono, monospace" font-size="8.6" fill="#3F424A">source_ref: AML.T0051.001 · version</text>
+          <text x="597" y="213" font-family="SF Mono, monospace" font-size="8.6" fill="#3F424A">evidence: [quote ≤ 25 mots]</text>
+        </svg>
+        <div class="diagram-cap">Schéma 4 — Chaque nœud et chaque arête embarque sa provenance officielle (R3/R4) : rien ne peut exister dans le graphe sans source traçable.</div>
+      </div>
+
+      <h3>Schéma 5 — Vue globale des 6 familles et des relations qui les relient</h3>
+      <div class="diagram">
+        <svg viewBox="0 0 880 340" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Méta-modèle ontologique des 6 familles et leurs relations">
+          <defs>
+            <marker id="oa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#4B4E56"/>
+            </marker>
+            <marker id="oa-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#B91C1C"/>
+            </marker>
+            <marker id="oa-grn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#15803D"/>
+            </marker>
+            <marker id="oa-law" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#B45309"/>
+            </marker>
+          </defs>
+
+          <!-- Acteur (top-left) -->
+          <rect x="28" y="24" width="190" height="78" rx="7" fill="#F4F3EF" stroke="#111214" stroke-width="1.5"/>
+          <text x="123" y="45" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111214">Acteur (11)</text>
+          <text x="123" y="63" text-anchor="middle" font-family="SF Mono, monospace" font-size="9" fill="#4B4E56">Role (9) · Entity (2)</text>
+          <text x="123" y="81" text-anchor="middle" font-size="9.5" fill="#6E717A">Fournisseur, Déployeur, Autorité</text>
+
+          <!-- Element (top-center) -->
+          <rect x="335" y="24" width="215" height="82" rx="7" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+          <text x="442" y="45" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400E">Element (2 215)</text>
+          <text x="442" y="62" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#78350F">Provision (1464) · Norm (554)</text>
+          <text x="442" y="76" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#78350F">Guidance (107) · Method (87)</text>
+          <text x="442" y="93" text-anchor="middle" font-size="9" fill="#6E717A">AI Act, NIST Cyber AI, ISO 42001 IDs</text>
+
+          <!-- Pilotage (top-right) -->
+          <rect x="665" y="24" width="190" height="78" rx="7" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+          <text x="760" y="45" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5B21B6">Pilotage (45)</text>
+          <text x="760" y="63" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#4C1D95">Milestone (29) · Sanction (10)</text>
+          <text x="760" y="81" text-anchor="middle" font-size="9.5" fill="#6E717A">Exception (3) · KRI · Finding</text>
+
+          <!-- SystemeIA (bottom-left) -->
+          <rect x="28" y="218" width="205" height="84" rx="7" fill="#EEF4FA" stroke="#0F4C81" stroke-width="1.5"/>
+          <text x="130" y="239" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F4C81">SystemeIA (51)</text>
+          <text x="130" y="256" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#1E3A5F">Component (19) · UseCase (19)</text>
+          <text x="130" y="270" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#1E3A5F">RiskClass (6) · Application (4)</text>
+          <text x="130" y="287" text-anchor="middle" font-size="9" fill="#6E717A">RAG, Agent, MCP, GPAI, Edge…</text>
+
+          <!-- VoletAttaque (bottom-center) -->
+          <rect x="335" y="218" width="215" height="84" rx="7" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+          <text x="442" y="239" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991B1B">VoletAttaque (418)</text>
+          <text x="442" y="256" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#7F1D1D">Technique (277) · Incident (80)</text>
+          <text x="442" y="270" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#7F1D1D">Tactic (25) · Harm (16) · Vuln (13)</text>
+          <text x="442" y="287" text-anchor="middle" font-size="9" fill="#6E717A">MITRE ATLAS, OWASP, NIST AI</text>
+
+          <!-- VoletDefense (bottom-right) -->
+          <rect x="652" y="218" width="204" height="84" rx="7" fill="#ECFDF5" stroke="#15803D" stroke-width="1.5"/>
+          <text x="754" y="239" text-anchor="middle" font-size="11.5" font-weight="700" fill="#166534">VoletDefense (2 062)</text>
+          <text x="754" y="256" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#065F46">ControlImplementation (1730)</text>
+          <text x="754" y="270" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#065F46">ControlObjective (327) · Evid (5)</text>
+          <text x="754" y="287" text-anchor="middle" font-size="9" fill="#6E717A">D3FEND, NIST 800-53, CSF, ATLAS</text>
+
+          <!-- Edges -->
+          <line x1="335" y1="63" x2="220" y2="63" stroke="#B45309" stroke-width="1.5" marker-end="url(#oa-law)"/>
+          <rect x="234" y="45" width="88" height="16" rx="3" fill="#FFFFFF"/>
+          <text x="278" y="56" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" font-weight="600" fill="#B45309">IMPOSES_ON (240)</text>
+
+          <line x1="550" y1="53" x2="663" y2="53" stroke="#6D28D9" stroke-width="1.4" marker-end="url(#oa)"/>
+          <text x="606" y="47" text-anchor="middle" font-family="SF Mono, monospace" font-size="8" fill="#5B21B6">SANCTIONED_BY (115)</text>
+          <line x1="665" y1="76" x2="552" y2="76" stroke="#6D28D9" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#oa)"/>
+          <text x="608" y="90" text-anchor="middle" font-family="SF Mono, monospace" font-size="8" fill="#5B21B6">EXCEPTION_TO (98) · MILESTONE (19)</text>
+
+          <line x1="365" y1="106" x2="185" y2="216" stroke="#0F4C81" stroke-width="1.4" marker-end="url(#oa)"/>
+          <rect x="210" y="148" width="96" height="16" rx="3" fill="#FFFFFF"/>
+          <text x="258" y="159" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" font-weight="600" fill="#0F4C81">APPLIES_TO (171)</text>
+
+          <line x1="335" y1="260" x2="235" y2="260" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#oa-red)"/>
+          <rect x="242" y="242" width="84" height="16" rx="3" fill="#FFFFFF"/>
+          <text x="284" y="253" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" font-weight="600" fill="#B91C1C">TARGETS (340)</text>
+
+          <line x1="652" y1="260" x2="552" y2="260" stroke="#15803D" stroke-width="1.7" marker-end="url(#oa-grn)"/>
+          <rect x="556" y="242" width="90" height="16" rx="3" fill="#FFFFFF"/>
+          <text x="601" y="253" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" font-weight="600" fill="#15803D">MITIGATES (1305)</text>
+
+          <line x1="715" y1="218" x2="510" y2="108" stroke="#4B4E56" stroke-width="1.3" stroke-dasharray="4 2" marker-end="url(#oa)"/>
+          <rect x="555" y="152" width="144" height="16" rx="3" fill="#FFFFFF"/>
+          <text x="627" y="163" text-anchor="middle" font-family="SF Mono, monospace" font-size="8" fill="#3F424A">MAPS_TO (436) · EVIDENCED (438)</text>
+
+          <rect x="28" y="312" width="828" height="22" rx="4" fill="#F4F3EF"/>
+          <text x="442" y="326" text-anchor="middle" font-family="SF Mono, monospace" font-size="8.5" fill="#4B4E56">
+            Liens internes : ACHIEVES (818) · INSTANCE_OF (759) · PART_OF (752) · EXPRESSES (553) · ACHIEVES_TACTIC (257) · CAUSES (136) · SUBCLASS_OF (83)
+          </text>
+        </svg>
+        <div class="diagram-cap">Schéma 5 — Les 6 familles ontologiques et les 6 560 arêtes orientées (3 250 règles déterministes · 3 227 liens éditeurs · 83 héritages).</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-tag tag-red">1 · Liens Attaque &amp; Défense (2 856)</span>
+          <h4>Qui attaque quoi, et qui protège contre quoi</h4>
+          <p><code>TARGETS</code> relie une attaque à un composant IA (RAG, MCP, Edge), <code>CAUSES</code> relie une faille à un dommage, <code>MITIGATES</code> (1 305) relie les barrières ATLAS/D3FEND/800-53 aux attaques, et <code>ACHIEVES</code> relie les mesures aux objectifs de contrôle.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-amber">2 · Liens Conformité &amp; Pilotage (1 103)</span>
+          <h4>Qui doit faire quoi, pour quand, sous quelle sanction</h4>
+          <p><code>IMPOSES_ON</code> lie un article AI Act à un rôle acteur, <code>APPLIES_TO</code> à un type de système, <code>SANCTIONED_BY</code> aux amendes Art. 99/101, <code>MILESTONE_FOR</code> aux dates 2025–2028, <code>EXCEPTION_TO</code> (98) aux dérogations, et <code>EVIDENCED_BY</code> aux livrables d'audit.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-blue">3 · Liens Structure &amp; Héritage (2 147)</span>
+          <h4>Hiérarchie des textes et taxonomie des concepts</h4>
+          <p><code>PART_OF</code> reconstruit les chapitres/articles, <code>EXPRESSES</code> lie texte et norme, <code>INSTANCE_OF</code> relie les études de cas réelles (<code>AML.CS*</code>), et <code>SUBCLASS_OF</code> (83) permet à l'ancrage de remonter aux concepts parents.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-purple">4 · Ponts Inter-Référentiels (454)</span>
+          <h4>Naviguer d'un standard à l'autre</h4>
+          <p><code>MAPS_TO</code> (436) connecte NIST AI RMF ↔ ISO 42001 et ATLAS ↔ OWASP ↔ NIST 800-53 (avec relation <code>equal|subset|intersects</code>). <code>SUPERSEDES</code> et <code>RENAMED_TO</code> assurent la continuité OWASP LLM 2025 → 2026.</p>
+        </div>
+      </div>
+
+      <h3>Les 13 sources chargées (poids en nœuds)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Référentiel</th>
+              <th>Nœuds</th>
+              <th>Ce qu'il apporte</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>AI Act (UE 2024/1689) + Omnibus 2026/1744</strong></td>
+              <td class="mono">2 049</td>
+              <td>Obligations par rôle, Art. 5, Art. 50, sanctions Art. 99/101, échéances 2025–2028.</td>
+              <td><span class="pill pill-ok">Chargé</span></td>
+            </tr>
+            <tr>
+              <td><strong>NIST AI RMF · CSF 2.0 · AI 600-1 · Cyber AI · AI 100-2</strong></td>
+              <td class="mono">1 302</td>
+              <td>Gouvernance IA, profils GenAI &amp; Cyber AI (IR 8596), taxonomie attaques ML.</td>
+              <td><span class="pill pill-ok">Chargé</span></td>
+            </tr>
+            <tr>
+              <td><strong>MITRE D3FEND (466) &amp; NIST SP 800-53 r5 (344)</strong></td>
+              <td class="mono">810</td>
+              <td>Contre-mesures cyber concrètes (SIEM, DLP, filtrage, moindre privilège, intégrité).</td>
+              <td><span class="pill pill-ok">Chargé</span></td>
+            </tr>
+            <tr>
+              <td><strong>MITRE ATLAS (358) &amp; OWASP LLM/Agentic 2025–2026 (95)</strong></td>
+              <td class="mono">453</td>
+              <td>Tactiques/techniques IA, 77 incidents, 44 mitigations FR, risques LLM &amp; MCP/Agents.</td>
+              <td><span class="pill pill-ok">Chargé</span></td>
+            </tr>
+            <tr>
+              <td><strong>Ontologie pivot (<code>terminologie-v0.1</code>)</strong></td>
+              <td class="mono">123</td>
+              <td>Concepts canoniques des 6 familles + 83 liens <code>SUBCLASS_OF</code>.</td>
+              <td><span class="pill pill-ok">Chargé</span></td>
+            </tr>
+            <tr>
+              <td><strong>ISO/IEC 42001</strong></td>
+              <td class="mono">65</td>
+              <td>Identifiants publics issus du crosswalk officiel NIST uniquement (R9).</td>
+              <td><span class="pill pill-part">IDs publics</span></td>
+            </tr>
+            <tr>
+              <td><strong>ISO/IEC 27090 / ISO 27001-IA</strong></td>
+              <td class="mono">0</td>
+              <td>Normes payantes non chargées volontairement (notice R9 transparente).</td>
+              <td><span class="pill pill-no">Non chargé</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 04. RAISONNEMENT -->
+    <section id="raisonnement">
+      <div class="sec-kicker">04 · Moteur de raisonnement déterministe</div>
+      <h2>Comment le moteur évite les faux positifs et trouve les angles morts</h2>
+      <p>
+        Avant même d'interroger le graphe, le texte utilisateur (FR ou EN) est projeté dans une structure typée (<code>SystemFactSheet</code>) qui modélise l'architecture réelle et les négations.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-tag tag-blue">Extraction fine</span>
+          <h4>Compréhension des négations de contrôles</h4>
+          <p>
+            Dire <em>« sans contrôle d'accès sur le RAG »</em> ou <em>« aucun humain ne valide les virements »</em> ne supprime pas le composant <code>rag_vector_db</code> ni les <code>financial_transactions</code> : le moteur conserve le composant et enregistre un <strong>contrôle manquant</strong>. Inversement, les faux positifs lexicaux courants (<em>« importer des PDF »</em>, <em>« empreinte carbone »</em>, <em>« distributed training »</em>) sont filtrés.
+          </p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-red">Détection d'angles morts</span>
+          <h4>Démonter les faux sentiments de sécurité</h4>
+          <p>
+            Le moteur croise les <em>contrôles existants</em> avec les <em>surfaces d'attaque</em>. Exemple : SSO déclaré + RAG sans ACL → alerte <strong>« le SSO authentifie l'application mais ne cloisonne pas les chunks vectoriels »</strong>. Validation humaine &gt; 10 k€ → alerte <strong>« contournable par fractionnement (smurfing) ou changement de RIB »</strong>.
+          </p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-amber">Arbre juridique AI Act</span>
+          <h4>Qualification par rôle &amp; chaîne de valeur</h4>
+          <p>
+            Distingue <strong>Fournisseur</strong> (Art. 9–17), <strong>Déployeur</strong> (Art. 26, 26(7) CSE, 26(11) info personnes, 26(8) base UE autorités publiques, Art. 27 FRIA), <strong>Importateur</strong> (Art. 22–23), <strong>Distributeur</strong> (Art. 24), et détecte la <strong>requalification Art. 25</strong> (marque blanche ou fine-tuning substantiel). Intègre les reports du Digital Omnibus (UE) 2026/1744 (Annexe III : 2 déc. 2027 ; Annexe I : 2 août 2028).
+          </p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-purple">Isolation par modalité</span>
+          <h4>Zéro contamination croisée</h4>
+          <p>
+            Une architecture <strong>Edge Vision / Scoring tabulaire</strong> coupe automatiquement OWASP LLM/Agentic et le prompt injection. Une question <strong>défense externe (deepfake/phishing)</strong> isole MITRE ATLAS + D3FEND + NIST 800-53. Les vues <strong>Risques</strong> et <strong>Conformité</strong> restent strictement étanches.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05. LLM LOCAL -->
+    <section id="llm">
+      <div class="sec-kicker">05 · Stratégie LLM local (Apple Silicon / MLX)</div>
+      <h2>Un petit modèle rapide, zéro thinking caché et garde-fou dur</h2>
+      <p>
+        Le LLM ne sert <strong>jamais</strong> à décider du droit ni à inventer des risques. Il reçoit un JSON factuel compact issu du moteur déterministe et produit quatre formats courts : la synthèse exécutive 3 piliers (<code>/v1/overview</code>), la reformulation claire des scénarios (<code>/v1/narrate-scenarios</code>), les résumés de nœuds au clic (<code>/v1/summarize-node</code>) et les réponses CODIR en streaming SSE (<code>/v1/synthesize/stream</code>).
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Modèle MLX évalué (M1 Pro · 16 Go RAM)</th>
+              <th>Poids disque / RAM</th>
+              <th>Statut mlx_lm 0.32.2</th>
+              <th>Verdict pour Cartographe</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>mlx-community/Qwen3.5-4B-MLX-4bit</strong></td>
+              <td class="mono">2,85 Go</td>
+              <td><span class="pill pill-ok">Supporté (qwen3_5)</span></td>
+              <td><strong>Choix par défaut</strong> — meilleur compromis vitesse (~2–3 s) / qualité français &amp; JSON sans swap RAM.</td>
+            </tr>
+            <tr>
+              <td><strong>mlx-community/Qwen3.5-9B-MLX-4bit</strong></td>
+              <td class="mono">5,57 Go</td>
+              <td><span class="pill pill-ok">Supporté (qwen3_5)</span></td>
+              <td>Option qualité supérieure via <code>MLX_MODEL=...</code> (~2× plus lent, tient dans 16 Go).</td>
+            </tr>
+            <tr>
+              <td><strong>Qwen4-35B-A3B (3-bit / 4-bit)</strong></td>
+              <td class="mono">22,7 – 29,1 Go</td>
+              <td><span class="pill pill-no">Non supporté (qwen4_moe)</span></td>
+              <td>Incompatible matériellement avec 16 Go de RAM unifiée (Metal plafonne à ~10–11 Go).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Points clés AI Engineering intégrés au client LLM :</strong>
+        <ul style="margin-top:0.45rem;margin-bottom:0;">
+          <li><strong>Désactivation du mode thinking :</strong> passage explicite de <code>chat_template_kwargs: {"enable_thinking": False}</code> sur Qwen 3.5 (+ nettoyage défensif <code>&lt;think&gt;...&lt;/think&gt;</code>) pour éviter que le budget <code>max_tokens</code> ne parte en réflexion interne.</li>
+          <li><strong>Sérialisation &amp; fallback :</strong> <code>asyncio.Semaphore(1)</code> pour éviter la contention GPU Metal, bascule automatique <code>MLX → Ollama (num_ctx=4096) → Déterministe</code> en cas d'indisponibilité, et non-mise en cache des replis déterministes.</li>
+          <li><strong>Vérificateur post-LLM :</strong> chaque sortie passe par <code>verify_prose_grounding</code> qui vérifie les articles AI Act, codes techniques, montants d'amendes et clauses ISO contre une whitelist issue <em>uniquement</em> des faits prouvés (en excluant le prompt brut et les articles écartés).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 06. OCR & SECURITE -->
+    <section id="ocr">
+      <div class="sec-kicker">06 · Ingestion de documents, OCR &amp; Durcissement</div>
+      <h2>Extraction multi-formats en RAM et défenses applicatives</h2>
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-tag tag-blue">Pipeline documentaire</span>
+          <h4>Formats supportés + OCR local</h4>
+          <p>
+            Glisser-déposer ou import de <code>.pdf</code> (texte natif + bascule OCR <code>pdftoppm</code> page par page sur scans), <code>.pptx</code> (slides, notes, SmartArt + OCR sur schémas intégrés), images (<code>.png .jpg .webp .tif .bmp</code>), <code>.svg</code>, <code>.drawio</code> (y compris payloads <code>deflate+base64</code>) et <code>.md/.txt/.yaml/.json</code>. Tout s'exécute dans <code>asyncio.to_thread</code> via pipes <code>stdin → stdout</code>.
+          </p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-red">Sécurité &amp; Résilience</span>
+          <h4>Protections intégrées</h4>
+          <p>
+            Limite 16 Mo en entrée, protection anti-ZIP-bomb (48 Mo décompressés max), anti-bombe image (25 MP max), budget temps OCR borné (35 s), bind local <code>127.0.0.1</code>, CORS restreint, comparaison temps-constant sur clé API, lookup canonique du graphe sur <code>/v1/summarize-node</code>, échappement <code>&lt;/user_input&gt;</code> et caches RAM à TTL 30 min.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. UI & LIVRABLES -->
+    <section id="ui">
+      <div class="sec-kicker">07 · Interface &amp; Livrables exploitables</div>
+      <h2>Un atelier 4 onglets conçu pour les RSSI, DPO et Comex</h2>
+      <p>
+        L'interface est en HTML/CSS/ES modules natifs (zéro bundler, Cytoscape.js vendoré) avec une hiérarchie visuelle épurée en 4 onglets :
+      </p>
+      <ul>
+        <li><strong>Synthèse :</strong> vue exécutive immédiate en 3 piliers (<em>Conformité</em> · <em>Risques clés</em> · <em>Mesures prioritaires</em>), bandeaux d'alerte critique et angles morts, boutons de copie 1-clic.</li>
+        <li><strong>Risques :</strong> scénarios d'attaque pas-à-pas (Entrée → Exploitation → Impact) + barrières directes + cartographie interactive Cytoscape (vue <em>Chemins</em> et vue <em>Toile en étoile inter-référentiels</em>), surbrillance au survol.</li>
+        <li><strong>Conformité :</strong> posture AI Act, cartes d'obligations avec échéances Omnibus et livrables DPO attendus, liste explicite des articles volontairement écartés, cartographie réglementaire dédiée.</li>
+        <li><strong>Référentiels :</strong> bibliothèque filtrable en place (recherche instantanée + filtre Risques/Conformité) ouvrant chaque source officielle avec résumé clair et extrait vérifiable.</li>
+      </ul>
+      <p>
+        Depuis l'en-tête de dossier : édition en direct (<strong>Modifier</strong>), historique de session en RAM (<strong>Récentes</strong>), modale <strong>Synthèse CODIR / Question</strong> en streaming, <strong>Trace d'audit</strong>, et exports <strong>Note PDF / Imprimer</strong> + <strong>Rapport Markdown (.md)</strong>.
+      </p>
+    </section>
+
+    <!-- 08. REGLES -->
+    <section id="guardrails">
+      <div class="sec-kicker">08 · Règles non-négociables du projet (R1–R13)</div>
+      <h2>Garde-fous d'ingénierie à respecter sur chaque contribution</h2>
+      <div class="callout callout-warn">
+        <strong>À retenir avant de modifier le projet :</strong>
+        <ul style="margin-top:0.45rem;margin-bottom:0;">
+          <li><strong>R1 / R2 / R3 / R4 (Traçabilité) :</strong> zéro donnée inventée ; chaque nœud et arête porte une provenance officielle et une URL éditeur.</li>
+          <li><strong>R5 (Vérification indépendante) :</strong> exécuter <code>cartographe verify --all --strict</code> et <code>pytest -q</code> avant tout commit.</li>
+          <li><strong>R6 (Honnêteté stricte) :</strong> ne jamais promettre de couverture absolue ni utiliser de qualificatifs trompeurs de certification ou d'infaillibilité dans l'UI, les prompts ou les exports.</li>
+          <li><strong>R7 (Non-verdict juridique) :</strong> mention permanente <em>« Aide à l'analyse, pas un avis juridique »</em>.</li>
+          <li><strong>R8 (Confidentialité RAM-only) :</strong> ne jamais persister ni logger les saisies utilisateur ou documents importés.</li>
+          <li><strong>R9 (Droits d'auteur) :</strong> extraits ≤ 1 200 caractères ; zéro reproduction de texte normatif payant ISO.</li>
+          <li><strong>R13 (Vocabulaire) :</strong> distinguer <em>sûreté (safety)</em> vs <em>cybersécurité (security)</em> et <em>objectif de contrôle</em> vs <em>mesure</em>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 09. QUICKSTART -->
+    <section id="quickstart">
+      <div class="sec-kicker">09 · Démarrage rapide &amp; Scénarios de démo</div>
+      <h2>Lancer l'atelier en local en une commande</h2>
+      <pre><span class="cm"># 1. Lancer MLX (Qwen3.5-4B-MLX-4bit) + API/UI sur http://127.0.0.1:8080</span>
+./start_demo.sh
+
+<span class="cm"># 2. Vérifier l'intégrité des 12 sources chargées vs fichiers bruts</span>
+.venv/bin/cartographe verify --all --strict
+
+<span class="cm"># 3. Lancer la suite de tests (contrats, propriétés, raisonnement, régressions)</span>
+.venv/bin/pytest -q</pre>
+
+      <h3>3 scénarios recommandés pour démontrer le projet</h3>
+      <div class="grid-3">
+        <div class="card">
+          <span class="card-tag tag-red">Démo 1 · Agentic &amp; Angles morts</span>
+          <h4>Banque + RAG + MCP ERP</h4>
+          <p>SSO actif mais sans ACL RAG, validation humaine &gt; 10 k€ → révèle 2 angles morts subtils, trifecta <code>T-01/T-02/T-03</code> et zéro faux positif haut risque.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-amber">Démo 2 · Piège Art. 25</span>
+          <h4>SaaS RH US fine-tuné + marque blanche</h4>
+          <p>Détecte Annexe III (2 déc. 2027) + requalification Fournisseur <code>Art. 25</code>, cumule Déployeur (<code>Art. 26(7)</code> CSE) &amp; Fournisseur (<code>Art. 9–16</code>) + notices ISO/RGPD.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-green">Démo 3 · SecOps &amp; Shadow AI</span>
+          <h4>SOC SIEM/EDR open-weights + ChatGPT</h4>
+          <p>Traite 2 sujets en parallèle : D3FEND + NIST 800-53 + supply chain <code>safetensors</code> + Shadow AI (<code>T-09</code>) + toile inter-référentiels.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Cartographe · Documentation d'onboarding AI Engineering</span>
+      <span>Aide à l'analyse, pas un avis juridique · Exécution locale RAM-only</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

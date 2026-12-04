@@ -116,8 +116,13 @@ class LLMClient:
             r = await self._client().get(f"{self.mlx_url}/v1/models", timeout=0.35)
             if r.status_code == 200:
                 data = r.json().get("data") or []
-                if data and isinstance(data[0], dict) and data[0].get("id"):
-                    self._resolved_mlx_model = str(data[0]["id"])
+                ids = [str(m.get("id")) for m in data if isinstance(m, dict) and m.get("id")]
+                if self.mlx_model and self.mlx_model in ids:
+                    self._resolved_mlx_model = self.mlx_model
+                elif self.mlx_model:
+                    self._resolved_mlx_model = self.mlx_model
+                elif ids:
+                    self._resolved_mlx_model = ids[0]
                 else:
                     self._resolved_mlx_model = self.mlx_model
                 self._mlx_ok = True
