@@ -27,10 +27,10 @@ def _sanitize_user_input(raw: str) -> str:
 
 
 def _extract_json_object(raw: str) -> dict[str, Any] | None:
-    """Parse un objet JSON même entouré de balises markdown ```json ... ``` (cas fréquent MLX)."""
+    """Parse un objet JSON même entouré de balises markdown ```json ... ``` ou <think>...</think>."""
     if not raw:
         return None
-    txt = raw.strip()
+    txt = re.sub(r"<think>.*?</think>", "", raw, flags=re.S | re.I).strip()
     if txt.startswith("```"):
         txt = re.sub(r"^```(?:json)?\s*", "", txt, flags=re.I)
         txt = re.sub(r"\s*```$", "", txt)
@@ -194,6 +194,7 @@ class LLMClient:
                         "temperature": 0.12,
                         "max_tokens": max_tokens,
                         "stream": True,
+                        "chat_template_kwargs": {"enable_thinking": False},
                         "messages": messages,
                     }
                     async with self._client().stream(
@@ -308,6 +309,7 @@ class LLMClient:
                         "messages": [{"role": "user", "content": "ok"}],
                         "temperature": 0,
                         "max_tokens": 1,
+                        "chat_template_kwargs": {"enable_thinking": False},
                     },
                     timeout=15.0,
                 )
@@ -370,6 +372,7 @@ class LLMClient:
                         "model": mlx_model,
                         "temperature": 0.0,
                         "max_tokens": max_tokens,
+                        "chat_template_kwargs": {"enable_thinking": False},
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": wrapped_user},

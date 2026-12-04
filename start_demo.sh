@@ -9,7 +9,7 @@ VENV_BIN="$ROOT_DIR/.venv/bin"
 MLX_PORT="${MLX_PORT:-8088}"
 APP_PORT="${PORT:-8080}"
 APP_HOST="${HOST:-127.0.0.1}"
-MLX_MODEL="${MLX_MODEL:-mlx-community/Qwen2.5-3B-Instruct-4bit}"
+MLX_MODEL="${MLX_MODEL:-mlx-community/Qwen3.5-4B-MLX-4bit}"
 
 echo "=== Cartographe — Préparation de la démonstration locale ==="
 

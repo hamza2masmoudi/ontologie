@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     # LLM Provider ("auto" = MLX Apple Silicon en priorité si actif, sinon Ollama qwen2.5:3b)
     llm_provider: str = Field(default="auto", alias="LLM_PROVIDER")
     mlx_url: str = Field(default="http://127.0.0.1:8088", alias="MLX_URL")
-    mlx_model: str = Field(default="mlx-community/Qwen2.5-3B-Instruct-4bit", alias="MLX_MODEL")
+    mlx_model: str = Field(default="mlx-community/Qwen3.5-4B-MLX-4bit", alias="MLX_MODEL")
     ollama_url: str = Field(default="http://localhost:11434", alias="OLLAMA_URL")
     ollama_model: str = Field(default="qwen2.5:3b", alias="OLLAMA_MODEL")
     openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
