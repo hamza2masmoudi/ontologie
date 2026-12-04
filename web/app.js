@@ -1684,7 +1684,12 @@ function openModal(item, referentiel) {
     const excerptText = item.source_excerpt || 'Extrait non affiché (licence restrictive ou référence d\'indexation uniquement).';
     document.getElementById('modal-excerpt').textContent = excerptText;
     const excerptDetails = document.getElementById('modal-excerpt-details');
-    if (excerptDetails) excerptDetails.open = false;
+    if (excerptDetails) {
+        excerptDetails.hidden = false;
+        excerptDetails.open = false;
+        const sumTitle = excerptDetails.querySelector('summary');
+        if (sumTitle) sumTitle.textContent = "Voir l'extrait officiel ▾";
+    }
 
     document.getElementById('modal-ref').textContent = `Réf. : ${item.source_ref || '—'}`;
     document.getElementById('modal-version').textContent = `Version : ${item.badges?.version || '—'}`;
@@ -1862,7 +1867,19 @@ function openArchitectureConceptModal(nodeMeta, analysis) {
 
     document.getElementById('modal-excerpt').textContent = detailsText;
     const excerptDetails = document.getElementById('modal-excerpt-details');
-    if (excerptDetails) excerptDetails.open = false;
+    if (excerptDetails) {
+        excerptDetails.open = false;
+        const sumTitle = excerptDetails.querySelector('summary');
+        if (isRootContext && detailsText) {
+            excerptDetails.hidden = false;
+            if (sumTitle) sumTitle.textContent = 'Éléments détectés dans votre saisie ▾';
+        } else if (!isRootContext && detailsText.startsWith('Scénarios reliés')) {
+            excerptDetails.hidden = false;
+            if (sumTitle) sumTitle.textContent = 'Scénarios reliés à cette surface ▾';
+        } else {
+            excerptDetails.hidden = true;
+        }
+    }
 
     document.getElementById('modal-ref').textContent = isRootContext ? 'Source : Fiche d\'architecture (FactSheet)' : 'Source : Modélisation Cartographe';
     document.getElementById('modal-version').textContent = '';
