@@ -30,6 +30,7 @@ from cartographe.ingest.parsers.tier2 import (
 )
 from cartographe.review import apply_human_reviews
 from cartographe.models import (
+    FAMILY_SPECIFIC_FIELDS,
     AssertedBy,
     EdgeBase,
     EdgeType,
@@ -77,22 +78,33 @@ def load_concept_nodes_and_edges(concepts_dir: Path | None = None) -> tuple[list
             prov = Provenance(
                 source_id=c.get("source_id", "terminologie-v0.1"),
                 source_version="0.1",
-                source_ref="§4",
+                source_ref=c.get("source_ref", "§4"),
                 source_url="file://docs/terminologie.md",
                 asserted_by=AssertedBy(c.get("asserted_by", "spec")),
                 review_status=ReviewStatus(c.get("review_status", "needs_human_review")),
+                valid_from=c.get("valid_from"),
+                valid_to=c.get("valid_to"),
             )
+            # Hydrater tous les attributs métier propres à la famille depuis le YAML
+            family_kwargs: dict[str, Any] = {}
+            for fname in FAMILY_SPECIFIC_FIELDS.get(fam, ()):
+                if fname in c and c[fname] is not None:
+                    family_kwargs[fname] = c[fname]
+            # Conserver authority si renseigné (utile pour traçabilité même hors Element)
+            if "authority" in c and c["authority"] is not None:
+                family_kwargs.setdefault("authority", c["authority"])
+
             nodes.append(NodeBase(
                 id=cid,
                 label_fr=c["label_fr"],
                 label_en=c.get("label_en"),
                 aliases=c.get("aliases", []),
                 definition=c.get("definition"),
-                authority=c.get("authority"),
                 family=fam,
                 kind=kind,
                 text=(c.get("definition") or c["label_fr"])[:1200],
                 provenance=prov,
+                **family_kwargs,
             ))
             if c.get("parent"):
                 parent_links.append((cid, c["parent"]))

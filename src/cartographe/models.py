@@ -190,6 +190,7 @@ class NodeBase(BaseModel):
     object: Optional[str] = None
     condition: Optional[str] = None
     exception: Optional[str] = None
+    granularity: Optional[Literal["texte_source", "enonce_deontique", "cadre_methodologique", "recommandation", "politique_interne", "acte_modificatif"]] = None
 
     # Acteur
     name: Optional[str] = None
@@ -199,6 +200,8 @@ class NodeBase(BaseModel):
     role_label: Optional[str] = None
     role_description: Optional[str] = None
     source_authority: Optional[str] = None
+    liability_scope: Optional[str] = None
+    key_articles: list[str] = Field(default_factory=list)
 
     # SystemeIA
     description: Optional[str] = None
@@ -235,6 +238,7 @@ class NodeBase(BaseModel):
     risk_level: Optional[str] = None
     prohibited_use_name: Optional[str] = None
     prohibited_article: Optional[str] = None
+    mitigable: Optional[bool] = None
     incident_name: Optional[str] = None
     incident_gravity: Optional[Literal["non_grave", "grave"]] = None
     incident_date: Optional[str] = None
@@ -245,6 +249,7 @@ class NodeBase(BaseModel):
     framework: Optional[Literal["NIST_AI_RMF", "NIST_CSF", "ISO_42001", "EBIOS", "Interne", "ATLAS", "OWASP", "D3FEND", "NIST_800-53"]] = None
     control_impl_name: Optional[str] = None
     impl_type: Optional[Literal["technique", "organisationnelle", "physique", "contractuelle"]] = None
+    defense_layer: Optional[Literal["gouvernance", "donnees", "modele", "application_agent", "infrastructure", "preuve_audit"]] = None
     evidence_name: Optional[str] = None
     evidence_format: Optional[Literal["document", "log", "test_report", "certificat", "attestation", "autre"]] = None
 
@@ -275,6 +280,54 @@ class NodeBase(BaseModel):
     # Commun
     lifecycle_phase: Optional[LifecyclePhase] = None
     platforms: list[str] = Field(default_factory=list)
+
+    def family_attributes(self) -> dict[str, Any]:
+        """Retourne uniquement les propriétés métier renseignées spécifiques à la famille du nœud."""
+        fields = FAMILY_SPECIFIC_FIELDS.get(self.family, ())
+        out: dict[str, Any] = {}
+        for fname in fields:
+            val = getattr(self, fname, None)
+            if val is not None and val != [] and val != "":
+                out[fname] = val
+        return out
+
+
+FAMILY_SPECIFIC_FIELDS: dict[Family, tuple[str, ...]] = {
+    Family.ELEMENT: (
+        "number", "title", "force", "authority", "subject", "object",
+        "condition", "exception", "granularity", "lifecycle_phase", "platforms",
+    ),
+    Family.ACTEUR: (
+        "name", "legal_form", "identifier", "entity_type", "role_label",
+        "role_description", "source_authority", "liability_scope", "key_articles", "lifecycle_phase",
+    ),
+    Family.SYSTEME_IA: (
+        "description", "intended_use", "autonomy_level", "model_type", "modality",
+        "app_type", "planning_capability", "tool_use", "memory", "role_in_lifecycle",
+        "sensitivity_schema", "sensitivity_level", "context", "sector",
+        "risk_class_label", "article", "defeasible", "lifecycle_phase", "platforms",
+    ),
+    Family.VOLET_ATTAQUE: (
+        "tactic_name", "technique_name", "platform", "lifecycle_phase_attack",
+        "is_subtechnique", "vulnerability_name", "cwe_id", "harm_name", "severity",
+        "risk_scenario_name", "gravity", "likelihood", "risk_level",
+        "prohibited_use_name", "prohibited_article", "mitigable",
+        "incident_name", "incident_gravity", "incident_date", "source_case_study",
+        "lifecycle_phase", "platforms",
+    ),
+    Family.VOLET_DEFENSE: (
+        "control_objective_name", "framework", "control_impl_name", "impl_type",
+        "defense_layer", "evidence_name", "evidence_format", "lifecycle_phase", "platforms",
+    ),
+    Family.PILOTAGE: (
+        "sanction_name", "max_amount_eur", "max_turnover_percent", "sanction_target",
+        "sanction_article", "milestone_name", "milestone_date", "regulation",
+        "milestone_type", "exception_name", "exception_condition", "exception_defeasible",
+        "kri_name", "kri_metric", "kri_threshold", "risk_acceptance_name",
+        "residual_risk_level", "approver", "acceptance_date", "finding_name",
+        "finding_severity", "finding_status", "lifecycle_phase",
+    ),
+}
 
 
 # ===== ARÊTES =====

@@ -131,3 +131,53 @@ def test_summarize_node_endpoint_uses_canonical_node_text():
         assert r.status_code == 200
         data = r.json()
         assert data.get("summary")
+
+
+def test_concepts_have_typed_family_attributes_and_subclass_edges():
+    from cartographe.ingest.loader import load_concept_nodes_and_edges
+    from ontology.validate import validate_concepts
+
+    vres = validate_concepts()
+    assert vres.ok, f"validate_concepts errors: {vres.errors}"
+
+    nodes, edges = load_concept_nodes_and_edges()
+    by_id = {n.id: n for n in nodes}
+
+    # Acteur
+    assert by_id["concept:Acteur:Fournisseur"].liability_scope == "conception_mise_sur_marche_conformite_ce"
+    assert "Art. 16" in by_id["concept:Acteur:Fournisseur"].key_articles
+    assert by_id["concept:Acteur:IdentiteNonHumaine"].entity_type == "non_human_identity"
+
+    # Element
+    assert by_id["concept:Element:Norm"].granularity == "enonce_deontique"
+    assert by_id["concept:Element:AmendingAct"].provenance.valid_from == "2026-07-27"
+
+    # SystemeIA
+    assert by_id["concept:SystemeIA:Agent"].planning_capability is True
+    assert by_id["concept:SystemeIA:Agent"].tool_use is True
+    assert by_id["concept:SystemeIA:Component:ServeurMCP"].role_in_lifecycle == "serveur_mcp"
+    assert by_id["concept:SystemeIA:RiskClass:HautRisque"].defeasible is True
+
+    # VoletAttaque
+    assert by_id["concept:VoletAttaque:ProhibitedUse:ScoringSocial"].mitigable is False
+    assert by_id["concept:VoletAttaque:Technique:PromptInjection"].severity == "critique"
+
+    # VoletDefense
+    assert by_id["concept:VoletDefense:ControlImplementation:LeastPrivilege"].impl_type == "technique"
+    assert by_id["concept:VoletDefense:ControlImplementation:HumanOversight"].impl_type == "organisationnelle"
+    assert by_id["concept:VoletDefense:EvidenceType:LogAudit"].evidence_format == "log"
+
+    # Pilotage
+    assert by_id["concept:Pilotage:Sanction:Art99_4_PractiquesInterdites"].max_amount_eur == 35000000
+    assert by_id["concept:Pilotage:Sanction:Art99_4_PractiquesInterdites"].max_turnover_percent == 7.0
+    assert by_id["concept:Pilotage:Milestone:Omnibus_HautRisqueAnnexeIII"].milestone_date == "2027-12-02"
+    assert by_id["concept:Pilotage:Milestone:Omnibus_HautRisqueAnnexeIII"].regulation == "Omnibus"
+    assert by_id["concept:Pilotage:Exception:Art6_3_ExceptionHautRisque"].exception_defeasible is True
+
+    # Chaque concept porte au moins un attribut métier propre à sa famille
+    for n in nodes:
+        attrs = n.family_attributes()
+        assert attrs, f"Concept sans attributs métier: {n.id}"
+
+    # Nouvelles arêtes SUBCLASS_OF générées depuis parent:
+    assert len(edges) >= 80

@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-from cartographe.models import AssertedBy, EdgeBase, EdgeType, NodeBase
+from cartographe.models import FAMILY_SPECIFIC_FIELDS, AssertedBy, EdgeBase, EdgeType, Family, NodeBase
 
 SCHEMA_DIR = Path(__file__).parent / "schema"
 CONCEPTS_DIR = Path(__file__).parent / "concepts"
@@ -116,6 +116,11 @@ def validate_concepts(concepts_dir: Path = CONCEPTS_DIR, schema_dir: Path = SCHE
                 res.add_error(f"{cid}: source_id manquant")
             if c.get("review_status") not in ("validated", "unreviewed", "needs_human_review"):
                 res.add_error(f"{cid}: review_status invalide '{c.get('review_status')}'")
+            # Vérifier que chaque concept porte au moins un attribut métier propre à sa famille (hors 'authority' générique)
+            fam_enum = Family(parts[1])
+            specific_keys = [k for k in FAMILY_SPECIFIC_FIELDS.get(fam_enum, ()) if k != "authority"]
+            if not any(c.get(k) not in (None, "", []) for k in specific_keys):
+                res.add_error(f"{cid}: aucun attribut métier spécifique à la famille {fam_enum.value}")
             if c.get("parent"):
                 parent_map[cid] = c["parent"]
 

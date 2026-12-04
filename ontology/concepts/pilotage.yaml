@@ -1,5 +1,12 @@
 # ontology/concepts/pilotage.yaml
 # Concepts canoniques famille Pilotage — source: terminologie.md §4 (Glossaire canonique) + extensions
+# Attributs propres à la famille Pilotage (schema/kinds.yaml & models.py) :
+#   - Sanction       : sanction_name, max_amount_eur, max_turnover_percent, sanction_target, sanction_article
+#   - Milestone      : milestone_name, milestone_date, regulation (AI_Act|Omnibus|Autre), milestone_type, valid_from, valid_to
+#   - Exception      : exception_name, exception_condition, exception_defeasible
+#   - KRI            : kri_name, kri_metric, kri_threshold
+#   - RiskAcceptance : risk_acceptance_name, residual_risk_level, approver
+#   - Finding        : finding_name, finding_severity, finding_status
 # asserted_by: spec, source_id: terminologie-v0.1
 
 concepts:
@@ -10,6 +17,9 @@ concepts:
     definition: "Conséquence administrative attachée à la violation d'une norme (AI Act Art. 99). Attachée à la Norme, jamais au système."
     authority: "AI Act Art. 99"
     rationale: "C6, R3 : sanction liée à la Norme ; paliers avec plafonds extraits du texte"
+    sanction_name: "Sanction administrative pécuniaire"
+    sanction_target: "personne_morale"
+    sanction_article: "Art. 99"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
@@ -22,6 +32,9 @@ concepts:
     definition: "Événement juridique daté (mise sur le marché, mise en service, début d'application). ≠ phase technique (C8)."
     authority: "AI Act Art. 3(9), 3(11) ; Omnibus"
     rationale: "C8 : jalons datés pour as_of ; Omnibus modifie dates (valid_from/valid_to)"
+    milestone_name: "Jalon réglementaire daté"
+    regulation: "AI_Act"
+    milestone_type: "debut_application"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
@@ -34,6 +47,9 @@ concepts:
     definition: "Dérogation conditionnelle à une norme (Excel onglet 3, AI Act Art. 6(3)). Modèle défaisable."
     authority: "Excel interne ; AI Act Art. 6(3)"
     rationale: "QUALIFIES_AS defeasible=true pour Art. 6(3) ; EXCEPTION_TO vers Norm"
+    exception_name: "Dérogation conditionnelle"
+    exception_condition: "Condition légale ou interne documentée avant mise en service"
+    exception_defeasible: true
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
@@ -46,6 +62,10 @@ concepts:
     definition: "Indicateur quantitatif ou qualitatif surveillant l'évolution d'un risque."
     authority: "EBIOS RM ; ISO 31000 ; NIST AI RMF"
     rationale: "Pilotage continu ; MEASURE 1.1 NIST AI RMF"
+    kri_name: "Indicateur de risque clé IA"
+    kri_metric: "Taux de dérive, faux négatifs, tentatives d'injection bloquées"
+    kri_threshold: "Seuil d'alerte défini par le comité risques"
+    lifecycle_phase: "exploitation_surveillance"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "unreviewed"
@@ -57,6 +77,10 @@ concepts:
     definition: "Décision formelle d'accepter un risque résiduel après traitement."
     authority: "ISO 31000 ; EBIOS RM ; AI Act (responsabilité déployeur)"
     rationale: "Traçabilité décision ; approbateur, date, niveau résiduel"
+    risk_acceptance_name: "Décision d'acceptation du risque résiduel"
+    residual_risk_level: "acceptable_sous_conditions"
+    approver: "Direction / RSSI / DPO"
+    lifecycle_phase: "verification_validation"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "unreviewed"
@@ -68,66 +92,98 @@ concepts:
     definition: "Constat d'audit ou de revue (mineur, majeur, critique) avec statut de traitement."
     authority: "ISO 42001 ; audit interne ; AI Act évaluation conformité"
     rationale: "Boucle de rétroaction ; statut ouvert/en_cours/resolu/accepte"
+    finding_name: "Constat d'audit IA × Cyber"
+    finding_severity: "majeur"
+    finding_status: "ouvert"
+    lifecycle_phase: "verification_validation"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "unreviewed"
 
-  # Sanctions AI Act Art. 99 (paliers)
+  # Sanctions AI Act Art. 99 (paliers chiffrés)
   - id: "concept:Pilotage:Sanction:Art99_4_PractiquesInterdites"
-    label_fr: "Sanction pratiques interdites (Art. 99(4))"
-    label_en: "Sanction Prohibited Practices (Art. 99(4))"
-    aliases: ["Art. 99(4)", "sanction Art. 5", "amende pratiques interdites"]
+    parent: "concept:Pilotage:Sanction"
+    label_fr: "Sanction pratiques interdites (Art. 99(3))"
+    label_en: "Sanction Prohibited Practices (Art. 99(3))"
+    aliases: ["Art. 99(3)", "Art. 99(4)", "sanction Art. 5", "amende pratiques interdites"]
     definition: "Non-respect Art. 5 (pratiques interdites) : jusqu'à 35 M€ ou 7 % CA mondial annuel."
-    authority: "AI Act Art. 99(4)"
+    authority: "AI Act Art. 99(3)"
     rationale: "Plafond maximal extrait du texte ; SANCTIONED_BY Norms Art. 5"
+    sanction_name: "Plafond maximal — Pratiques interdites Art. 5"
+    max_amount_eur: 35000000
+    max_turnover_percent: 7.0
+    sanction_target: "personne_morale"
+    sanction_article: "Art. 99(3)"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Sanction:Art99_5_ObligationsFournisseurs"
-    label_fr: "Sanction obligations fournisseurs (Art. 99(5))"
-    label_en: "Sanction Provider Obligations (Art. 99(5))"
-    aliases: ["Art. 99(5)", "sanction fournisseurs", "amende obligations"]
-    definition: "Non-respect obligations fournisseurs (Art. 8-15, 25, 43, 47, 48) : jusqu'à 15 M€ ou 3 % CA."
-    authority: "AI Act Art. 99(5)"
+    parent: "concept:Pilotage:Sanction"
+    label_fr: "Sanction obligations haut risque & transparence (Art. 99(4))"
+    label_en: "Sanction High-Risk & Transparency Obligations (Art. 99(4))"
+    aliases: ["Art. 99(4)", "Art. 99(5)", "sanction fournisseurs", "amende obligations"]
+    definition: "Non-respect obligations haut risque / transparence (Art. 16, 22–26, 50) : jusqu'à 15 M€ ou 3 % CA."
+    authority: "AI Act Art. 99(4)"
     rationale: "Palier intermédiaire ; SANCTIONED_BY Norms correspondantes"
+    sanction_name: "Palier intermédiaire — Obligations opérateurs & transparence"
+    max_amount_eur: 15000000
+    max_turnover_percent: 3.0
+    sanction_target: "personne_morale"
+    sanction_article: "Art. 99(4)"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Sanction:Art99_6_ObligationsAutres"
-    label_fr: "Sanction autres obligations (Art. 99(6))"
-    label_en: "Sanction Other Obligations (Art. 99(6))"
-    aliases: ["Art. 99(6)", "sanction déployeurs", "amende autres"]
-    definition: "Non-respect autres obligations (déployeurs, importateurs, etc.) : jusqu'à 7,5 M€ ou 1 % CA."
-    authority: "AI Act Art. 99(6)"
+    parent: "concept:Pilotage:Sanction"
+    label_fr: "Sanction informations inexactes / autres (Art. 99(5))"
+    label_en: "Sanction Inaccurate Information (Art. 99(5))"
+    aliases: ["Art. 99(5)", "Art. 99(6)", "sanction déployeurs", "amende autres"]
+    definition: "Fourniture d'informations inexactes, incomplètes ou trompeuses aux autorités : jusqu'à 7,5 M€ ou 1 % CA."
+    authority: "AI Act Art. 99(5)"
     rationale: "Palier inférieur ; SANCTIONED_BY Norms correspondantes"
+    sanction_name: "Palier inférieur — Informations inexactes aux autorités"
+    max_amount_eur: 7500000
+    max_turnover_percent: 1.0
+    sanction_target: "personne_morale"
+    sanction_article: "Art. 99(5)"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Sanction:Art99_7_FaussesDeclarations"
-    label_fr: "Sanction fausses déclarations (Art. 99(7))"
-    label_en: "Sanction False Declarations (Art. 99(7))"
+    parent: "concept:Pilotage:Sanction"
+    label_fr: "Sanction fausses déclarations (Art. 99(5))"
+    label_en: "Sanction False Declarations (Art. 99(5))"
     aliases: ["Art. 99(7)", "fausses déclarations", "amende déclarations"]
-    definition: "Fausses déclarations aux autorités : jusqu'à 7,5 M€ ou 1 % CA."
-    authority: "AI Act Art. 99(7)"
+    definition: "Fausses déclarations aux organismes notifiés ou autorités nationales : jusqu'à 7,5 M€ ou 1 % CA."
+    authority: "AI Act Art. 99(5)"
     rationale: "Sanction spécifique ; SANCTIONED_BY Norms transparence/notification"
+    sanction_name: "Fausses déclarations aux autorités & organismes notifiés"
+    max_amount_eur: 7500000
+    max_turnover_percent: 1.0
+    sanction_target: "personne_morale"
+    sanction_article: "Art. 99(5)"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Sanction:Art99_8_RèglePME"
-    label_fr: "Règle PME (Art. 99(8))"
-    label_en: "SME Rule (Art. 99(8))"
-    aliases: ["Art. 99(8)", "règle PME", "PME amende réduite"]
-    definition: "Pour les PME : le plafond est le plus bas entre le pourcentage du CA et le montant fixe."
-    authority: "AI Act Art. 99(8)"
+    parent: "concept:Pilotage:Sanction"
+    label_fr: "Règle PME & start-up (Art. 99(6))"
+    label_en: "SME Rule (Art. 99(6))"
+    aliases: ["Art. 99(6)", "Art. 99(8)", "règle PME", "PME amende réduite"]
+    definition: "Pour les PME et start-up : le plafond est le plus bas entre le pourcentage du CA et le montant fixe."
+    authority: "AI Act Art. 99(6)"
     rationale: "Règle extraite du texte ; s'applique à tous paliers"
+    sanction_name: "Règle de proportionnalité PME / Start-up"
+    sanction_target: "pme"
+    sanction_article: "Art. 99(6)"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
@@ -135,109 +191,165 @@ concepts:
 
   # Jalons juridiques AI Act + Omnibus
   - id: "concept:Pilotage:Milestone:EntreeVigueurAIAct"
+    parent: "concept:Pilotage:Milestone"
     label_fr: "Entrée en vigueur AI Act"
     label_en: "AI Act Entry into Force"
     aliases: ["entrée en vigueur", "2024-08-01", "jour 0"]
     definition: "Entrée en vigueur du règlement : 1er août 2024 (JO L 2024/1689)."
     authority: "AI Act Art. 113"
     rationale: "MILESTONE_FOR Norms/Provisions AI Act ; valid_from = 2024-08-01"
+    milestone_name: "Entrée en vigueur du Règlement (UE) 2024/1689"
+    milestone_date: "2024-08-01"
+    regulation: "AI_Act"
+    milestone_type: "debut_application"
+    valid_from: "2024-08-01"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Milestone:ApplicationInterdictions"
-    label_fr: "Application interdictions Art. 5"
-    label_en: "Prohibitions Application (Art. 5)"
+    parent: "concept:Pilotage:Milestone"
+    label_fr: "Application interdictions Art. 5 & Maîtrise Art. 4"
+    label_en: "Prohibitions & AI Literacy Application (Art. 4–5)"
     aliases: ["interdictions applicables", "Art. 5 applicable", "2025-02-02"]
-    definition: "Interdictions Art. 5 applicables 6 mois après entrée en vigueur : 2 février 2025."
+    definition: "Interdictions Art. 5 et maîtrise IA Art. 4 applicables 6 mois après entrée en vigueur : 2 février 2025."
     authority: "AI Act Art. 113"
     rationale: "MILESTONE_FOR ProhibitedUse Art. 5 ; valid_from = 2025-02-02"
+    milestone_name: "Application Chapitres I & II (Art. 4 & Art. 5)"
+    milestone_date: "2025-02-02"
+    regulation: "AI_Act"
+    milestone_type: "debut_application"
+    valid_from: "2025-02-02"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Milestone:ApplicationGPAI"
-    label_fr: "Application GPAI (Art. 51-56)"
+    parent: "concept:Pilotage:Milestone"
+    label_fr: "Application GPAI (Art. 51–56) & Gouvernance"
     label_en: "GPAI Provisions Application"
     aliases: ["GPAI applicable", "modèles usage général", "2025-08-02"]
-    definition: "Dispositions GPAI (Art. 51-56) applicables 12 mois après entrée en vigueur : 2 août 2025."
+    definition: "Dispositions GPAI (Art. 51–56) et sanctions Art. 99 applicables 12 mois après entrée en vigueur : 2 août 2025."
     authority: "AI Act Art. 113"
     rationale: "MILESTONE_FOR RiskClass:ModeleUsageGeneral ; valid_from = 2025-08-02"
+    milestone_name: "Application obligations modèles GPAI (Art. 51–56)"
+    milestone_date: "2025-08-02"
+    regulation: "AI_Act"
+    milestone_type: "debut_application"
+    valid_from: "2025-08-02"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Milestone:ApplicationHautRisqueAnnexeIII"
-    label_fr: "Application haut risque Annexe III"
-    label_en: "High-risk Annex III Application"
-    aliases: ["haut risque Annexe III", "2026-08-02", "36 mois"]
-    definition: "Systèmes haut risque Annexe III applicables 36 mois après entrée en vigueur : 2 août 2026."
+    parent: "concept:Pilotage:Milestone"
+    label_fr: "Application haut risque Annexe III (échéance initiale)"
+    label_en: "High-risk Annex III Application (Initial)"
+    aliases: ["haut risque Annexe III", "2026-08-02", "24 mois"]
+    definition: "Échéance initiale Annexe III (2 août 2026) — reportée au 2 décembre 2027 par Omnibus (UE) 2026/1744."
     authority: "AI Act Art. 113"
-    rationale: "MILESTONE_FOR RiskClass:HautRisque (Annexe III) ; valid_from = 2026-08-02"
+    rationale: "MILESTONE_FOR RiskClass:HautRisque (Annexe III) ; remplacée par Omnibus"
+    milestone_name: "Échéance initiale Annexe III (avant report Omnibus)"
+    milestone_date: "2026-08-02"
+    regulation: "AI_Act"
+    milestone_type: "debut_application"
+    valid_from: "2026-08-02"
+    valid_to: "2026-07-26"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Milestone:ApplicationHautRisqueAnnexeI"
-    label_fr: "Application haut risque Annexe I"
-    label_en: "High-risk Annex I Application"
-    aliases: ["haut risque Annexe I", "2027-08-02", "48 mois"]
-    definition: "Systèmes haut risque Annexe I (produits réglementés) applicables 48 mois : 2 août 2027."
+    parent: "concept:Pilotage:Milestone"
+    label_fr: "Application haut risque Annexe I (échéance initiale)"
+    label_en: "High-risk Annex I Application (Initial)"
+    aliases: ["haut risque Annexe I", "2027-08-02", "36 mois"]
+    definition: "Échéance initiale Annexe I (produits réglementés, 2 août 2027) — reportée au 2 août 2028 par Omnibus (UE) 2026/1744."
     authority: "AI Act Art. 113"
-    rationale: "MILESTONE_FOR RiskClass:HautRisque (Annexe I) ; valid_from = 2027-08-02"
+    rationale: "MILESTONE_FOR RiskClass:HautRisque (Annexe I) ; remplacée par Omnibus"
+    milestone_name: "Échéance initiale Annexe I (avant report Omnibus)"
+    milestone_date: "2027-08-02"
+    regulation: "AI_Act"
+    milestone_type: "debut_application"
+    valid_from: "2027-08-02"
+    valid_to: "2026-07-26"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
-  # Omnibus 2026/1744 - modifications de jalons (contrôles de cohérence mission)
+  # Omnibus 2026/1744 — modifications de jalons
   - id: "concept:Pilotage:Milestone:Omnibus_EntreeVigueur"
+    parent: "concept:Pilotage:Milestone"
     label_fr: "Omnibus entrée en vigueur"
     label_en: "Omnibus Entry into Force"
     aliases: ["Omnibus 2026/1744", "2026-07-27", "JO 2026-07-24"]
     definition: "Règlement (UE) 2026/1744 publié au JO le 24 juillet 2026, en vigueur le 27 juillet 2026 (CELEX 32026R1744)."
     authority: "Règlement (UE) 2026/1744"
     rationale: "AmendingAct ; MODIFIES jalons AI Act ; valid_from = 2026-07-27"
+    milestone_name: "Entrée en vigueur Digital Omnibus (UE) 2026/1744"
+    milestone_date: "2026-07-27"
+    regulation: "Omnibus"
+    milestone_type: "debut_application"
+    valid_from: "2026-07-27"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Milestone:Omnibus_InterdictionsNouvelles"
+    parent: "concept:Pilotage:Milestone"
     label_fr: "Nouvelles interdictions Omnibus applicables"
     label_en: "Omnibus New Prohibitions Applicable"
-    aliases: ["nouvelles interdictions", "2026-12-02", "6 mois Omnibus"]
-    definition: "Nouvelles pratiques interdites (Omnibus) applicables dès 2026-12-02 (contrôle cohérence mission)."
+    aliases: ["nouvelles interdictions", "2026-12-02", "Art. 5(1)(ba)/(bb)"]
+    definition: "Nouvelles pratiques interdites (Omnibus Art. 5(1)(ba)/(bb) NCII/CSAM) applicables dès le 2 décembre 2026."
     authority: "Règlement (UE) 2026/1744"
     rationale: "MILESTONE_FOR nouvelles ProhibitedUse ; valid_from = 2026-12-02"
+    milestone_name: "Application nouvelles interdictions Art. 5(1)(ba)/(bb)"
+    milestone_date: "2026-12-02"
+    regulation: "Omnibus"
+    milestone_type: "debut_application"
+    valid_from: "2026-12-02"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Milestone:Omnibus_HautRisqueAnnexeIII"
+    parent: "concept:Pilotage:Milestone"
     label_fr: "Haut risque Annexe III (Omnibus)"
     label_en: "High-risk Annex III (Omnibus)"
     aliases: ["Annexe III Omnibus", "2027-12-02", "report Omnibus"]
-    definition: "Haut risque Annexe III reporté au 2027-12-02 par Omnibus (contrôle cohérence mission)."
+    definition: "Haut risque Annexe III reporté au 2 décembre 2027 par le Règlement Omnibus (UE) 2026/1744."
     authority: "Règlement (UE) 2026/1744"
-    rationale: "MODIFIES Milestone:ApplicationHautRisqueAnnexeIII ; valid_to ancien, valid_from nouveau"
+    rationale: "MODIFIES Milestone:ApplicationHautRisqueAnnexeIII ; valid_from = 2027-12-02"
+    milestone_name: "Application haut risque Annexe III (report Omnibus)"
+    milestone_date: "2027-12-02"
+    regulation: "Omnibus"
+    milestone_type: "debut_application"
+    valid_from: "2027-12-02"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Milestone:Omnibus_HautRisqueAnnexeI"
+    parent: "concept:Pilotage:Milestone"
     label_fr: "Haut risque Annexe I (Omnibus)"
     label_en: "High-risk Annex I (Omnibus)"
     aliases: ["Annexe I Omnibus", "2028-08-02", "report Omnibus"]
-    definition: "Haut risque Annexe I reporté au 2028-08-02 par Omnibus (contrôle cohérence mission)."
+    definition: "Haut risque Annexe I reporté au 2 août 2028 par le Règlement Omnibus (UE) 2026/1744."
     authority: "Règlement (UE) 2026/1744"
-    rationale: "MODIFIES Milestone:ApplicationHautRisqueAnnexeI ; valid_to ancien, valid_from nouveau"
+    rationale: "MODIFIES Milestone:ApplicationHautRisqueAnnexeI ; valid_from = 2028-08-02"
+    milestone_name: "Application haut risque Annexe I (report Omnibus)"
+    milestone_date: "2028-08-02"
+    regulation: "Omnibus"
+    milestone_type: "debut_application"
+    valid_from: "2028-08-02"
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
@@ -245,24 +357,32 @@ concepts:
 
   # Exceptions types
   - id: "concept:Pilotage:Exception:Art6_3_ExceptionHautRisque"
+    parent: "concept:Pilotage:Exception"
     label_fr: "Exception Art. 6(3) — Pas haut risque"
     label_en: "Art. 6(3) Exception — Not High-risk"
     aliases: ["Art. 6(3)", "exception haut risque", "dérogation Art. 6(3)"]
-    definition: "Système Annexe III N'EST PAS haut risque si : usage prévu ne présente pas risque significatif (conditions Art. 6(3)). Dérogation defeasible."
+    definition: "Système Annexe III N'EST PAS haut risque si : usage prévu ne présente pas de risque significatif (tâche préparatoire/étroite hors profilage). Dérogation défaisable."
     authority: "AI Act Art. 6(3)"
-    rationale: "QUALIFIES_AS defeasible=true ; EXCEPTION_TO Norms haut risque ; condition extraite du texte"
+    rationale: "QUALIFIES_AS defeasible=true ; EXCEPTION_TO Norms haut risque ; exclue si profilage"
+    exception_name: "Dérogation tâche préparatoire étroite (Art. 6(3))"
+    exception_condition: "Tâche procédurale étroite ou préparatoire sans profilage (auto-évaluation Art. 6(4) + base UE Art. 49(2))"
+    exception_defeasible: true
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "needs_human_review"
     needs_human_review: true
 
   - id: "concept:Pilotage:Exception:Interne"
+    parent: "concept:Pilotage:Exception"
     label_fr: "Exception interne"
     label_en: "Internal Exception"
     aliases: ["exception interne", "dérogation politique", "acceptation risque"]
     definition: "Dérogation à une exigence interne documentée (Excel onglet 3), avec condition et approbateur."
     authority: "Excel interne"
     rationale: "EXCEPTION_TO InternalRequirement ; defeasible=true"
+    exception_name: "Dérogation politique interne documentée"
+    exception_condition: "Mesures compensatoires validées et approuvées avec échéance de revue"
+    exception_defeasible: true
     asserted_by: "spec"
     source_id: "terminologie-v0.1"
     review_status: "unreviewed"
