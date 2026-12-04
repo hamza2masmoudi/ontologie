@@ -130,16 +130,17 @@ export function renderDecisionGraph(containerEl, decisionGraph, { onNodeClick } 
                 data: {
                     id: n.id,
                     label: displayLabel,
+                    rawLabel: n.label || '',
                     itemId: n.item_id || null,
                     referentiel: n.referentiel || '',
                     roleKind: n.role_kind,
                     bg: st.bg,
                     border: st.border,
                     textColor: st.text,
-                    clickable: Boolean(n.item_id),
+                    clickable: true,
                 },
                 position: { x: colX[ci], y: offsetY + ri * rowStep },
-                classes: n.item_id ? 'dg-node dg-clickable' : 'dg-node',
+                classes: 'dg-node dg-clickable',
             });
         });
     });
@@ -273,8 +274,15 @@ export function renderDecisionGraph(containerEl, decisionGraph, { onNodeClick } 
 
     cy.on('tap', 'node.dg-clickable', (evt) => {
         const d = evt.target.data();
-        if (d.itemId && typeof onNodeClick === 'function') {
+        if (typeof onNodeClick !== 'function') return;
+        if (d.itemId) {
             onNodeClick(d.itemId, d.referentiel);
+        } else {
+            onNodeClick(null, d.referentiel || 'saisie', {
+                id: d.id,
+                label: d.rawLabel || d.label || 'Votre architecture',
+                roleKind: d.roleKind || 'surface',
+            });
         }
     });
 

@@ -1253,10 +1253,17 @@ function renderMainAnalysisTurn(turnEl, analysis, forcedTab = null) {
         }
     };
 
-    const openById = (id) => {
-        if (!id) return;
-        const found = itemsById.get(id);
-        if (found) openModal(found.item, found.referentiel);
+    const openById = (id, ref = '', nodeMeta = null) => {
+        if (id) {
+            const found = itemsById.get(id);
+            if (found) {
+                openModal(found.item, found.referentiel);
+                return;
+            }
+        }
+        if (nodeMeta) {
+            openArchitectureConceptModal(nodeMeta, analysis);
+        }
     };
 
     turnEl.querySelectorAll('[data-tab]').forEach(btn => {
@@ -1716,6 +1723,153 @@ function openModal(item, referentiel) {
             }
         });
     }
+    itemModal.showModal();
+}
+
+const ARCH_CONCEPT_GUIDES = [
+    {
+        match: /rag|vector|donn[ée]es\s+sensibles|base\s+documentaire/i,
+        title: 'Base documentaire RAG & Index vectoriel',
+        brief: 'Un système RAG (Retrieval-Augmented Generation) va chercher des extraits de documents internes (contrats, dossiers, PII) dans une base vectorielle pour enrichir les réponses du LLM. Sans contrôle d\'accès (ACL) propagé jusqu\'aux chunks vectoriels, n\'importe quel utilisateur ou prompt piégé peut exfiltrer des informations confidentielles.',
+    },
+    {
+        match: /mcp|agent|outil|erp|api\s+d['’]action|ex[ée]cution|autonomie/i,
+        title: 'Agent autonome, Serveur MCP & Outils connectés',
+        brief: 'Un agent IA relié via MCP (Model Context Protocol) ou API peut déclencher des actions réelles (écritures ERP/CRM, virements, tickets, exécution de code). C\'est une surface critique : une simple injection de prompt peut détourner l\'agent pour abuser de ses droits.',
+    },
+    {
+        match: /multi-?agent|m[ée]moire/i,
+        title: 'Orchestration Multi-Agents & Mémoire persistante',
+        brief: 'Plusieurs agents spécialisés se transmettent des tâches et partagent une mémoire entre sessions. Si un agent peu privilégié ou la mémoire partagée est empoisonnée, une instruction malveillante peut persister dans le temps et escalader vers un agent critique.',
+    },
+    {
+        match: /siem|soc|edr|d[ée]tection/i,
+        title: 'Surface SOC, SIEM & Confinement EDR',
+        brief: 'L\'IA assiste le tri d\'alertes de sécurité ou propose des actions d\'isolation de postes (EDR). Un attaquant peut injecter des instructions dans des champs de logs (User-Agent, DNS) pour masquer une intrusion ou provoquer un faux confinement sur un serveur critique.',
+    },
+    {
+        match: /mlops|poids|cha[îi]ne|supply\s*chain|open-?weights|entra[îi]nement/i,
+        title: 'Pipeline MLOps, Poids & Chaîne d\'approvisionnement',
+        brief: 'Regroupe les jeux de données d\'entraînement, les poids du modèle (ex. open-weights) et les connecteurs tiers. Des artefacts non signés (format pickle) ou un corpus contaminé peuvent introduire une porte dérobée silencieuse ou exécuter du code au chargement.',
+    },
+    {
+        match: /inf[ée]rence|exposition\s+externe/i,
+        title: 'API d\'inférence & Exposition externe',
+        brief: 'Point d\'accès réseau permettant d\'interroger le modèle en production. Sans quotas stricts ni masquage des scores de confiance, un attaquant peut saturer les GPU (DoS), reconstruire le modèle par requêtes répétées (extraction) ou deviner si une personne figure dans les données d\'entraînement.',
+    },
+    {
+        match: /edge|iot|capteur|embarqu/i,
+        title: 'IA embarquée (Edge / IoT) & Capteurs',
+        brief: 'Modèle déployé directement sur un équipement physique (caméra, véhicule, machine, terminal). Il cumule deux risques : l\'attaque physique/optique sur les capteurs (évasion) et l\'extraction locale des poids du modèle si l\'appareil est accessible physiquement.',
+    },
+    {
+        match: /messagerie|identit[ée]|ing[ée]nierie\s+sociale|entr[ée]es\s+utilisateur|prompt/i,
+        title: 'Entrées non fiables, Messagerie & Prompts',
+        brief: 'Tout contenu venant de l\'extérieur (emails clients, pièces jointes, saisies utilisateurs) qui entre dans le contexte du modèle. Tant que ces données ne sont pas strictement isolées des instructions système, elles peuvent servir de vecteur d\'injection indirecte ou d\'ingénierie sociale.',
+    },
+    {
+        match: /shadow\s*ai|postes\s+de\s+travail|usages\s+tiers/i,
+        title: 'Shadow AI & Usages non encadrés',
+        brief: 'Utilisation d\'outils IA grand public par les collaborateurs en dehors du cadre contractuel de l\'entreprise (copier-coller de code source, contrats ou données personnelles), créant une fuite directe de secrets d\'affaires hors périmètre maîtrisé.',
+    },
+    {
+        match: /m[ée]dia|deepfake|transparence|synth[ée]tique/i,
+        title: 'Génération de contenus synthétiques & Médias',
+        brief: 'Production d\'audio, d\'images ou de vidéos générés par IA. Sans tatouage numérique lisible par machine (watermark / C2PA) ni mention explicite, ces contenus exposent à des risques d\'usurpation et de non-conformité aux obligations de transparence AI Act (Art. 50).',
+    },
+    {
+        match: /d[ée]cision|supervision|mod[èe]le/i,
+        title: 'Modèle décisionnel & Supervision humaine',
+        brief: 'Système qui note, classe ou assiste des décisions ayant un impact sur des personnes (RH, crédit, santé). Les enjeux clés sont les biais discriminatoires sur données historiques, le biais d\'automatisation (sur-confiance humaine) et la traçabilité des décisions.',
+    },
+];
+
+function openArchitectureConceptModal(nodeMeta, analysis) {
+    currentModalItemId = null;
+    const rr = analysis?.reasoning_report || {};
+    const fs = rr.fact_sheet || {};
+    const exec = analysis?.executive_summary || {};
+    const rawLabel = String(nodeMeta?.label || 'Votre architecture').replace(/\n/g, ' — ').trim();
+    const isRootContext = nodeMeta?.roleKind === 'context' || nodeMeta?.id === 'dg:context';
+
+    let displayTitle = rawLabel;
+    let briefText = '';
+    let detailsText = '';
+
+    if (isRootContext) {
+        const role = exec.role || 'Non précisé';
+        const qual = rr.qualification_label || exec.qualification_hint || 'Système IA analysé';
+        const compLabels = {
+            llm: 'LLM / Modèle génératif',
+            chatbot: 'Chatbot conversationnel',
+            rag_vector_db: 'Base documentaire RAG',
+            agent_autonomous: 'Agent autonome',
+            mcp_tools: 'Serveur MCP / Outils',
+            multi_agent: 'Multi-agents / Mémoire',
+            siem_soc: 'SOC / SIEM / EDR',
+            mlops_pipeline: 'Pipeline MLOps',
+            inference_api: 'API d\'inférence',
+            edge_iot: 'Edge AI / Capteurs',
+            predictive_scoring: 'Scoring / Décision prédictive',
+            biometrics: 'Biométrie',
+            media_generation: 'Génération média',
+            third_party_saas: 'Service IA / SaaS tiers',
+        };
+        const comps = (fs.components || []).map(c => compLabels[c] || c);
+        const existing = fs.existing_controls || [];
+        const missing = fs.missing_controls || [];
+        displayTitle = `Votre architecture IA (${role})`;
+        briefText = `Ce nœud représente le périmètre global de votre système tel que Cartographe l'a modélisé à partir de votre saisie. Rôle retenu : ${role} · Repère réglementaire : ${qual}.`;
+        const parts = [];
+        if (comps.length) parts.push(`Composants détectés : ${comps.join(', ')}.`);
+        if (existing.length) parts.push(`Contrôles existants pris en compte : ${existing.join(', ')}.`);
+        if (missing.length) parts.push(`Manques signalés : ${missing.join(', ')}.`);
+        if (analysis?._displayPrompt) parts.push(`Saisie analysée : ${analysis._displayPrompt}`);
+        detailsText = parts.join('\n\n') || 'Système IA décrit dans votre saisie.';
+    } else {
+        const guide = ARCH_CONCEPT_GUIDES.find(g => g.match.test(rawLabel));
+        displayTitle = guide ? `${rawLabel}` : rawLabel;
+        briefText = guide
+            ? guide.brief
+            : `« ${rawLabel} » correspond à une surface d'exposition identifiée dans votre architecture. Chaque flèche rouge reliée à ce bloc dans le graphe indique un scénario d'attaque concret qui exploite cette surface.`;
+        const linkedScenarios = (analysis?.risk_scenarios || []).filter(sc =>
+            (sc.surface || '').toLowerCase().includes(rawLabel.toLowerCase().slice(0, 12))
+            || rawLabel.toLowerCase().includes((sc.surface || '').toLowerCase().slice(0, 12))
+        );
+        if (linkedScenarios.length) {
+            detailsText = 'Scénarios reliés à cette surface :\n'
+                + linkedScenarios.map(sc => `• ${sc.id} — ${sc.title} (Entrée : ${sc.step_1_entry || '—'})`).join('\n');
+        } else {
+            detailsText = `Notion d'architecture extraite de votre description pour relier vos composants techniques aux menaces et barrières des référentiels officiels.`;
+        }
+    }
+
+    document.getElementById('modal-title').textContent = displayTitle;
+    const officialSub = document.getElementById('modal-official-sub');
+    if (officialSub) {
+        officialSub.textContent = isRootContext ? 'Périmètre extrait de votre saisie' : 'Surface d\'exposition · Définition pédagogique';
+        officialSub.hidden = false;
+    }
+    document.getElementById('modal-badges').innerHTML = `
+        <span class="tag">${isRootContext ? 'Votre système' : 'Notion d\'architecture'}</span>
+        <span class="tag tag-official">Explication pédagogique</span>
+    `;
+    const sumEl = document.getElementById('modal-llm-summary');
+    const metaEl = document.getElementById('modal-summary-meta');
+    sumEl.classList.remove('ref-summary-loading');
+    sumEl.textContent = briefText;
+    if (metaEl) metaEl.textContent = 'Définition locale';
+
+    document.getElementById('modal-excerpt').textContent = detailsText;
+    const excerptDetails = document.getElementById('modal-excerpt-details');
+    if (excerptDetails) excerptDetails.open = false;
+
+    document.getElementById('modal-ref').textContent = isRootContext ? 'Source : Fiche d\'architecture (FactSheet)' : 'Source : Modélisation Cartographe';
+    document.getElementById('modal-version').textContent = '';
+    const urlLink = document.getElementById('modal-url');
+    if (urlLink) { urlLink.removeAttribute('href'); urlLink.hidden = true; }
+    document.getElementById('modal-status').textContent = 'Statut : Contexte de votre analyse';
+
     itemModal.showModal();
 }
 
