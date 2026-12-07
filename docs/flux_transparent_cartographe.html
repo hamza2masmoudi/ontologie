@@ -513,10 +513,10 @@
   <!-- 3 VISUAL PILLARS -->
   <section class="vs-strip" aria-label="Pourquoi zéro boîte noire">
     <div class="vs-tile">
-      <div class="vs-icon" style="background:var(--amber-soft);color:var(--amber);">⚖</div>
+      <div class="vs-icon" style="background:var(--amber-soft);color:var(--amber);">★</div>
       <div>
-        <h3>Les règles décident, l'IA explique</h3>
-        <p>Obligations et risques sont prouvés par le graphe ; l'IA locale sert uniquement à rédiger clairement.</p>
+        <h3>Notre ontologie 6 familles décide, l'IA explique</h3>
+        <p>Votre demande est modélisée (Acteur, Système, Vulnérabilité, Défense, Règle, Pilotage) avant que l'IA ne rédige.</p>
       </div>
     </div>
     <div class="vs-tile">
@@ -616,13 +616,13 @@ const NODES = [
   },
   {
     id: 4, cat: "blue", ms: "Instantané",
-    title: "Langage officiel commun",
-    desc: "Relie vos termes du quotidien au dictionnaire des 13 normes.",
-    inShort: "Vos mots métier",
-    outShort: "Concepts officiels + niveau de sensibilité",
-    why: "Les lois et guides cyber utilisent des termes différents : un dictionnaire commun évite les angles morts.",
-    rejected: "Une simple recherche par mots-clés qui rate un risque dès que le vocabulaire change.",
-    tech: "Technique : ancrage sur 123 concepts typés en 6 familles métier (sensibilité C3/C4, articles clés, jalons Omnibus, Art. 99)."
+    title: "Ontologie (6 familles)",
+    desc: "Modélise votre demande : Acteur, Système, Attaque, Défense, Règle, Pilotage.",
+    inShort: "Votre demande en texte",
+    outShort: "Modélisée en 6 familles reliées",
+    why: "Au lieu de lire votre demande comme du texte plat, l'ontologie la structure en 6 familles métier (Acteur, Système, Vulnérabilité, Défense, Règle, Pilotage) — le cœur qui rend l'analyse exhaustive et auditable.",
+    rejected: "Traiter la demande comme un bloc de texte sans distinguer qui agit, quelle brique est exposée, quelle vulnérabilité l'attaque et quelle défense la protège.",
+    tech: "Technique : 123 concepts typés en 6 familles (Acteur, SystemeIA, VoletAttaque, VoletDefense, Element, Pilotage) + 95 liens SUBCLASS_OF · attributs métier (sensibilité C3/C4, mitigable, dates Omnibus, Art. 99)."
   },
   {
     id: 5, cat: "amber", ms: "Instantané",
@@ -707,13 +707,18 @@ function cardSvg(id) {
       <g class="a-check-2"><circle cx="35" cy="41" r="5" fill="#0F4C81"/><path d="M32.8 41 L34.3 42.5 L37.3 39.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><text x="46" y="44" fill="#111318" font-family="SF Mono, monospace" font-size="8" font-weight="600">Modifie factures</text></g>
       <g class="a-check-3"><circle cx="35" cy="57" r="5" fill="#B91C1C"/><text x="35" y="60" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">!</text><text x="46" y="60" fill="#B91C1C" font-family="SF Mono, monospace" font-size="8" font-weight="600">Docs non filtrés</text></g></svg>`;
     case 4: return `<svg viewBox="0 0 160 80" fill="none">
-      <line x1="80" y1="40" x2="36" y2="19" stroke="#BDD6EE" stroke-width="1.6"/><line x1="80" y1="40" x2="124" y2="19" stroke="#BDD6EE" stroke-width="1.6"/>
-      <line x1="80" y1="40" x2="36" y2="61" stroke="#BDD6EE" stroke-width="1.6"/><line x1="80" y1="40" x2="124" y2="61" stroke="#BDD6EE" stroke-width="1.6"/>
-      <line x1="80" y1="40" x2="26" y2="40" stroke="#BDD6EE" stroke-width="1.6"/><line x1="80" y1="40" x2="134" y2="40" stroke="#BDD6EE" stroke-width="1.6"/>
-      <circle cx="36" cy="19" r="6" fill="#0F4C81"/><circle cx="124" cy="19" r="6" fill="#B45309"/><circle cx="36" cy="61" r="6" fill="#B91C1C"/>
-      <circle cx="124" cy="61" r="6" fill="#15803D"/><circle cx="26" cy="40" r="5.5" fill="#6D28D9"/><circle cx="134" cy="40" r="5.5" fill="#334155"/>
-      <circle class="a-onto-hub" cx="80" cy="40" r="14" fill="#0F4C81" opacity="0.16"/><circle cx="80" cy="40" r="12" fill="#0F4C81"/>
-      <text x="80" y="43" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="7.2" font-weight="700">DICO</text></svg>`;
+      <line x1="80" y1="40" x2="30" y2="16" stroke="#BDD6EE" stroke-width="1.4"/><line x1="80" y1="40" x2="130" y2="16" stroke="#BDD6EE" stroke-width="1.4"/>
+      <line x1="80" y1="40" x2="26" y2="40" stroke="#BDD6EE" stroke-width="1.4"/><line x1="80" y1="40" x2="134" y2="40" stroke="#BDD6EE" stroke-width="1.4"/>
+      <line x1="80" y1="40" x2="30" y2="64" stroke="#BDD6EE" stroke-width="1.4"/><line x1="80" y1="40" x2="130" y2="64" stroke="#BDD6EE" stroke-width="1.4"/>
+      <rect x="6" y="7" width="44" height="16" rx="8" fill="#ECFDF3" stroke="#15803D"/><text x="28" y="18" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Acteur</text>
+      <rect x="110" y="7" width="46" height="16" rx="8" fill="#EDF4FB" stroke="#0F4C81"/><text x="133" y="18" text-anchor="middle" fill="#0F4C81" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Système</text>
+      <rect x="4" y="32" width="48" height="16" rx="8" fill="#FEF2F2" stroke="#B91C1C"/><text x="28" y="43" text-anchor="middle" fill="#B91C1C" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Attaque</text>
+      <rect x="108" y="32" width="48" height="16" rx="8" fill="#ECFDF3" stroke="#15803D"/><text x="132" y="43" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Défense</text>
+      <rect x="8" y="57" width="42" height="16" rx="8" fill="#FEF7E6" stroke="#B45309"/><text x="29" y="68" text-anchor="middle" fill="#B45309" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Règle</text>
+      <rect x="108" y="57" width="48" height="16" rx="8" fill="#F5F2FF" stroke="#6D28D9"/><text x="132" y="68" text-anchor="middle" fill="#6D28D9" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Pilotage</text>
+      <circle class="a-onto-hub" cx="80" cy="40" r="15" fill="#0F4C81" opacity="0.18"/>
+      <circle cx="80" cy="40" r="13.5" fill="#0F4C81"/>
+      <text x="80" y="42.5" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="7" font-weight="700">ONTO</text></svg>`;
     case 5: return `<svg viewBox="0 0 160 80" fill="none">
       <g class="a-gear-1"><circle cx="52" cy="41" r="15" stroke="#B45309" stroke-width="3" stroke-dasharray="5 3.4" fill="#FEF7E6"/><circle cx="52" cy="41" r="5.5" fill="#B45309"/></g>
       <g class="a-gear-2"><circle cx="81" cy="51" r="10.5" stroke="#B45309" stroke-width="2.5" stroke-dasharray="4 3" fill="#FEF7E6"/><circle cx="81" cy="51" r="3.8" fill="#B45309"/></g>
@@ -929,49 +934,82 @@ function xraySvg(id) {
         <g class="x-st-4"><rect x="482" y="180" width="206" height="30" rx="7" fill="#FEF2F2"/><text x="492" y="199" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✕ Manque : Droits d'accès docs</text></g>
       </svg>`;
 
-    case 4: // Langage officiel commun: Mots du quotidien -> Dictionnaire commun -> Concepts enrichis
+    case 4: // Ontologie 6 familles (POINT VENDEUR) : Requête -> Modélisation en 6 familles -> Fiche ontologique complète
       return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- COL 1: EXEMPLE (mots simples) -->
-        <rect x="18" y="44" width="188" height="44" rx="22" fill="#FAF9F5" stroke="#C9C6BA" stroke-width="1.6"/>
-        <text x="112" y="70" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="12" font-weight="600">« Nos docs internes »</text>
+        <!-- COL 1: EXEMPLE (Requête brute) -->
+        <rect x="16" y="42" width="174" height="176" rx="14" fill="#FAF9F5" stroke="#C9C6BA" stroke-width="1.6"/>
+        <text x="103" y="66" text-anchor="middle" fill="#6F7687" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">VOTRE DEMANDE</text>
+        <rect x="28" y="80" width="150" height="24" rx="6" fill="#ECFDF3"/><text x="103" y="96" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600">« Nous utilisons l'IA »</text>
+        <rect x="28" y="112" width="150" height="24" rx="6" fill="#EDF4FB"/><text x="103" y="128" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600">« Assistant + Factures »</text>
+        <rect x="28" y="144" width="150" height="24" rx="6" fill="#FEF2F2"/><text x="103" y="160" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600">« Sans filtre d'accès »</text>
+        <rect x="28" y="176" width="150" height="24" rx="6" fill="#FEF7E6"/><text x="103" y="192" text-anchor="middle" fill="#B45309" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600">« Conformité Europe »</text>
 
-        <rect x="18" y="108" width="188" height="44" rx="22" fill="#FAF9F5" stroke="#C9C6BA" stroke-width="1.6"/>
-        <text x="112" y="134" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="12" font-weight="600">« Modifie la facturation »</text>
+        <!-- Flow into Ontology Hub -->
+        <path class="x-flow" d="M 192 130 L 236 130" stroke="#0F4C81" stroke-width="2.6"/>
 
-        <rect x="18" y="172" width="188" height="44" rx="22" fill="#FAF9F5" stroke="#C9C6BA" stroke-width="1.6"/>
-        <text x="112" y="198" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="12" font-weight="600">« Nous utilisons l'IA »</text>
+        <!-- COL 2: TRANSFORMATION — ONTOLOGIE 6 FAMILLES -->
+        <rect x="240" y="18" width="206" height="224" rx="16" fill="#EDF4FB" stroke="#0F4C81" stroke-width="2.2"/>
+        <text x="343" y="39" text-anchor="middle" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">★ ONTOLOGIE (6 FAMILLES)</text>
 
-        <!-- COL 2: TRANSFORMATION (Dictionnaire pivot) -->
-        <path class="x-flow" d="M 208 66 L 284 114" stroke="#0F4C81" stroke-width="2.2"/>
-        <path class="x-flow" d="M 208 130 L 284 130" stroke="#B91C1C" stroke-width="2.4"/>
-        <path class="x-flow" d="M 208 194 L 284 146" stroke="#15803D" stroke-width="2.2"/>
+        <!-- Radiating spokes -->
+        <line x1="343" y1="130" x2="294" y2="74" stroke="#0F4C81" stroke-width="1.6" opacity="0.45"/>
+        <line x1="343" y1="130" x2="392" y2="74" stroke="#0F4C81" stroke-width="1.6" opacity="0.45"/>
+        <line x1="343" y1="130" x2="294" y2="130" stroke="#B91C1C" stroke-width="1.6" opacity="0.5"/>
+        <line x1="343" y1="130" x2="392" y2="130" stroke="#15803D" stroke-width="1.6" opacity="0.5"/>
+        <line x1="343" y1="130" x2="294" y2="188" stroke="#B45309" stroke-width="1.6" opacity="0.5"/>
+        <line x1="343" y1="130" x2="392" y2="188" stroke="#6D28D9" stroke-width="1.6" opacity="0.5"/>
 
-        <rect x="288" y="54" width="144" height="152" rx="16" fill="#EDF4FB" stroke="#0F4C81" stroke-width="2.2"/>
-        <circle cx="360" cy="112" r="28" fill="#0F4C81"/>
-        <text x="360" y="110" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">123</text>
-        <text x="360" y="125" text-anchor="middle" fill="#BDD6EE" font-family="-apple-system, sans-serif" font-size="9.5">notions</text>
-        <text x="360" y="162" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">Dictionnaire</text>
-        <text x="360" y="179" text-anchor="middle" fill="#424754" font-family="-apple-system, sans-serif" font-size="10.5">commun aux 13 normes</text>
+        <!-- 6 Family Pills inside Ontology -->
+        <rect x="252" y="56" width="84" height="32" rx="8" fill="#ECFDF3" stroke="#15803D" stroke-width="1.5"/>
+        <text x="294" y="76" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">1. Acteur</text>
 
-        <path class="x-flow" d="M 434 114 L 478 66" stroke="#0F4C81" stroke-width="2.2"/>
-        <path class="x-flow" d="M 434 130 L 478 130" stroke="#B91C1C" stroke-width="2.4"/>
-        <path class="x-flow" d="M 434 146 L 478 194" stroke="#15803D" stroke-width="2.2"/>
+        <rect x="350" y="56" width="84" height="32" rx="8" fill="#FFFFFF" stroke="#0F4C81" stroke-width="1.5"/>
+        <text x="392" y="76" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">2. Système IA</text>
 
-        <!-- COL 3: SORTIE (Notions officielles avec niveau) -->
+        <rect x="252" y="114" width="84" height="32" rx="8" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+        <text x="294" y="134" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10" font-weight="700">3. Vuln./Attaq.</text>
+
+        <rect x="350" y="114" width="84" height="32" rx="8" fill="#ECFDF3" stroke="#15803D" stroke-width="1.5"/>
+        <text x="392" y="134" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">4. Défense</text>
+
+        <rect x="252" y="172" width="84" height="32" rx="8" fill="#FEF7E6" stroke="#B45309" stroke-width="1.5"/>
+        <text x="294" y="192" text-anchor="middle" fill="#B45309" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">5. Règle / Loi</text>
+
+        <rect x="350" y="172" width="84" height="32" rx="8" fill="#F5F2FF" stroke="#6D28D9" stroke-width="1.5"/>
+        <text x="392" y="192" text-anchor="middle" fill="#6D28D9" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">6. Pilotage</text>
+
+        <text x="343" y="226" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10" font-weight="600">Chaque famille a ses attributs métier</text>
+
+        <!-- Flow out to modeled slots -->
+        <path class="x-flow" d="M 448 130 L 484 130" stroke="#0F4C81" stroke-width="2.6"/>
+
+        <!-- COL 3: SORTIE (Modélisation complète en 6 lignes) -->
+        <rect x="488" y="18" width="216" height="224" rx="14" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2"/>
+        <text x="596" y="38" text-anchor="middle" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">MODÉLISATION DU CAS</text>
+
         <g class="x-st-1">
-          <rect x="482" y="38" width="220" height="52" rx="10" fill="#EDF4FB" stroke="#0F4C81" stroke-width="1.6"/>
-          <text x="496" y="59" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">Base documentaire IA</text>
-          <text x="496" y="78" fill="#424754" font-family="-apple-system, sans-serif" font-size="10.5">Sensibilité élevée · risque fuite</text>
+          <rect x="500" y="48" width="192" height="26" rx="6" fill="#ECFDF3"/>
+          <text x="508" y="65" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Acteur : Déployeur (utilisateur)</text>
+        </g>
+        <g class="x-st-1">
+          <rect x="500" y="79" width="192" height="26" rx="6" fill="#EDF4FB"/>
+          <text x="508" y="96" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Système : Agent + Docs + Factures</text>
         </g>
         <g class="x-st-2">
-          <rect x="482" y="104" width="220" height="52" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8"/>
-          <text x="496" y="125" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">Action sur outil métier</text>
-          <text x="496" y="144" fill="#7F1D1D" font-family="-apple-system, sans-serif" font-size="10.5">Sensibilité critique · droits forts</text>
+          <rect x="500" y="110" width="192" height="26" rx="6" fill="#FEF2F2"/>
+          <text x="508" y="127" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Vuln. : E-mail piégé · Sans filtre</text>
+        </g>
+        <g class="x-st-2">
+          <rect x="500" y="141" width="192" height="26" rx="6" fill="#ECFDF3"/>
+          <text x="508" y="158" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Défense : Accord humain · Droits</text>
         </g>
         <g class="x-st-3">
-          <rect x="482" y="170" width="220" height="52" rx="10" fill="#ECFDF3" stroke="#15803D" stroke-width="1.6"/>
-          <text x="496" y="191" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">Statut : Déployeur (UE)</text>
-          <text x="496" y="210" fill="#14532D" font-family="-apple-system, sans-serif" font-size="10.5">Devoirs de formation &amp; suivi</text>
+          <rect x="500" y="172" width="192" height="26" rx="6" fill="#FEF7E6"/>
+          <text x="508" y="189" fill="#B45309" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Règle : Devoirs de formation/suivi</text>
+        </g>
+        <g class="x-st-4">
+          <rect x="500" y="203" width="192" height="26" rx="6" fill="#F5F2FF"/>
+          <text x="508" y="220" fill="#6D28D9" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Pilotage : Échéances &amp; plafonds</text>
         </g>
       </svg>`;
 
@@ -1219,7 +1257,7 @@ function renderBoard() {
     <div class="node-wrap">
       <button type="button" class="node-card" data-id="${n.id}" data-cat="${n.cat}">
         <div class="node-top">
-          <span class="node-num">ÉTAPE ${n.id + 1}</span>
+          <span class="node-num">${n.id === 4 ? "★ ÉTAPE 5 · CLÉ" : `ÉTAPE ${n.id + 1}`}</span>
           <span class="node-zoom">Voir dedans ↗</span>
         </div>
         <div class="anim-stage">${cardSvg(n.id)}</div>
