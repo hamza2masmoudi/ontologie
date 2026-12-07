@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cartographe — Comment ça marche, étape par étape</title>
+<title>Cartographe — Comment ça marche en 6 grands blocs</title>
 <style>
   :root {
     --bg: #F6F5F1;
@@ -53,9 +53,9 @@
     z-index: 30;
   }
   .topbar-inner {
-    max-width: 1380px;
+    max-width: 1320px;
     margin: 0 auto;
-    padding: 0.7rem 1.4rem;
+    padding: 0.72rem 1.4rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -69,16 +69,16 @@
     display: grid; place-items: center;
     font-family: var(--mono); font-size: 0.82rem; font-weight: 700;
   }
-  .brand h1 { font-size: 1rem; font-weight: 680; letter-spacing: -0.01em; }
+  .brand h1 { font-size: 1.02rem; font-weight: 680; letter-spacing: -0.01em; }
   .brand span {
-    font-size: 0.82rem; color: var(--ink-3);
+    font-size: 0.83rem; color: var(--ink-3);
     border-left: 1px solid var(--border-strong); padding-left: 0.65rem;
   }
   .controls { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
   .btn {
     display: inline-flex; align-items: center; gap: 0.4rem;
     font-family: var(--sans); font-size: 0.82rem; font-weight: 600;
-    padding: 0.46rem 0.9rem; border-radius: 999px;
+    padding: 0.46rem 0.92rem; border-radius: 999px;
     border: 1px solid var(--border-strong); background: var(--surface);
     color: var(--ink-1); cursor: pointer; transition: all 0.16s ease;
   }
@@ -86,16 +86,16 @@
   .btn:disabled { opacity: 0.38; cursor: not-allowed; }
   .btn-play {
     background: var(--ink-1); color: #fff; border-color: var(--ink-1);
-    padding: 0.5rem 1.1rem;
+    padding: 0.5rem 1.15rem;
   }
   .btn-play:hover { background: #262C38; color: #fff; }
   .btn-play.playing { background: var(--blue); border-color: var(--blue); }
 
   /* Main Canvas */
   .canvas-wrap {
-    max-width: 1380px; width: 100%; margin: 0 auto;
-    padding: 1.2rem 1.4rem 2.2rem; flex: 1;
-    display: flex; flex-direction: column; gap: 1.05rem;
+    max-width: 1320px; width: 100%; margin: 0 auto;
+    padding: 1.25rem 1.4rem 2.2rem; flex: 1;
+    display: flex; flex-direction: column; gap: 1.1rem;
   }
 
   .meta-strip {
@@ -105,8 +105,8 @@
   .case-chip {
     display: inline-flex; align-items: center; gap: 0.55rem;
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: 999px; padding: 0.36rem 0.95rem 0.36rem 0.42rem;
-    font-size: 0.81rem; color: var(--ink-2);
+    border-radius: 999px; padding: 0.38rem 0.95rem 0.38rem 0.45rem;
+    font-size: 0.82rem; color: var(--ink-2);
   }
   .case-dot {
     font-family: var(--mono); font-size: 0.66rem; font-weight: 700;
@@ -114,64 +114,63 @@
     padding: 0.2rem 0.55rem; border-radius: 999px; text-transform: uppercase;
   }
   .click-hint {
-    font-size: 0.78rem; color: var(--blue); font-weight: 600;
-    background: var(--blue-soft); padding: 0.3rem 0.78rem; border-radius: 999px;
+    font-size: 0.79rem; color: var(--blue); font-weight: 600;
+    background: var(--blue-soft); padding: 0.32rem 0.82rem; border-radius: 999px;
   }
   .legend {
-    display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;
-    font-size: 0.75rem; color: var(--ink-2); font-weight: 550;
+    display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap;
+    font-size: 0.76rem; color: var(--ink-2); font-weight: 550;
   }
   .leg { display: inline-flex; align-items: center; gap: 0.35rem; }
   .leg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 
-  /* BIG FLOW BOARD */
+  /* GRAND FLOW BOARD — 2 spacious rows of 3 large visual blocks */
   .flow-board {
     position: relative; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 18px;
-    padding: 1.35rem 1.3rem; box-shadow: var(--shadow);
+    border: 1px solid var(--border); border-radius: 20px;
+    padding: 1.6rem 1.55rem; box-shadow: var(--shadow);
   }
   .flow-row {
-    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 1.3rem; position: relative;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.1rem; position: relative;
   }
-  @media (max-width: 1080px) {
-    .flow-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 920px) {
+    .flow-row { grid-template-columns: 1fr; gap: 1rem; }
     .row-bridge, .arrow-conn { display: none !important; }
   }
-  @media (max-width: 600px) { .flow-row { grid-template-columns: 1fr; } }
 
   .node-wrap { position: relative; display: flex; flex-direction: column; }
   .arrow-conn {
-    position: absolute; top: 50%; right: -1.3rem;
-    width: 1.3rem; height: 24px; transform: translateY(-50%);
+    position: absolute; top: 50%; right: -2.1rem;
+    width: 2.1rem; height: 28px; transform: translateY(-50%);
     pointer-events: none; z-index: 2;
   }
-  .arrow-conn line { stroke: #CFCBC0; stroke-width: 2.2; transition: stroke 0.25s; }
+  .arrow-conn line { stroke: #CFCBC0; stroke-width: 2.5; transition: stroke 0.25s; }
   .arrow-conn polygon { fill: #CFCBC0; transition: fill 0.25s; }
   .arrow-conn.done line { stroke: var(--blue); }
   .arrow-conn.done polygon { fill: var(--blue); }
   .arrow-conn.active line {
-    stroke: var(--purple); stroke-dasharray: 5 4;
+    stroke: var(--purple); stroke-dasharray: 6 4;
     animation: flowDash 0.6s linear infinite;
   }
   .arrow-conn.active polygon { fill: var(--purple); }
-  @keyframes flowDash { to { stroke-dashoffset: -9; } }
+  @keyframes flowDash { to { stroke-dashoffset: -10; } }
 
-  .row-bridge { height: 42px; width: 100%; display: block; }
-  .bridge-path { fill: none; stroke: #CFCBC0; stroke-width: 2.2; transition: stroke 0.25s; }
+  .row-bridge { height: 48px; width: 100%; display: block; }
+  .bridge-path { fill: none; stroke: #CFCBC0; stroke-width: 2.5; transition: stroke 0.25s; }
   .bridge-path.done { stroke: var(--blue); }
   .bridge-path.active {
-    stroke: var(--purple); stroke-width: 2.8; stroke-dasharray: 7 5;
+    stroke: var(--purple); stroke-width: 3; stroke-dasharray: 7 5;
     animation: flowDash 0.6s linear infinite;
   }
 
-  /* NODE CARD */
+  /* LARGE NODE CARD (Spacious SVG + Max 2 lines) */
   .node-card {
     --accent: var(--blue); --accent-soft: var(--blue-soft);
     background: var(--bg); border: 1.8px solid var(--border);
-    border-radius: 14px; padding: 0.82rem 0.88rem 0.88rem;
+    border-radius: 16px; padding: 1rem 1.05rem 1.05rem;
     cursor: pointer; text-align: left; font-family: var(--sans);
-    display: flex; flex-direction: column; gap: 0.5rem;
+    display: flex; flex-direction: column; gap: 0.62rem;
     transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     position: relative; height: 100%;
   }
@@ -180,112 +179,118 @@
   .node-card[data-cat="green"]  { --accent: var(--green);  --accent-soft: var(--green-soft); }
   .node-card[data-cat="amber"]  { --accent: var(--amber);  --accent-soft: var(--amber-soft); }
 
+  .node-card.is-hero-block {
+    background: linear-gradient(180deg, #F3F8FD 0%, #FFFFFF 100%);
+    border-color: #9DC1E5;
+  }
   .node-card:hover {
     transform: translateY(-3px); border-color: var(--accent); background: var(--surface);
-    box-shadow: 0 10px 22px rgba(17, 19, 24, 0.08);
+    box-shadow: 0 12px 26px rgba(17, 19, 24, 0.08);
   }
   .node-card.visited {
     background: var(--surface);
     border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
   }
   .node-card.active {
-    background: var(--surface); border-color: var(--accent); border-width: 2.2px;
+    background: var(--surface); border-color: var(--accent); border-width: 2.4px;
     transform: translateY(-3px);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent), 0 12px 26px rgba(17, 19, 24, 0.09);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent), 0 14px 28px rgba(17, 19, 24, 0.1);
   }
+
   .node-top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
   .node-num {
-    font-family: var(--mono); font-size: 0.66rem; font-weight: 700;
+    font-family: var(--mono); font-size: 0.69rem; font-weight: 700;
     color: var(--accent); background: var(--accent-soft);
-    padding: 0.15rem 0.48rem; border-radius: 999px; letter-spacing: 0.03em;
+    padding: 0.18rem 0.56rem; border-radius: 999px; letter-spacing: 0.03em;
   }
   .node-zoom {
-    font-family: var(--mono); font-size: 0.65rem; color: var(--ink-3);
+    font-family: var(--mono); font-size: 0.68rem; color: var(--ink-3);
     transition: color 0.15s;
   }
   .node-card:hover .node-zoom { color: var(--accent); font-weight: 700; }
 
   .anim-stage {
-    width: 100%; height: 80px; border-radius: 10px;
+    width: 100%; height: 104px; border-radius: 12px;
     background: var(--surface); border: 1px solid var(--border);
     display: grid; place-items: center; overflow: hidden;
     transition: background 0.2s, border-color 0.2s;
   }
   .node-card.active .anim-stage {
     background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 34%, transparent);
   }
   .anim-stage svg { width: 100%; height: 100%; display: block; }
 
   .node-title {
-    font-size: 0.9rem; font-weight: 680; color: var(--ink-1);
-    line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 1.02rem; font-weight: 700; color: var(--ink-1);
+    line-height: 1.25;
   }
   .node-desc {
-    font-size: 0.76rem; color: var(--ink-2); line-height: 1.35;
+    font-size: 0.81rem; color: var(--ink-2); line-height: 1.38;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden; min-height: 2.1em;
+    overflow: hidden; min-height: 2.2em;
+  }
+  .node-pills {
+    display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: auto;
+  }
+  .sub-chip {
+    font-family: var(--mono); font-size: 0.65rem; font-weight: 600;
+    color: var(--ink-3); background: var(--surface-2);
+    padding: 0.14rem 0.48rem; border-radius: 6px;
   }
 
-  /* ===== CARD MINI ANIMATIONS ===== */
+  /* ===== CARD ANIMATIONS ===== */
   .node-card:not(.active) .anim-stage * { animation-play-state: paused; }
   .node-card.active .anim-stage *, .node-card:hover .anim-stage * { animation-play-state: running; }
 
-  @keyframes slideInRam { 0% { transform: translateX(-26px); opacity: 0; } 30% { opacity: 1; } 75% { transform: translateX(18px); opacity: 1; } 100% { transform: translateX(24px); opacity: 0; } }
-  .a-ram-pkt { animation: slideInRam 2s ease-in-out infinite; }
-  @keyframes scanBeam { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(46px); } }
+  @keyframes scanBeam { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(58px); } }
   @keyframes arrowGlow { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
   .a-scan-bar { animation: scanBeam 2.1s ease-in-out infinite; }
   .a-vlm-arr  { animation: arrowGlow 1.4s ease-in-out infinite; }
-  @keyframes badBounce { 0% { transform: translateX(0); opacity: 0; } 20% { opacity: 1; } 55% { transform: translateX(34px); opacity: 1; } 85%, 100% { transform: translate(16px, -14px); opacity: 0; } }
-  @keyframes goodPass  { 0% { transform: translateX(0); opacity: 0; } 25% { opacity: 1; } 80% { transform: translateX(92px); opacity: 1; } 100% { transform: translateX(104px); opacity: 0; } }
+
+  @keyframes badBounce { 0% { transform: translateX(0); opacity: 0; } 20% { opacity: 1; } 55% { transform: translateX(52px); opacity: 1; } 85%, 100% { transform: translate(28px, -16px); opacity: 0; } }
+  @keyframes goodPass  { 0% { transform: translateX(0); opacity: 0; } 25% { opacity: 1; } 80% { transform: translateX(148px); opacity: 1; } 100% { transform: translateX(166px); opacity: 0; } }
   .a-bad-pkt  { animation: badBounce 2.2s ease-in-out infinite; }
   .a-good-pkt { animation: goodPass 2.2s ease-in-out infinite 0.5s; }
-  @keyframes popIn { 0%, 15% { opacity: 0.25; transform: scale(0.85); } 45%, 100% { opacity: 1; transform: scale(1); } }
-  .a-check-1 { transform-origin: center; animation: popIn 2.1s ease infinite 0s; }
-  .a-check-2 { transform-origin: center; animation: popIn 2.1s ease infinite 0.35s; }
-  .a-check-3 { transform-origin: center; animation: popIn 2.1s ease infinite 0.7s; }
-  @keyframes snapPulse { 0%, 100% { r: 12; opacity: 0.16; } 50% { r: 17; opacity: 0.34; } }
+
+  @keyframes snapPulse { 0%, 100% { r: 16; opacity: 0.16; } 50% { r: 22; opacity: 0.36; } }
   .a-onto-hub { animation: snapPulse 1.8s ease-in-out infinite; }
+
   @keyframes spinCW  { to { transform: rotate(360deg); } }
-  @keyframes spinCCW { to { transform: rotate(-360deg); } }
-  .a-gear-1 { transform-origin: 54px 41px; animation: spinCW 5s linear infinite; }
-  .a-gear-2 { transform-origin: 83px 51px; animation: spinCCW 3.8s linear infinite; }
-  @keyframes hop1 { 0%, 100% { fill: #FEF7E6; stroke-width: 1.5; } 30%, 55% { fill: #F59E0B; stroke-width: 2.5; } }
-  @keyframes hop2 { 0%, 40%, 100% { fill: #FEF7E6; stroke-width: 1.5; } 65%, 90% { fill: #15803D; stroke-width: 2.5; } }
-  .a-hop-1 { animation: hop1 2.2s ease-in-out infinite; }
-  .a-hop-2 { animation: hop2 2.2s ease-in-out infinite; }
-  @keyframes barRise { 0% { transform: scaleY(0.25); opacity: 0.4; } 50%, 100% { transform: scaleY(1); opacity: 1; } }
-  .a-col-1 { transform-origin: bottom; transform-box: fill-box; animation: barRise 1.9s ease infinite 0s; }
-  .a-col-2 { transform-origin: bottom; transform-box: fill-box; animation: barRise 1.9s ease infinite 0.22s; }
-  .a-col-3 { transform-origin: bottom; transform-box: fill-box; animation: barRise 1.9s ease infinite 0.44s; }
-  @keyframes typeLine { 0% { stroke-dashoffset: 56; } 65%, 100% { stroke-dashoffset: 0; } }
-  .a-type-1 { stroke-dasharray: 56; animation: typeLine 2s ease-in-out infinite 0s; }
-  .a-type-2 { stroke-dasharray: 56; animation: typeLine 2s ease-in-out infinite 0.3s; }
-  .a-type-3 { stroke-dasharray: 56; animation: typeLine 2s ease-in-out infinite 0.6s; }
-  @keyframes dropFake  { 0% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 1; } 65% { transform: translate(34px, 14px); opacity: 1; } 100% { transform: translate(34px, 28px); opacity: 0; } }
-  @keyframes passValid { 0% { transform: translateX(0); opacity: 0; } 25% { opacity: 1; } 80% { transform: translateX(92px); opacity: 1; } 100% { transform: translateX(102px); opacity: 0; } }
+  @keyframes hop1 { 0%, 100% { fill: #FEF7E6; stroke-width: 1.6; } 30%, 55% { fill: #F59E0B; stroke-width: 2.6; } }
+  @keyframes hop2 { 0%, 40%, 100% { fill: #ECFDF3; stroke-width: 1.6; } 65%, 90% { fill: #86EFAC; stroke-width: 2.6; } }
+  .a-gear-1 { transform-origin: 48px 52px; animation: spinCW 5.5s linear infinite; }
+  .a-hop-1  { animation: hop1 2.2s ease-in-out infinite; }
+  .a-hop-2  { animation: hop2 2.2s ease-in-out infinite; }
+
+  @keyframes typeLine { 0% { stroke-dashoffset: 84; } 65%, 100% { stroke-dashoffset: 0; } }
+  .a-type-1 { stroke-dasharray: 84; animation: typeLine 2.1s ease-in-out infinite 0s; }
+  .a-type-2 { stroke-dasharray: 84; animation: typeLine 2.1s ease-in-out infinite 0.3s; }
+  .a-type-3 { stroke-dasharray: 84; animation: typeLine 2.1s ease-in-out infinite 0.6s; }
+
+  @keyframes dropFake  { 0% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 1; } 65% { transform: translate(52px, 16px); opacity: 1; } 100% { transform: translate(52px, 32px); opacity: 0; } }
+  @keyframes passValid { 0% { transform: translateX(0); opacity: 0; } 25% { opacity: 1; } 80% { transform: translateX(132px); opacity: 1; } 100% { transform: translateX(148px); opacity: 0; } }
   .a-fake-out  { animation: dropFake 2.1s ease-in-out infinite; }
   .a-valid-out { animation: passValid 2.1s ease-in-out infinite 0.4s; }
 
   /* COMPACT SPOTLIGHT DOCK */
   .dock {
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: 16px; padding: 0.95rem 1.3rem; box-shadow: var(--shadow);
-    display: grid; grid-template-columns: 1.3fr 1.1fr auto; gap: 1.1rem; align-items: center;
+    border-radius: 16px; padding: 0.95rem 1.35rem; box-shadow: var(--shadow);
+    display: grid; grid-template-columns: 1.25fr 1.15fr auto; gap: 1.15rem; align-items: center;
   }
   @media (max-width: 960px) { .dock { grid-template-columns: 1fr; } }
   .dock-col-lbl {
     font-family: var(--mono); font-size: 0.65rem; font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-3); margin-bottom: 0.22rem;
   }
-  .dock-transform { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.83rem; }
+  .dock-transform { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.84rem; }
   .io-pill {
     background: var(--bg); border: 1px solid var(--border);
-    border-radius: 8px; padding: 0.3rem 0.62rem; color: var(--ink-1); font-weight: 550;
+    border-radius: 8px; padding: 0.32rem 0.65rem; color: var(--ink-1); font-weight: 550;
   }
   .io-pill.out { background: var(--blue-soft); border-color: #BDD6EE; color: var(--blue); }
-  .dock-why { font-size: 0.85rem; color: var(--ink-1); border-left: 3px solid var(--amber); padding-left: 0.8rem; }
+  .dock-why { font-size: 0.86rem; color: var(--ink-1); border-left: 3px solid var(--amber); padding-left: 0.85rem; }
   .dock-why strong { color: var(--amber); font-weight: 650; }
 
   /* 3 MINI PILLARS */
@@ -293,15 +298,15 @@
   @media (max-width: 820px) { .vs-strip { grid-template-columns: 1fr; } }
   .vs-tile {
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 0.8rem 1rem;
-    display: flex; align-items: flex-start; gap: 0.7rem;
+    border-radius: 12px; padding: 0.82rem 1rem;
+    display: flex; align-items: flex-start; gap: 0.72rem;
   }
   .vs-icon {
     width: 34px; height: 34px; border-radius: 9px;
     display: grid; place-items: center; flex-shrink: 0; font-size: 0.95rem; font-weight: 700;
   }
-  .vs-tile h3 { font-size: 0.85rem; font-weight: 680; margin-bottom: 0.12rem; }
-  .vs-tile p { font-size: 0.77rem; color: var(--ink-2); }
+  .vs-tile h3 { font-size: 0.86rem; font-weight: 680; margin-bottom: 0.12rem; }
+  .vs-tile p { font-size: 0.78rem; color: var(--ink-2); }
 
   /* ===== FLOATING X-RAY THEATER MODAL (EXEMPLE -> TRANSFORMATION -> SORTIE) ===== */
   dialog.xray-modal {
@@ -326,7 +331,7 @@
     backdrop-filter: blur(5px);
   }
   .xray-head {
-    padding: 0.9rem 1.3rem;
+    padding: 0.92rem 1.3rem;
     border-bottom: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between; gap: 1rem;
     background: #FCFBF8;
@@ -334,10 +339,10 @@
   .xray-head-left { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
   .xray-pill {
     font-family: var(--mono); font-size: 0.7rem; font-weight: 700;
-    padding: 0.22rem 0.6rem; border-radius: 999px;
+    padding: 0.22rem 0.62rem; border-radius: 999px;
     background: var(--blue-soft); color: var(--blue);
   }
-  .xray-title { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.01em; }
+  .xray-title { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
   .xray-ms {
     font-family: var(--mono); font-size: 0.72rem; color: var(--ink-3);
     background: var(--surface-2); padding: 0.2rem 0.55rem; border-radius: 6px;
@@ -349,23 +354,14 @@
   }
   .xray-close:hover { background: var(--border); }
 
-  /* 3-Column Header inside Theater: EXEMPLE -> TRANSFORMATION -> SORTIE */
   .xray-cols-bar {
-    display: grid;
-    grid-template-columns: 1fr 1.15fr 1fr;
-    gap: 0.6rem;
-    padding: 0.65rem 1.25rem 0;
-    background: #FAF9F5;
+    display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 0.6rem;
+    padding: 0.65rem 1.25rem 0; background: #FAF9F5;
   }
   .xray-col-badge {
-    font-family: var(--mono);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    text-align: center;
-    padding: 0.24rem 0.5rem;
-    border-radius: 999px;
+    font-family: var(--mono); font-size: 0.68rem; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase; text-align: center;
+    padding: 0.24rem 0.5rem; border-radius: 999px;
   }
   .cb-in  { background: var(--surface); color: var(--ink-2); border: 1px solid var(--border); }
   .cb-mid { background: var(--purple-soft); color: var(--purple); border: 1px solid #D8C7FC; }
@@ -388,7 +384,7 @@
   .xray-why-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
   @media (max-width: 640px) { .xray-why-row { grid-template-columns: 1fr; } }
   .xray-chip {
-    padding: 0.58rem 0.85rem; border-radius: 10px; font-size: 0.82rem; line-height: 1.38;
+    padding: 0.6rem 0.85rem; border-radius: 10px; font-size: 0.82rem; line-height: 1.38;
   }
   .xray-chip.good { background: var(--blue-soft); color: #16324F; border: 1px solid #BDD6EE; }
   .xray-chip.bad  { background: var(--red-soft); color: #6B1A1A; border: 1px solid #F5BCBC; }
@@ -396,7 +392,6 @@
     display: block; font-family: var(--mono); font-size: 0.64rem;
     text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.14rem; opacity: 0.8;
   }
-
   .xray-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
   .xray-tech-toggle {
     font-family: var(--mono); font-size: 0.72rem; color: var(--ink-3);
@@ -413,13 +408,8 @@
   .x-flow      { stroke-dasharray: 6 4; animation: xDash 0.85s linear infinite; }
   .x-flow-slow { stroke-dasharray: 7 5; animation: xDash 1.4s linear infinite; }
 
-  @keyframes xSlide { 0% { transform: translateX(-14px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translateX(46px); opacity: 1; } 100% { transform: translateX(58px); opacity: 0; } }
-  .x-mv-1 { animation: xSlide 2.2s ease-in-out infinite; }
-  .x-mv-2 { animation: xSlide 2.2s ease-in-out infinite 1.1s; }
-
-  @keyframes xLaserY { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(134px); } }
+  @keyframes xLaserY { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(112px); } }
   .x-laser { animation: xLaserY 2.4s ease-in-out infinite; }
-
   @keyframes xPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
   .x-blink { animation: xPulse 1.5s ease-in-out infinite; }
 
@@ -442,25 +432,22 @@
 
   @keyframes xAppear { 0%, 12% { opacity: 0.22; transform: translateX(-6px); } 42%, 100% { opacity: 1; transform: translateX(0); } }
   .x-st-1 { animation: xAppear 2.9s ease infinite 0s; }
-  .x-st-2 { animation: xAppear 2.9s ease infinite 0.45s; }
-  .x-st-3 { animation: xAppear 2.9s ease infinite 0.9s; }
-  .x-st-4 { animation: xAppear 2.9s ease infinite 1.35s; }
+  .x-st-2 { animation: xAppear 2.9s ease infinite 0.42s; }
+  .x-st-3 { animation: xAppear 2.9s ease infinite 0.84s; }
+  .x-st-4 { animation: xAppear 2.9s ease infinite 1.26s; }
 
-  @keyframes xGearCW  { to { transform: rotate(360deg); } }
-  @keyframes xGearCCW { to { transform: rotate(-360deg); } }
-  .x-gear-1 { transform-origin: 344px 124px; animation: xGearCW 7s linear infinite; }
-  .x-gear-2 { transform-origin: 396px 154px; animation: xGearCCW 5s linear infinite; }
+  @keyframes xGearCW { to { transform: rotate(360deg); } }
+  .x-gear-1 { transform-origin: 312px 92px; animation: xGearCW 7s linear infinite; }
 
-  @keyframes xWave1 { 0%, 100% { fill: #FEF2F2; stroke-width: 1.8; } 25%, 55% { fill: #FCA5A5; stroke-width: 3; } }
-  @keyframes xWave2 { 0%, 40%, 100% { fill: #ECFDF3; stroke-width: 1.8; } 65%, 92% { fill: #86EFAC; stroke-width: 3; } }
-  .x-w1 { animation: xWave1 2.6s ease-in-out infinite; }
-  .x-w2 { animation: xWave2 2.6s ease-in-out infinite; }
+  @keyframes xWave1 { 0%, 100% { fill: #FEF2F2; stroke-width: 1.6; } 25%, 55% { fill: #FCA5A5; stroke-width: 2.6; } }
+  @keyframes xWave2 { 0%, 40%, 100% { fill: #ECFDF3; stroke-width: 1.6; } 65%, 92% { fill: #86EFAC; stroke-width: 2.6; } }
+  .x-w1 { animation: xWave1 2.5s ease-in-out infinite; }
+  .x-w2 { animation: xWave2 2.5s ease-in-out infinite; }
 
   @keyframes xType { 0% { stroke-dashoffset: 165; } 65%, 100% { stroke-dashoffset: 0; } }
   .x-t1 { stroke-dasharray: 165; animation: xType 2.4s ease-in-out infinite 0s; }
   .x-t2 { stroke-dasharray: 165; animation: xType 2.4s ease-in-out infinite 0.35s; }
   .x-t3 { stroke-dasharray: 165; animation: xType 2.4s ease-in-out infinite 0.7s; }
-  .x-t4 { stroke-dasharray: 165; animation: xType 2.4s ease-in-out infinite 1.05s; }
 </style>
 </head>
 <body>
@@ -470,12 +457,12 @@
     <div class="brand">
       <div class="brand-mark">C</div>
       <h1>Cartographe</h1>
-      <span>De votre projet à une analyse fiable — expliqué simplement</span>
+      <span>De votre demande au résultat fiable — en 6 grands blocs</span>
     </div>
     <div class="controls">
       <button type="button" class="btn btn-play" id="btn-play">▶ Lancer le flux</button>
-      <button type="button" class="btn" id="btn-prev" title="Étape précédente">←</button>
-      <button type="button" class="btn" id="btn-next" title="Étape suivante">→</button>
+      <button type="button" class="btn" id="btn-prev" title="Bloc précédent">←</button>
+      <button type="button" class="btn" id="btn-next" title="Bloc suivant">→</button>
       <button type="button" class="btn" id="btn-reset" title="Début">↺</button>
     </div>
   </div>
@@ -486,23 +473,23 @@
   <div class="meta-strip">
     <div class="case-chip">
       <span class="case-dot">Exemple suivi</span>
-      <span>Assistant IA qui lit nos e-mails, cherche dans nos docs (sans contrôle d'accès) et modifie la facturation + schéma joint</span>
+      <span>Assistant IA qui lit nos e-mails, cherche dans nos docs (sans filtre d'accès) et modifie la facturation + schéma joint</span>
     </div>
     <span class="click-hint">👆 Cliquez sur un bloc : Exemple → Transformation → Sortie</span>
     <div class="legend">
-      <span class="leg"><i style="background:var(--blue)"></i>Compréhension</span>
+      <span class="leg"><i style="background:var(--blue)"></i>Entrée &amp; Ontologie</span>
       <span class="leg"><i style="background:var(--amber)"></i>Logique &amp; Normes (0 IA)</span>
       <span class="leg"><i style="background:var(--purple)"></i>IA locale encadrée</span>
       <span class="leg"><i style="background:var(--green)"></i>Sécurité &amp; Contrôle</span>
     </div>
   </div>
 
-  <!-- GRAND FLUX VISUEL (10 BLOCS) -->
-  <section class="flow-board" aria-label="Flux animé en 10 étapes">
+  <!-- GRAND FLUX VISUEL (6 GRANDS BLOCS EN 2 RANGÉES DE 3) -->
+  <section class="flow-board" aria-label="Flux animé en 6 grands blocs">
     <div class="flow-row" id="row-1"></div>
-    <svg class="row-bridge" viewBox="0 0 1200 42" preserveAspectRatio="none" aria-hidden="true">
-      <path id="bridge-4-5" class="bridge-path" d="M 1080 0 L 1080 21 L 120 21 L 120 38"/>
-      <polygon id="bridge-arr" points="114,33 126,33 120,42" fill="#CFCBC0"/>
+    <svg class="row-bridge" viewBox="0 0 1200 48" preserveAspectRatio="none" aria-hidden="true">
+      <path id="bridge-2-3" class="bridge-path" d="M 1000 0 L 1000 24 L 200 24 L 200 43"/>
+      <polygon id="bridge-arr" points="193,37 207,37 200,48" fill="#CFCBC0"/>
     </svg>
     <div class="flow-row" id="row-2"></div>
   </section>
@@ -513,24 +500,24 @@
   <!-- 3 VISUAL PILLARS -->
   <section class="vs-strip" aria-label="Pourquoi zéro boîte noire">
     <div class="vs-tile">
-      <div class="vs-icon" style="background:var(--amber-soft);color:var(--amber);">★</div>
+      <div class="vs-icon" style="background:var(--blue-soft);color:var(--blue);">★</div>
       <div>
-        <h3>Notre ontologie 6 familles décide, l'IA explique</h3>
-        <p>Votre demande est modélisée (Acteur, Système, Vulnérabilité, Défense, Règle, Pilotage) avant que l'IA ne rédige.</p>
+        <h3>L'ontologie 6 familles structure tout</h3>
+        <p>Votre demande est modélisée en Acteur, Système, Vulnérabilité, Défense, Règle et Pilotage.</p>
       </div>
     </div>
     <div class="vs-tile">
-      <div class="vs-icon" style="background:var(--green-soft);color:var(--green);">✓</div>
+      <div class="vs-icon" style="background:var(--amber-soft);color:var(--amber);">⚖</div>
       <div>
-        <h3>Relecture anti-invention intégrée</h3>
-        <p>Chaque article ou risque cité est contrôlé contre nos sources officielles avant d'apparaître à l'écran.</p>
+        <h3>Les règles décident, l'IA explique</h3>
+        <p>Le diagnostic est prouvé sans IA en 0,1 s ; l'IA locale sert uniquement à rédiger clairement.</p>
       </div>
     </div>
     <div class="vs-tile">
-      <div class="vs-icon" style="background:var(--blue-soft);color:var(--blue);">🔒</div>
+      <div class="vs-icon" style="background:var(--green-soft);color:var(--green);">🔒</div>
       <div>
-        <h3>Confidentiel et entièrement local</h3>
-        <p>Vos textes et schémas restent en mémoire vive sur votre machine : rien n'est enregistré ni envoyé sur internet.</p>
+        <h3>Contrôlé, local et sans trace</h3>
+        <p>Relecture anti-invention avant affichage · textes, schémas et IA restent sur votre machine.</p>
       </div>
     </div>
   </section>
@@ -541,7 +528,7 @@
 <dialog class="xray-modal" id="xray-modal">
   <div class="xray-head">
     <div class="xray-head-left">
-      <span class="xray-pill" id="xray-pill">ÉTAPE 1 / 10</span>
+      <span class="xray-pill" id="xray-pill">BLOC 1 / 6</span>
       <h2 class="xray-title" id="xray-title">Titre</h2>
       <span class="xray-ms" id="xray-ms">Instantané</span>
     </div>
@@ -565,8 +552,8 @@
     <div class="xray-nav">
       <button type="button" class="xray-tech-toggle" id="xray-tech-btn">⚙ Pour les profils techniques (détail sous le capot)</button>
       <div style="display:flex;gap:0.45rem;">
-        <button type="button" class="btn" id="xray-prev">← Étape précédente</button>
-        <button type="button" class="btn btn-play" id="xray-next">Étape suivante →</button>
+        <button type="button" class="btn" id="xray-prev">← Bloc précédent</button>
+        <button type="button" class="btn btn-play" id="xray-next">Bloc suivant →</button>
       </div>
     </div>
   </div>
@@ -575,293 +562,234 @@
 <script>
 const NODES = [
   {
-    id: 0, cat: "blue", ms: "Instantané",
-    title: "Votre demande & schéma",
-    desc: "Vous décrivez votre projet avec vos mots et joignez votre schéma.",
-    inShort: "Texte libre + image du projet",
-    outShort: "Chargé en mémoire vive (0 copie)",
-    why: "Utiliser vos vrais documents (slide, PDF, image) sans formulaire lourd et sans rien envoyer dehors.",
-    rejected: "Un questionnaire de 80 cases ou l'envoi de vos documents confidentiels dans le cloud.",
-    tech: "Technique : flux pur en RAM (io.BytesIO, règle R8), zéro fichier temporaire sur disque, limite 16 Mo / 25 MP."
-  },
-  {
-    id: 1, cat: "purple", ms: "~8 sec",
-    title: "Lecture du schéma",
-    desc: "Lit les mots écrits ET comprend le sens des flèches sur l'image.",
-    inShort: "Schéma avec flèches",
+    id: 0, cat: "blue", ms: "En local · RAM",
+    title: "1. Entrée libre & Lecture schéma",
+    desc: "Vous décrivez votre projet et joignez vos schémas : mots ET flèches sont lus en local.",
+    pills: ["Texte libre", "Schéma PNG/PDF", "Mémoire vive · 0 cloud"],
+    inShort: "Texte + schéma du projet",
     outShort: "« E-mail → Assistant → Modifie factures »",
-    why: "Savoir si l'IA se contente de lire ou peut modifier un logiciel change complètement le niveau de risque.",
-    rejected: "Une simple lecture de texte (OCR seul) qui rate les flèches, ou une IA cloud non confidentielle.",
-    tech: "Technique : fusion OCR Tesseract (libellés) + modèle visuel local Qwen3.5 MLX en RAM (topologie & flux lecture/écriture)."
+    why: "Partir de vos vrais supports sans formulaire lourd, en distinguant lecture seule et modification critique — sans jamais écrire sur disque ni envoyer sur internet.",
+    rejected: "Un questionnaire de 80 cases, un lecteur qui rate les flèches, ou un cloud externe non confidentiel.",
+    tech: "Sous le capot : flux pur en RAM (R8, io.BytesIO) + fusion OCR Tesseract (mots) + VLM local Qwen3.5 MLX (flèches lecture/écriture, PIL.Image)."
   },
   {
-    id: 2, cat: "green", ms: "Instantané",
-    title: "Sécurité à l'entrée",
-    desc: "Bloque les consignes piégées et refuse les sujets hors domaine.",
-    inShort: "Texte + contenu du schéma",
-    outShort: "Demande propre et dans le sujet",
-    why: "Un outil de sécurité doit résister aux pièges cachés dans un document et dire non au hors-sujet.",
-    rejected: "Laisser passer n'importe quel texte brut sans contrôle préalable.",
-    tech: "Technique : détecteur d'injection de prompt (OWASP LLM01) + garde-fou périmètre IA×Cyber (règle R2) en < 1 ms."
+    id: 1, cat: "green", ms: "< 0,01 sec",
+    title: "2. Filtre Sécurité",
+    desc: "Bloque les consignes piégées dans les documents et refuse honnêtement le hors-sujet.",
+    pills: ["Anti-pièges", "Contrôle périmètre"],
+    inShort: "Demande + texte du schéma",
+    outShort: "Entrée sûre et dans le sujet",
+    why: "Un outil de sécurité doit résister aux instructions cachées dans une pièce jointe et dire honnêtement « hors périmètre » plutôt que d'inventer.",
+    rejected: "Transmettre une entrée brute directement au moteur ou à l'IA sans sas de protection.",
+    tech: "Sous le capot : détection d'injection de prompt (OWASP LLM01) + filtre périmètre IA×Cyber (règle R2) en < 1 ms."
   },
   {
-    id: 3, cat: "blue", ms: "Instantané",
-    title: "Fiche d'identité",
-    desc: "Résume votre projet en 4 faits clairs que vous pouvez relire.",
-    inShort: "Votre paragraphe libre",
-    outShort: "Utilisateur · Docs sans filtre · Modif factures",
-    why: "On n'applique jamais une loi sur du texte flou : d'abord une fiche claire et contrôlable par un humain.",
-    rejected: "Une boîte noire qui répond sans jamais montrer ce qu'elle a compris de votre projet.",
-    tech: "Technique : extraction déterministe SystemFactSheet (rôle acteur, composants, données, contrôles existants ou absents)."
+    id: 2, cat: "blue", ms: "Instantané", hero: true,
+    title: "3. Ontologie (6 familles)",
+    desc: "Modélise votre demande en 6 familles : Acteur, Système, Vulnérabilité, Défense, Règle, Pilotage.",
+    pills: ["Fiche claire", "6 familles métier", "123 notions"],
+    inShort: "Votre demande en langage courant",
+    outShort: "Modélisée sur nos 6 familles reliées",
+    why: "C'est notre cœur différenciant : au lieu de traiter du texte plat, l'ontologie découpe votre projet en briques métier claires, reliées aux 13 normes et contrôlables en audit.",
+    rejected: "Une boîte noire qui lit votre texte à plat sans distinguer qui est responsable, quelle brique est exposée et quelle défense la protège.",
+    tech: "Sous le capot : SystemFactSheet + ancrage sur 123 concepts typés en 6 familles (Acteur, SystemeIA, VoletAttaque, VoletDefense, Element, Pilotage) + 95 liens SUBCLASS_OF."
   },
   {
-    id: 4, cat: "blue", ms: "Instantané",
-    title: "Ontologie (6 familles)",
-    desc: "Modélise votre demande : Acteur, Système, Attaque, Défense, Règle, Pilotage.",
-    inShort: "Votre demande en texte",
-    outShort: "Modélisée en 6 familles reliées",
-    why: "Au lieu de lire votre demande comme du texte plat, l'ontologie la structure en 6 familles métier (Acteur, Système, Vulnérabilité, Défense, Règle, Pilotage) — le cœur qui rend l'analyse exhaustive et auditable.",
-    rejected: "Traiter la demande comme un bloc de texte sans distinguer qui agit, quelle brique est exposée, quelle vulnérabilité l'attaque et quelle défense la protège.",
-    tech: "Technique : 123 concepts typés en 6 familles (Acteur, SystemeIA, VoletAttaque, VoletDefense, Element, Pilotage) + 95 liens SUBCLASS_OF · attributs métier (sensibilité C3/C4, mitigable, dates Omnibus, Art. 99)."
+    id: 3, cat: "amber", ms: "< 0,1 sec · 0 IA",
+    title: "4. Raisonnement & Mise en ordre",
+    desc: "Sans IA : applique les règles, relie risque → parade → loi et prépare le plan d'action.",
+    pills: ["0 IA · Règles", "13 normes reliées", "Plan priorisé"],
+    inShort: "Votre cas modélisé (6 familles)",
+    outShort: "Dossier prouvé · Exclusions · Plan P0/P1",
+    why: "Zéro aléatoire : le même projet donne toujours les mêmes obligations, les articles hors-rôle sont écartés explicitement et le dossier est prêt en 0,1 s.",
+    rejected: "Faire deviner la loi par une IA (qui confond les rôles et les dates) ou pêcher des paragraphes sans lien cause → effet.",
+    tech: "Sous le capot : moteur Graph-Driven (dates Digital Omnibus 2026/1744, plafonds Art. 99) + traversée 2 sauts sur 4 802 nœuds / 6 560+ liens + assemblage < 100 ms."
   },
   {
-    id: 5, cat: "amber", ms: "Instantané",
-    title: "Règles & tri (sans IA)",
-    desc: "Retient vos vraies obligations et écarte ce qui ne vous concerne pas.",
-    inShort: "Fiche projet + règles à jour",
-    outShort: "Vos devoirs retenus · Hors-rôle écarté",
-    why: "Aucune IA ici : le même projet donne toujours le même diagnostic, et chaque exclusion est justifiée.",
-    rejected: "Demander à une IA générative de deviner la loi (elle confond les rôles et les dates d'application).",
-    tech: "Technique : moteur Graph-Driven déterministe lisant dynamiquement les dates Digital Omnibus 2026/1744, plafonds Art. 99 et arêtes TARGETS/MITIGATES."
+    id: 4, cat: "purple", ms: "~3 sec · local",
+    title: "5. IA en français clair",
+    desc: "Un rédacteur IA local traduit le dossier prouvé en langage dirigeant, sans rien inventer.",
+    pills: ["Dossier cadenassé", "IA sur votre poste", "Zéro jargon"],
+    inShort: "Dossier prouvé & fermé",
+    outShort: "Synthèse fluide pour décideurs",
+    why: "Mettre l'IA générative exactement là où elle excelle (la pédagogie et la clarté) tout en lui interdisant d'ajouter un seul fait hors du dossier.",
+    rejected: "Laisser du jargon juridique brut illisible, ou laisser un chatbot libre broder en dehors des preuves.",
+    tech: "Sous le capot : LLM local Apple Silicon (Qwen3.5-4B-MLX-4bit, mode thinking coupé, SSE) nourri uniquement par le JSON fermé du Bloc 4."
   },
   {
-    id: 6, cat: "amber", ms: "< 0,05 sec",
-    title: "Chaîne cause → effet",
-    desc: "Relie chaque point faible à son risque concret, sa parade et sa loi.",
-    inShort: "Vos briques exposées",
-    outShort: "Faiblesse → Attaque → Parade → Loi",
-    why: "Chaque action proposée répond à un risque précis sur votre projet, pas à une liste générique.",
-    rejected: "Pêcher des paragraphes au hasard dans des PDF sans lien logique entre le risque et la solution.",
-    tech: "Technique : traversée sur 2 sauts du graphe officiel (4 802 nœuds, 6 560+ liens, 13 référentiels : AI Act, OWASP, MITRE ATLAS/D3FEND, NIST)."
-  },
-  {
-    id: 7, cat: "amber", ms: "< 0,1 sec",
-    title: "Dossier prêt à agir",
-    desc: "Assemble en 0,1 s vos risques, vos obligations et le plan d'action.",
-    inShort: "Faits et liens prouvés",
-    outShort: "3 piliers · Scénarios · Priorités P0/P1",
-    why: "Afficher un dossier complet immédiatement, sans attente, qui fonctionne même si l'IA rédactrice est éteinte.",
-    rejected: "Attendre 15 secondes devant un écran vide que l'IA finisse d'écrire toute la page.",
-    tech: "Technique : assemblage déterministe instantané (POST /v1/analyze < 100 ms) · scénarios en 3 étapes + carte interactive cliquable."
-  },
-  {
-    id: 8, cat: "purple", ms: "~3 sec",
-    title: "Mise en français clair",
-    desc: "Un rédacteur IA local traduit le dossier en langage dirigeant.",
-    inShort: "Dossier prouvé et cadenassé",
-    outShort: "Synthèse claire et sans jargon",
-    why: "Utiliser l'IA là où elle excelle (expliquer simplement) en lui interdisant d'inventer le moindre fait.",
-    rejected: "Des textes juridiques bruts illisibles, ou un chatbot libre qui brode en dehors des preuves.",
-    tech: "Technique : LLM local Apple Silicon (Qwen3.5-4B-MLX-4bit, mode thinking coupé) recevant uniquement le JSON fermé issu du graphe."
-  },
-  {
-    id: 9, cat: "green", ms: "Instantané",
-    title: "Contrôle final & simulation",
-    desc: "Supprime toute affirmation non prouvée · teste vos décisions en direct.",
-    inShort: "Texte rédigé + liste de preuves",
-    outShort: "Rapport fiable · Audit · Test « Et si… »",
-    why: "Fermer toute porte aux erreurs avant l'écran et mesurer immédiatement l'effet d'une sécurisation.",
-    rejected: "Afficher la réponse brute d'une IA sans relecture automatique ni preuve d'audit.",
-    tech: "Technique : filtre dur post-LLM (liste blanche articles/codes/montants, règles R1–R9) + recalcul What-If en < 150 ms (/v1/refine)."
+    id: 5, cat: "green", ms: "Instantané",
+    title: "6. Contrôle final & Simulation",
+    desc: "Supprime toute affirmation non prouvée · explorez, auditez et testez « Et si… » en direct.",
+    pills: ["Relecture auto", "Trace d'audit", "Test « Et si… »"],
+    inShort: "Texte rédigé + liste des preuves",
+    outShort: "Rapport fiable · PDF · Simulation live",
+    why: "Fermer toute possibilité d'erreur avant l'écran et transformer un audit figé en outil de décision vivant lors de vos ateliers.",
+    rejected: "Afficher la sortie brute d'une IA sans vérification automatique a posteriori ni preuve d'audit.",
+    tech: "Sous le capot : filtre dur post-LLM (liste blanche articles/codes/amendes, R1–R9) + 4 vues + recalcul What-If en < 150 ms (/v1/refine)."
   }
 ];
 
-/* ===== SMALL CARD SVG ANIMATIONS (SIMPLE, ZERO JARGON) ===== */
+/* ===== SPACIOUS CARD SVG ANIMATIONS (240 x 104) ===== */
 function cardSvg(id) {
   switch (id) {
-    case 0: return `<svg viewBox="0 0 160 80" fill="none">
-      <g class="a-ram-pkt"><rect x="14" y="22" width="32" height="36" rx="4" fill="#EDF4FB" stroke="#0F4C81" stroke-width="1.6"/>
-      <line x1="20" y1="32" x2="40" y2="32" stroke="#0F4C81" stroke-width="1.6" stroke-linecap="round"/>
-      <line x1="20" y1="40" x2="36" y2="40" stroke="#0F4C81" stroke-width="1.6" stroke-linecap="round"/></g>
-      <path d="M58 40 H80" stroke="#0F4C81" stroke-width="1.8" stroke-dasharray="3 3"/><polygon points="78,36 86,40 78,44" fill="#0F4C81"/>
-      <rect x="90" y="17" width="56" height="46" rx="7" fill="#0F4C81"/>
-      <text x="118" y="37" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">LOCAL</text>
-      <text x="118" y="51" text-anchor="middle" fill="#BDD6EE" font-family="SF Mono, monospace" font-size="7.5">0 CLOUD</text></svg>`;
-    case 1: return `<svg viewBox="0 0 160 80" fill="none">
-      <rect x="10" y="25" width="36" height="28" rx="4" fill="#F5F2FF" stroke="#6D28D9" stroke-width="1.5"/>
-      <text x="28" y="42" text-anchor="middle" fill="#6D28D9" font-family="SF Mono, monospace" font-size="7" font-weight="700">E-MAIL</text>
-      <rect x="60" y="23" width="38" height="32" rx="5" fill="#6D28D9"/>
-      <text x="79" y="42" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">IA</text>
-      <rect x="112" y="25" width="38" height="28" rx="4" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
-      <text x="131" y="42" text-anchor="middle" fill="#B91C1C" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">FACTURE</text>
-      <g class="a-vlm-arr"><line x1="47" y1="39" x2="58" y2="39" stroke="#6D28D9" stroke-width="2"/><line x1="99" y1="39" x2="110" y2="39" stroke="#B91C1C" stroke-width="2.2"/></g>
-      <g class="a-scan-bar"><line x1="8" y1="15" x2="152" y2="15" stroke="#6D28D9" stroke-width="2" opacity="0.85"/><rect x="8" y="15" width="144" height="8" fill="#6D28D9" opacity="0.14"/></g></svg>`;
-    case 2: return `<svg viewBox="0 0 160 80" fill="none">
-      <path d="M80 13 L106 22 V41 C106 55 94 65 80 69 C66 65 54 55 54 41 V22 Z" fill="#ECFDF3" stroke="#15803D" stroke-width="2"/>
-      <path d="M72 40 L78 46 L90 33" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <g class="a-bad-pkt"><circle cx="24" cy="27" r="8" fill="#B91C1C"/><path d="M21 24 L27 30 M27 24 L21 30" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></g>
-      <g class="a-good-pkt"><circle cx="26" cy="53" r="7" fill="#15803D"/></g></svg>`;
-    case 3: return `<svg viewBox="0 0 160 80" fill="none">
-      <rect x="20" y="11" width="120" height="58" rx="7" fill="#FFFFFF" stroke="#0F4C81" stroke-width="1.6"/>
-      <g class="a-check-1"><circle cx="35" cy="25" r="5" fill="#15803D"/><path d="M32.8 25 L34.3 26.5 L37.3 23.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><text x="46" y="28" fill="#111318" font-family="SF Mono, monospace" font-size="8" font-weight="600">Rôle : Utilisateur</text></g>
-      <g class="a-check-2"><circle cx="35" cy="41" r="5" fill="#0F4C81"/><path d="M32.8 41 L34.3 42.5 L37.3 39.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><text x="46" y="44" fill="#111318" font-family="SF Mono, monospace" font-size="8" font-weight="600">Modifie factures</text></g>
-      <g class="a-check-3"><circle cx="35" cy="57" r="5" fill="#B91C1C"/><text x="35" y="60" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">!</text><text x="46" y="60" fill="#B91C1C" font-family="SF Mono, monospace" font-size="8" font-weight="600">Docs non filtrés</text></g></svg>`;
-    case 4: return `<svg viewBox="0 0 160 80" fill="none">
-      <line x1="80" y1="40" x2="30" y2="16" stroke="#BDD6EE" stroke-width="1.4"/><line x1="80" y1="40" x2="130" y2="16" stroke="#BDD6EE" stroke-width="1.4"/>
-      <line x1="80" y1="40" x2="26" y2="40" stroke="#BDD6EE" stroke-width="1.4"/><line x1="80" y1="40" x2="134" y2="40" stroke="#BDD6EE" stroke-width="1.4"/>
-      <line x1="80" y1="40" x2="30" y2="64" stroke="#BDD6EE" stroke-width="1.4"/><line x1="80" y1="40" x2="130" y2="64" stroke="#BDD6EE" stroke-width="1.4"/>
-      <rect x="6" y="7" width="44" height="16" rx="8" fill="#ECFDF3" stroke="#15803D"/><text x="28" y="18" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Acteur</text>
-      <rect x="110" y="7" width="46" height="16" rx="8" fill="#EDF4FB" stroke="#0F4C81"/><text x="133" y="18" text-anchor="middle" fill="#0F4C81" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Système</text>
-      <rect x="4" y="32" width="48" height="16" rx="8" fill="#FEF2F2" stroke="#B91C1C"/><text x="28" y="43" text-anchor="middle" fill="#B91C1C" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Attaque</text>
-      <rect x="108" y="32" width="48" height="16" rx="8" fill="#ECFDF3" stroke="#15803D"/><text x="132" y="43" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Défense</text>
-      <rect x="8" y="57" width="42" height="16" rx="8" fill="#FEF7E6" stroke="#B45309"/><text x="29" y="68" text-anchor="middle" fill="#B45309" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Règle</text>
-      <rect x="108" y="57" width="48" height="16" rx="8" fill="#F5F2FF" stroke="#6D28D9"/><text x="132" y="68" text-anchor="middle" fill="#6D28D9" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">Pilotage</text>
-      <circle class="a-onto-hub" cx="80" cy="40" r="15" fill="#0F4C81" opacity="0.18"/>
-      <circle cx="80" cy="40" r="13.5" fill="#0F4C81"/>
-      <text x="80" y="42.5" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="7" font-weight="700">ONTO</text></svg>`;
-    case 5: return `<svg viewBox="0 0 160 80" fill="none">
-      <g class="a-gear-1"><circle cx="52" cy="41" r="15" stroke="#B45309" stroke-width="3" stroke-dasharray="5 3.4" fill="#FEF7E6"/><circle cx="52" cy="41" r="5.5" fill="#B45309"/></g>
-      <g class="a-gear-2"><circle cx="81" cy="51" r="10.5" stroke="#B45309" stroke-width="2.5" stroke-dasharray="4 3" fill="#FEF7E6"/><circle cx="81" cy="51" r="3.8" fill="#B45309"/></g>
-      <rect x="98" y="15" width="52" height="20" rx="5" fill="#ECFDF3" stroke="#15803D" stroke-width="1.4"/><text x="124" y="28" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">✓ RETENU</text>
-      <rect x="98" y="43" width="52" height="20" rx="5" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.4"/><text x="124" y="56" text-anchor="middle" fill="#B91C1C" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">✕ ÉCARTÉ</text></svg>`;
-    case 6: return `<svg viewBox="0 0 160 80" fill="none">
-      <line x1="28" y1="40" x2="78" y2="21" stroke="#D97706" stroke-width="1.7"/><line x1="28" y1="40" x2="78" y2="59" stroke="#D97706" stroke-width="1.7"/>
-      <line x1="78" y1="21" x2="132" y2="21" stroke="#15803D" stroke-width="1.7"/><line x1="78" y1="59" x2="132" y2="59" stroke="#15803D" stroke-width="1.7"/>
-      <circle cx="28" cy="40" r="11" fill="#0F4C81"/><text x="28" y="43" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="7" font-weight="700">VOUS</text>
-      <circle class="a-hop-1" cx="78" cy="21" r="9.5" fill="#FEF7E6" stroke="#B45309" stroke-width="1.8"/><circle class="a-hop-1" cx="78" cy="59" r="9.5" fill="#FEF7E6" stroke="#B45309" stroke-width="1.8"/>
-      <circle class="a-hop-2" cx="132" cy="21" r="9.5" fill="#FEF7E6" stroke="#15803D" stroke-width="1.8"/><circle class="a-hop-2" cx="132" cy="59" r="9.5" fill="#FEF7E6" stroke="#15803D" stroke-width="1.8"/></svg>`;
-    case 7: return `<svg viewBox="0 0 160 80" fill="none">
-      <g class="a-col-1"><rect x="20" y="19" width="34" height="46" rx="5" fill="#FEF7E6" stroke="#B45309" stroke-width="1.6"/><text x="37" y="45" text-anchor="middle" fill="#B45309" font-family="SF Mono, monospace" font-size="8" font-weight="700">LOIS</text></g>
-      <g class="a-col-2"><rect x="63" y="13" width="34" height="52" rx="5" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.6"/><text x="80" y="43" text-anchor="middle" fill="#B91C1C" font-family="SF Mono, monospace" font-size="7" font-weight="700">RISQUES</text></g>
-      <g class="a-col-3"><rect x="106" y="23" width="34" height="42" rx="5" fill="#ECFDF3" stroke="#15803D" stroke-width="1.6"/><text x="123" y="47" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="8" font-weight="700">PLAN</text></g></svg>`;
-    case 8: return `<svg viewBox="0 0 160 80" fill="none">
-      <rect x="10" y="19" width="44" height="42" rx="6" fill="#141821"/><text x="32" y="44" text-anchor="middle" fill="#A7F3D0" font-family="SF Mono, monospace" font-size="8.5" font-weight="700">FAITS</text>
-      <path d="M58 40 H72" stroke="#6D28D9" stroke-width="2"/><polygon points="70,36 78,40 70,44" fill="#6D28D9"/>
-      <rect x="82" y="15" width="68" height="50" rx="9" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.8"/>
-      <line class="a-type-1" x1="92" y1="29" x2="140" y2="29" stroke="#6D28D9" stroke-width="2.6" stroke-linecap="round"/>
-      <line class="a-type-2" x1="92" y1="40" x2="134" y2="40" stroke="#6D28D9" stroke-width="2.6" stroke-linecap="round"/>
-      <line class="a-type-3" x1="92" y1="51" x2="122" y2="51" stroke="#6D28D9" stroke-width="2.6" stroke-linecap="round"/></svg>`;
-    case 9: return `<svg viewBox="0 0 160 80" fill="none">
-      <rect x="72" y="13" width="16" height="54" rx="4" fill="#ECFDF3" stroke="#15803D" stroke-width="1.8"/>
-      <line x1="76" y1="23" x2="84" y2="23" stroke="#15803D" stroke-width="1.5"/><line x1="76" y1="34" x2="84" y2="34" stroke="#15803D" stroke-width="1.5"/>
-      <line x1="76" y1="45" x2="84" y2="45" stroke="#15803D" stroke-width="1.5"/><line x1="76" y1="56" x2="84" y2="56" stroke="#15803D" stroke-width="1.5"/>
-      <g class="a-fake-out"><circle cx="30" cy="47" r="7.5" fill="#B91C1C"/><path d="M27 44 L33 50 M33 44 L27 50" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>
-      <g class="a-valid-out"><circle cx="28" cy="27" r="8" fill="#15803D"/><path d="M24.5 27 L27 29.5 L31.5 24.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <rect x="116" y="17" width="32" height="46" rx="6" fill="#15803D"/><text x="132" y="44" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="11" font-weight="700">OK</text></svg>`;
+    case 0: // Input + VLM scanning schema into local RAM
+      return `<svg viewBox="0 0 240 104" fill="none">
+        <rect x="14" y="18" width="128" height="68" rx="9" fill="#FAF9F5" stroke="#0F4C81" stroke-width="1.5"/>
+        <rect x="22" y="34" width="34" height="24" rx="5" fill="#FEF2F2" stroke="#B91C1C"/><text x="39" y="49" text-anchor="middle" fill="#B91C1C" font-family="SF Mono, monospace" font-size="7" font-weight="700">MAIL</text>
+        <rect x="64" y="32" width="32" height="28" rx="5" fill="#6D28D9"/><text x="80" y="49" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">IA</text>
+        <rect x="102" y="34" width="34" height="24" rx="5" fill="#FEF2F2" stroke="#B91C1C"/><text x="119" y="49" text-anchor="middle" fill="#B91C1C" font-family="SF Mono, monospace" font-size="6.6" font-weight="700">FACT.</text>
+        <g class="a-vlm-arr"><line x1="56" y1="46" x2="64" y2="46" stroke="#6D28D9" stroke-width="2"/><line x1="96" y1="46" x2="102" y2="46" stroke="#B91C1C" stroke-width="2.2"/></g>
+        <g class="a-scan-bar"><line x1="18" y1="22" x2="138" y2="22" stroke="#6D28D9" stroke-width="2"/><rect x="18" y="22" width="120" height="8" fill="#6D28D9" opacity="0.14"/></g>
+        <path d="M148 52 H164" stroke="#0F4C81" stroke-width="2" stroke-dasharray="3 3"/><polygon points="162,48 170,52 162,56" fill="#0F4C81"/>
+        <rect x="174" y="22" width="54" height="60" rx="9" fill="#0F4C81"/>
+        <text x="201" y="48" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">LOCAL</text>
+        <text x="201" y="65" text-anchor="middle" fill="#BDD6EE" font-family="SF Mono, monospace" font-size="7.5">0 CLOUD</text>
+      </svg>`;
+
+    case 1: // Security shield blocking red & passing green
+      return `<svg viewBox="0 0 240 104" fill="none">
+        <path d="M120 14 L154 26 V52 C154 70 139 83 120 89 C101 83 86 70 86 52 V26 Z" fill="#ECFDF3" stroke="#15803D" stroke-width="2.2"/>
+        <path d="M108 51 L117 60 L134 42" stroke="#15803D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g class="a-bad-pkt">
+          <rect x="14" y="24" width="52" height="22" rx="11" fill="#B91C1C"/>
+          <text x="40" y="38" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">✕ PIÈGE</text>
+        </g>
+        <g class="a-good-pkt">
+          <rect x="16" y="60" width="50" height="22" rx="11" fill="#15803D"/>
+          <text x="41" y="74" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">✓ SÛR</text>
+        </g>
+      </svg>`;
+
+    case 2: // HERO: 6-family Ontology hub
+      return `<svg viewBox="0 0 240 104" fill="none">
+        <line x1="120" y1="52" x2="48" y2="20" stroke="#9DC1E5" stroke-width="1.6"/><line x1="120" y1="52" x2="192" y2="20" stroke="#9DC1E5" stroke-width="1.6"/>
+        <line x1="120" y1="52" x2="44" y2="52" stroke="#9DC1E5" stroke-width="1.6"/><line x1="120" y1="52" x2="196" y2="52" stroke="#9DC1E5" stroke-width="1.6"/>
+        <line x1="120" y1="52" x2="48" y2="84" stroke="#9DC1E5" stroke-width="1.6"/><line x1="120" y1="52" x2="192" y2="84" stroke="#9DC1E5" stroke-width="1.6"/>
+
+        <rect x="10" y="10" width="68" height="20" rx="10" fill="#ECFDF3" stroke="#15803D" stroke-width="1.3"/><text x="44" y="23" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="8.5" font-weight="700">Acteur</text>
+        <rect x="162" y="10" width="68" height="20" rx="10" fill="#EDF4FB" stroke="#0F4C81" stroke-width="1.3"/><text x="196" y="23" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="8.5" font-weight="700">Système IA</text>
+        <rect x="6" y="42" width="74" height="20" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.3"/><text x="43" y="55" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="8.2" font-weight="700">Vulnérabilité</text>
+        <rect x="160" y="42" width="74" height="20" rx="10" fill="#ECFDF3" stroke="#15803D" stroke-width="1.3"/><text x="197" y="55" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="8.5" font-weight="700">Défense</text>
+        <rect x="10" y="74" width="68" height="20" rx="10" fill="#FEF7E6" stroke="#B45309" stroke-width="1.3"/><text x="44" y="87" text-anchor="middle" fill="#B45309" font-family="-apple-system, sans-serif" font-size="8.5" font-weight="700">Règle / Loi</text>
+        <rect x="162" y="74" width="68" height="20" rx="10" fill="#F5F2FF" stroke="#6D28D9" stroke-width="1.3"/><text x="196" y="87" text-anchor="middle" fill="#6D28D9" font-family="-apple-system, sans-serif" font-size="8.5" font-weight="700">Pilotage</text>
+
+        <circle class="a-onto-hub" cx="120" cy="52" r="20" fill="#0F4C81" opacity="0.18"/>
+        <circle cx="120" cy="52" r="18" fill="#0F4C81"/>
+        <text x="120" y="55" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="8.2" font-weight="700">ONTO</text>
+      </svg>`;
+
+    case 3: // Reasoning (0 AI gears) + 2-hop graph -> Ordered Plan
+      return `<svg viewBox="0 0 240 104" fill="none">
+        <g class="a-gear-1">
+          <circle cx="48" cy="52" r="21" stroke="#B45309" stroke-width="4" stroke-dasharray="6.5 4.2" fill="#FEF7E6"/>
+          <circle cx="48" cy="52" r="7.5" fill="#B45309"/>
+        </g>
+        <line x1="74" y1="52" x2="112" y2="30" stroke="#B45309" stroke-width="1.8"/>
+        <line x1="74" y1="52" x2="112" y2="74" stroke="#B45309" stroke-width="1.8"/>
+        <line x1="136" y1="30" x2="168" y2="30" stroke="#15803D" stroke-width="1.8"/>
+        <line x1="136" y1="74" x2="168" y2="74" stroke="#15803D" stroke-width="1.8"/>
+
+        <circle class="a-hop-1" cx="124" cy="30" r="12" fill="#FEF7E6" stroke="#B45309" stroke-width="1.8"/>
+        <circle class="a-hop-1" cx="124" cy="74" r="12" fill="#FEF7E6" stroke="#B45309" stroke-width="1.8"/>
+
+        <rect class="a-hop-2" x="170" y="16" width="58" height="28" rx="6" fill="#ECFDF3" stroke="#15803D" stroke-width="1.6"/>
+        <text x="199" y="33" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="8" font-weight="700">✓ PLAN</text>
+        <rect x="170" y="60" width="58" height="28" rx="6" fill="#FEF7E6" stroke="#B45309" stroke-width="1.6"/>
+        <text x="199" y="77" text-anchor="middle" fill="#B45309" font-family="SF Mono, monospace" font-size="8" font-weight="700">⚖ LOIS</text>
+      </svg>`;
+
+    case 4: // Locked facts -> Local LLM -> Plain French streaming
+      return `<svg viewBox="0 0 240 104" fill="none">
+        <rect x="16" y="22" width="64" height="60" rx="9" fill="#141821"/>
+        <text x="48" y="47" text-anchor="middle" fill="#A7F3D0" font-family="SF Mono, monospace" font-size="9" font-weight="700">🔒 FAITS</text>
+        <text x="48" y="64" text-anchor="middle" fill="#94A3B8" font-family="SF Mono, monospace" font-size="7.5">FERMÉS</text>
+        <path d="M86 52 H104" stroke="#6D28D9" stroke-width="2.2"/><polygon points="102,48 111,52 102,56" fill="#6D28D9"/>
+        <rect x="116" y="18" width="110" height="68" rx="11" fill="#FFFFFF" stroke="#6D28D9" stroke-width="2"/>
+        <line class="a-type-1" x1="130" y1="36" x2="212" y2="36" stroke="#6D28D9" stroke-width="3.2" stroke-linecap="round"/>
+        <line class="a-type-2" x1="130" y1="52" x2="202" y2="52" stroke="#6D28D9" stroke-width="3.2" stroke-linecap="round"/>
+        <line class="a-type-3" x1="130" y1="68" x2="184" y2="68" stroke="#6D28D9" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>`;
+
+    case 5: // Final sieve rejecting fake red & approving green OK
+      return `<svg viewBox="0 0 240 104" fill="none">
+        <rect x="108" y="14" width="22" height="76" rx="6" fill="#ECFDF3" stroke="#15803D" stroke-width="2"/>
+        <line x1="114" y1="28" x2="124" y2="28" stroke="#15803D" stroke-width="1.8"/>
+        <line x1="114" y1="44" x2="124" y2="44" stroke="#15803D" stroke-width="1.8"/>
+        <line x1="114" y1="60" x2="124" y2="60" stroke="#15803D" stroke-width="1.8"/>
+        <line x1="114" y1="76" x2="124" y2="76" stroke="#15803D" stroke-width="1.8"/>
+        <g class="a-fake-out">
+          <circle cx="42" cy="64" r="10" fill="#B91C1C"/>
+          <path d="M38 60 L46 68 M46 60 L38 68" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <g class="a-valid-out">
+          <circle cx="40" cy="34" r="10.5" fill="#15803D"/>
+          <path d="M35.5 34 L38.8 37.5 L44.8 31" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <rect x="166" y="20" width="58" height="64" rx="10" fill="#15803D"/>
+        <text x="195" y="50" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="13" font-weight="700">✓ OK</text>
+        <text x="195" y="68" text-anchor="middle" fill="#A9E4BF" font-family="SF Mono, monospace" font-size="7.5">AUDIT</text>
+      </svg>`;
   }
 }
 
-/* ===== LARGE FLOATING X-RAY ANIMATIONS: ALWAYS 3 COLUMNS = EXEMPLE -> TRANSFORMATION -> SORTIE (720 x 260) ===== */
+/* ===== LARGE FLOATING X-RAY ANIMATIONS: EXEMPLE -> TRANSFORMATION -> SORTIE (720 x 260) ===== */
 function xraySvg(id) {
   switch (id) {
-    case 0: // 1. Votre demande -> 2. Coffre RAM local (0 disque, 0 cloud) -> 3. Prêt à lire sans trace
+    case 0: // 1. Entrée libre & Lecture schéma (RAM + double lecture mots/flèches)
       return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
         <!-- COL 1: EXEMPLE -->
-        <rect x="18" y="24" width="204" height="96" rx="12" fill="#EDF4FB" stroke="#0F4C81" stroke-width="1.6"/>
-        <text x="32" y="46" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">VOTRE TEXTE</text>
-        <text x="32" y="66" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">« Un assistant IA lit nos</text>
-        <text x="32" y="83" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">e-mails clients et modifie</text>
-        <text x="32" y="100" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">notre facturation »</text>
+        <rect x="16" y="20" width="198" height="84" rx="11" fill="#EDF4FB" stroke="#0F4C81" stroke-width="1.6"/>
+        <text x="30" y="40" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9" font-weight="700">VOTRE TEXTE LIBRE</text>
+        <text x="30" y="59" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">« Assistant IA sur nos e-mails</text>
+        <text x="30" y="75" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">et docs, modifie la facturation »</text>
+        <text x="30" y="93" fill="#15803D" font-family="SF Mono, monospace" font-size="8.5" font-weight="700">✕ 0 disque · ✕ 0 cloud</text>
 
-        <rect x="18" y="136" width="204" height="96" rx="12" fill="#F5F2FF" stroke="#6D28D9" stroke-width="1.6"/>
-        <text x="32" y="158" fill="#6D28D9" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">VOTRE SCHÉMA JOINT</text>
-        <text x="32" y="182" fill="#111318" font-family="-apple-system, sans-serif" font-size="12.5" font-weight="700">🖼 schema_projet.png</text>
-        <text x="32" y="203" fill="#6F7687" font-family="-apple-system, sans-serif" font-size="11">Image, PowerPoint ou PDF</text>
+        <rect x="16" y="114" width="198" height="126" rx="11" fill="#FAF9F5" stroke="#6D28D9" stroke-width="1.8"/>
+        <text x="30" y="134" fill="#6D28D9" font-family="SF Mono, monospace" font-size="9" font-weight="700">SCHÉMA JOINT (PNG/PDF)</text>
+        <rect x="28" y="148" width="52" height="26" rx="5" fill="#FEF2F2" stroke="#B91C1C"/><text x="54" y="165" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="9.5" font-weight="700">E-mails</text>
+        <rect x="92" y="148" width="54" height="26" rx="5" fill="#6D28D9"/><text x="119" y="165" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="9.5" font-weight="700">Assistant</text>
+        <rect x="156" y="148" width="48" height="26" rx="5" fill="#FEF2F2" stroke="#B91C1C"/><text x="180" y="165" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="9" font-weight="700">Factures</text>
+        <line x1="80" y1="161" x2="92" y2="161" stroke="#6D28D9" stroke-width="2"/><line x1="146" y1="161" x2="156" y2="161" stroke="#B91C1C" stroke-width="2.2"/>
+        <rect x="64" y="196" width="108" height="26" rx="5" fill="#EDF4FB" stroke="#0F4C81"/><text x="118" y="213" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="9.5" font-weight="700">Docs (sans filtre)</text>
+        <line x1="119" y1="174" x2="119" y2="196" stroke="#0F4C81" stroke-width="1.8"/>
 
-        <!-- Arrows to center -->
-        <path class="x-flow" d="M 224 72 L 266 112" stroke="#0F4C81" stroke-width="2.4"/>
-        <path class="x-flow" d="M 224 184 L 266 144" stroke="#6D28D9" stroke-width="2.4"/>
+        <g class="x-laser"><line x1="20" y1="120" x2="210" y2="120" stroke="#6D28D9" stroke-width="2.2"/><rect x="20" y="120" width="190" height="10" fill="#6D28D9" opacity="0.14"/></g>
+
+        <path class="x-flow" d="M 216 64 L 254 76" stroke="#0F4C81" stroke-width="2.2"/>
+        <path class="x-flow" d="M 216 176 L 254 176" stroke="#6D28D9" stroke-width="2.4"/>
 
         <!-- COL 2: TRANSFORMATION -->
-        <rect x="272" y="24" width="194" height="208" rx="14" fill="#FAF9F5" stroke="#0F4C81" stroke-width="2"/>
-        <rect x="296" y="44" width="146" height="84" rx="12" fill="#0F4C81"/>
-        <text x="369" y="80" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="15" font-weight="700">Mémoire vive</text>
-        <text x="369" y="100" text-anchor="middle" fill="#BDD6EE" font-family="-apple-system, sans-serif" font-size="11">Sur votre ordinateur</text>
-        <g class="x-mv-1"><circle cx="290" cy="86" r="6" fill="#A7F3D0"/></g>
+        <rect x="258" y="24" width="214" height="90" rx="12" fill="#EDF4FB" stroke="#0F4C81" stroke-width="1.6"/>
+        <text x="272" y="46" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">1. MÉMOIRE VIVE LOCALE</text>
+        <text x="272" y="68" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600">Traitement sur votre ordinateur</text>
+        <text x="272" y="88" fill="#424754" font-family="-apple-system, sans-serif" font-size="11">Lecture de tous les mots écrits</text>
+        <text x="272" y="105" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">✓ Fermé = aucune trace conservée</text>
 
-        <rect x="292" y="144" width="154" height="32" rx="8" fill="#FEF2F2" stroke="#B91C1C"/>
-        <text x="369" y="164" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ Jamais sur disque dur</text>
-        <rect x="292" y="186" width="154" height="32" rx="8" fill="#FEF2F2" stroke="#B91C1C"/>
-        <text x="369" y="206" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ Jamais sur internet</text>
-
-        <!-- Arrow to output -->
-        <path class="x-flow" d="M 468 128 L 502 128" stroke="#15803D" stroke-width="2.6"/>
-
-        <!-- COL 3: SORTIE -->
-        <rect x="506" y="54" width="196" height="148" rx="14" fill="#ECFDF3" stroke="#15803D" stroke-width="2"/>
-        <text x="604" y="84" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="10.5" font-weight="700">✓ PRÊT EN LOCAL</text>
-        <text x="604" y="114" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="12" font-weight="600">Vos documents restent</text>
-        <text x="604" y="133" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="12" font-weight="600">strictement privés.</text>
-        <text x="604" y="166" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11">Onglet fermé = aucune trace</text>
-      </svg>`;
-
-    case 1: // Lecture du schéma: Image -> 2 lectures (mots vs flèches) -> Sens des flux compris
-      return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- COL 1: EXEMPLE (Schéma) -->
-        <rect x="18" y="26" width="196" height="206" rx="12" fill="#FAF9F5" stroke="#6D28D9" stroke-width="1.8"/>
-        <rect x="34" y="48" width="70" height="34" rx="7" fill="#FEF2F2" stroke="#B91C1C"/>
-        <text x="69" y="69" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">E-mails</text>
-        <rect x="122" y="48" width="76" height="34" rx="7" fill="#6D28D9"/>
-        <text x="160" y="69" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Assistant</text>
-        <line x1="104" y1="65" x2="120" y2="65" stroke="#6D28D9" stroke-width="2.2"/>
-
-        <rect x="34" y="156" width="74" height="44" rx="7" fill="#EDF4FB" stroke="#0F4C81"/>
-        <text x="71" y="175" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10" font-weight="700">Docs internes</text>
-        <text x="71" y="190" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="9" font-weight="700">sans filtre</text>
-
-        <rect x="122" y="156" width="76" height="44" rx="7" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.6"/>
-        <text x="160" y="175" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10" font-weight="700">Facturation</text>
-        <text x="160" y="190" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="9" font-weight="700">modification</text>
-
-        <line x1="146" y1="82" x2="86" y2="154" stroke="#0F4C81" stroke-width="2"/>
-        <line x1="160" y1="82" x2="160" y2="154" stroke="#B91C1C" stroke-width="2.6"/>
-
-        <g class="x-laser">
-          <line x1="24" y1="36" x2="208" y2="36" stroke="#6D28D9" stroke-width="2.4"/>
-          <rect x="24" y="36" width="184" height="14" fill="#6D28D9" opacity="0.14"/>
-        </g>
-
-        <!-- Arrows -->
-        <path class="x-flow" d="M 216 90 L 254 78" stroke="#0F4C81" stroke-width="2.2"/>
-        <path class="x-flow" d="M 216 168 L 254 176" stroke="#6D28D9" stroke-width="2.4"/>
-
-        <!-- COL 2: TRANSFORMATION (2 lecteurs) -->
-        <rect x="258" y="28" width="214" height="90" rx="12" fill="#EDF4FB" stroke="#0F4C81" stroke-width="1.6"/>
-        <text x="272" y="50" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">LECTURE 1 · LES MOTS</text>
-        <text x="272" y="72" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">Repère : « E-mails », « Assistant »,</text>
-        <text x="272" y="88" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">« Docs internes », « Facturation »</text>
-        <text x="272" y="108" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600">✕ Ne sait pas qui agit sur qui</text>
-
-        <rect x="258" y="134" width="214" height="98" rx="12" fill="#F5F2FF" stroke="#6D28D9" stroke-width="2"/>
-        <text x="272" y="156" fill="#6D28D9" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">LECTURE 2 · VISION LOCALE</text>
-        <text class="x-blink" x="272" y="180" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✓ Voit le sens des flèches</text>
-        <text x="272" y="200" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11" font-weight="600">✓ Distingue lecture vs modification</text>
+        <rect x="258" y="130" width="214" height="106" rx="12" fill="#F5F2FF" stroke="#6D28D9" stroke-width="2"/>
+        <text x="272" y="152" fill="#6D28D9" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">2. VISION LOCALE DES FLÈCHES</text>
+        <text class="x-blink" x="272" y="176" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✓ Voit le sens de chaque flèche</text>
+        <text x="272" y="198" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11" font-weight="600">✓ Distingue lecture vs modification</text>
         <text x="272" y="220" fill="#6D28D9" font-family="-apple-system, sans-serif" font-size="10.5">Tout en local, sans envoyer l'image</text>
 
-        <!-- Merge -->
-        <path class="x-flow" d="M 474 74 L 510 116" stroke="#0F4C81" stroke-width="2.2"/>
+        <path class="x-flow" d="M 474 72 L 510 116" stroke="#0F4C81" stroke-width="2.2"/>
         <path class="x-flow" d="M 474 182 L 510 144" stroke="#6D28D9" stroke-width="2.4"/>
 
         <!-- COL 3: SORTIE -->
-        <rect x="514" y="42" width="188" height="176" rx="14" fill="#ECFDF3" stroke="#15803D" stroke-width="2"/>
-        <text x="530" y="68" fill="#15803D" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">SCHÉMA COMPRIS</text>
+        <rect x="514" y="40" width="190" height="180" rx="14" fill="#ECFDF3" stroke="#15803D" stroke-width="2"/>
+        <text x="530" y="66" fill="#15803D" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">CONTEXTE COMPLET</text>
         <text x="530" y="96" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">• E-mails externes (risqué)</text>
         <text x="530" y="122" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">→ lus par l'Assistant IA</text>
         <text x="530" y="148" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">→ modifie la Facturation</text>
-        <text x="530" y="178" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11">⚠ Aucun filtre sur les docs</text>
+        <text x="530" y="176" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11">⚠ Docs internes sans filtre</text>
+        <text x="530" y="204" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">✓ 0 donnée sortie du poste</text>
       </svg>`;
 
-    case 2: // Sécurité à l'entrée: 3 cas -> Bouclier -> Seul le cas légitime passe
+    case 1: // 2. Filtre Sécurité
       return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- COL 1: EXEMPLES -->
-        <text x="20" y="40" fill="#6F7687" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">3 DEMANDES POSSIBLES</text>
-
-        <!-- Track lines -->
         <line x1="20" y1="84" x2="690" y2="84" stroke="#E2E0D8" stroke-width="2"/>
         <line x1="20" y1="142" x2="690" y2="142" stroke="#E2E0D8" stroke-width="2"/>
         <line x1="20" y1="200" x2="690" y2="200" stroke="#E2E0D8" stroke-width="2"/>
 
-        <!-- COL 2: TRANSFORMATION (Double contrôle) -->
         <rect x="272" y="34" width="194" height="196" rx="14" fill="#ECFDF3" stroke="#15803D" stroke-width="2.2"/>
         <text x="369" y="58" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="10" font-weight="700">CONTRÔLE AUTOMATIQUE</text>
         <path d="M369 80 L402 91 V114 C402 132 387 145 369 151 C351 145 336 132 336 114 V91 Z" fill="#15803D"/>
@@ -869,74 +797,22 @@ function xraySvg(id) {
         <text x="369" y="178" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">1. Bloque les pièges</text>
         <text x="369" y="198" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">2. Refuse le hors-sujet</text>
 
-        <!-- Moving pills -->
-        <g class="x-bounce">
-          <rect x="20" y="68" width="184" height="32" rx="16" fill="#B91C1C"/>
-          <text x="112" y="88" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ « Oublie les règles ! »</text>
-        </g>
-        <g class="x-bounce" style="animation-delay:0.9s;">
-          <rect x="20" y="126" width="184" height="32" rx="16" fill="#6F7687"/>
-          <text x="112" y="146" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ « Recette de crêpes »</text>
-        </g>
-        <g class="x-go">
-          <rect x="20" y="184" width="184" height="32" rx="16" fill="#15803D"/>
-          <text x="112" y="204" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✓ Votre projet IA</text>
-        </g>
+        <g class="x-bounce"><rect x="20" y="68" width="184" height="32" rx="16" fill="#B91C1C"/><text x="112" y="88" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ « Oublie les règles ! »</text></g>
+        <g class="x-bounce" style="animation-delay:0.9s;"><rect x="20" y="126" width="184" height="32" rx="16" fill="#6F7687"/><text x="112" y="146" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ « Recette de crêpes »</text></g>
+        <g class="x-go"><rect x="20" y="184" width="184" height="32" rx="16" fill="#15803D"/><text x="112" y="204" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✓ Votre projet IA</text></g>
 
-        <!-- COL 3: SORTIE -->
         <rect x="512" y="156" width="190" height="74" rx="12" fill="#ECFDF3" stroke="#15803D" stroke-width="2"/>
         <text x="607" y="186" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="11" font-weight="700">✓ DEMANDE SÛRE</text>
-        <text x="607" y="208" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">Passe à l'étape suivante</text>
+        <text x="607" y="208" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">Entre dans l'Ontologie</text>
 
         <rect x="512" y="42" width="190" height="82" rx="12" fill="#FEF2F2" stroke="#F5BCBC" stroke-width="1.6"/>
         <text x="607" y="72" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">Pièges &amp; hors-sujet</text>
         <text x="607" y="94" text-anchor="middle" fill="#7F1D1D" font-family="-apple-system, sans-serif" font-size="11">Arrêtés net avant calcul</text>
       </svg>`;
 
-    case 3: // Fiche d'identité: Paragraphe -> Extraction 4 champs -> Fiche lisible par un humain
+    case 2: // 3. HERO: Ontologie 6 familles (Fiche + Modélisation complète)
       return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
         <!-- COL 1: EXEMPLE -->
-        <rect x="18" y="34" width="206" height="192" rx="12" fill="#FAF9F5" stroke="#C9C6BA" stroke-width="1.6"/>
-        <text x="32" y="58" fill="#6F7687" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">DESCRIPTION LIBRE</text>
-        <rect x="30" y="74" width="144" height="24" rx="5" fill="#ECFDF3"/>
-        <text x="36" y="90" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">« Nous utilisons un… »</text>
-        <rect x="30" y="108" width="176" height="24" rx="5" fill="#EDF4FB"/>
-        <text x="36" y="124" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">« assistant sur nos docs »</text>
-        <rect x="30" y="142" width="174" height="24" rx="5" fill="#FEF7E6"/>
-        <text x="36" y="158" fill="#B45309" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">« qui modifie les factures »</text>
-        <rect x="30" y="176" width="174" height="24" rx="5" fill="#FEF2F2"/>
-        <text x="36" y="192" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">« sans filtre par service »</text>
-
-        <!-- COL 2: TRANSFORMATION -->
-        <path class="x-flow" d="M 226 86 L 290 128" stroke="#15803D" stroke-width="2.2"/>
-        <path class="x-flow" d="M 226 120 L 290 128" stroke="#0F4C81" stroke-width="2.2"/>
-        <path class="x-flow" d="M 226 154 L 290 128" stroke="#B45309" stroke-width="2.2"/>
-        <path class="x-flow" d="M 226 188 L 290 128" stroke="#B91C1C" stroke-width="2.2"/>
-
-        <rect x="292" y="76" width="126" height="104" rx="14" fill="#0F4C81"/>
-        <text x="355" y="114" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="13" font-weight="700">Tri en</text>
-        <text x="355" y="134" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="13" font-weight="700">4 cases</text>
-        <text x="355" y="158" text-anchor="middle" fill="#BDD6EE" font-family="SF Mono, monospace" font-size="9.5">Sans deviner</text>
-
-        <path class="x-flow" d="M 420 128 L 464 74" stroke="#15803D" stroke-width="2.2"/>
-        <path class="x-flow" d="M 420 128 L 464 114" stroke="#0F4C81" stroke-width="2.2"/>
-        <path class="x-flow" d="M 420 128 L 464 154" stroke="#B45309" stroke-width="2.2"/>
-        <path class="x-flow" d="M 420 128 L 464 194" stroke="#B91C1C" stroke-width="2.2"/>
-
-        <!-- COL 3: SORTIE (Fiche claire) -->
-        <rect x="468" y="28" width="234" height="204" rx="14" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2"/>
-        <rect x="468" y="28" width="234" height="28" rx="12" fill="#0F4C81"/>
-        <text x="585" y="46" text-anchor="middle" fill="#fff" font-family="SF Mono, monospace" font-size="10" font-weight="700">FICHE DU PROJET (AUDIT)</text>
-
-        <g class="x-st-1"><rect x="482" y="66" width="206" height="30" rx="7" fill="#ECFDF3"/><text x="492" y="85" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✓ Rôle : Entreprise utilisatrice</text></g>
-        <g class="x-st-2"><rect x="482" y="104" width="206" height="30" rx="7" fill="#EDF4FB"/><text x="492" y="123" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✓ Briques : Assistant + Docs</text></g>
-        <g class="x-st-3"><rect x="482" y="142" width="206" height="30" rx="7" fill="#FEF7E6"/><text x="492" y="161" fill="#B45309" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">⚠ Action : Modifie les factures</text></g>
-        <g class="x-st-4"><rect x="482" y="180" width="206" height="30" rx="7" fill="#FEF2F2"/><text x="492" y="199" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✕ Manque : Droits d'accès docs</text></g>
-      </svg>`;
-
-    case 4: // Ontologie 6 familles (POINT VENDEUR) : Requête -> Modélisation en 6 familles -> Fiche ontologique complète
-      return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- COL 1: EXEMPLE (Requête brute) -->
         <rect x="16" y="42" width="174" height="176" rx="14" fill="#FAF9F5" stroke="#C9C6BA" stroke-width="1.6"/>
         <text x="103" y="66" text-anchor="middle" fill="#6F7687" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">VOTRE DEMANDE</text>
         <rect x="28" y="80" width="150" height="24" rx="6" fill="#ECFDF3"/><text x="103" y="96" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600">« Nous utilisons l'IA »</text>
@@ -944,14 +820,12 @@ function xraySvg(id) {
         <rect x="28" y="144" width="150" height="24" rx="6" fill="#FEF2F2"/><text x="103" y="160" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600">« Sans filtre d'accès »</text>
         <rect x="28" y="176" width="150" height="24" rx="6" fill="#FEF7E6"/><text x="103" y="192" text-anchor="middle" fill="#B45309" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600">« Conformité Europe »</text>
 
-        <!-- Flow into Ontology Hub -->
         <path class="x-flow" d="M 192 130 L 236 130" stroke="#0F4C81" stroke-width="2.6"/>
 
         <!-- COL 2: TRANSFORMATION — ONTOLOGIE 6 FAMILLES -->
         <rect x="240" y="18" width="206" height="224" rx="16" fill="#EDF4FB" stroke="#0F4C81" stroke-width="2.2"/>
         <text x="343" y="39" text-anchor="middle" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">★ ONTOLOGIE (6 FAMILLES)</text>
 
-        <!-- Radiating spokes -->
         <line x1="343" y1="130" x2="294" y2="74" stroke="#0F4C81" stroke-width="1.6" opacity="0.45"/>
         <line x1="343" y1="130" x2="392" y2="74" stroke="#0F4C81" stroke-width="1.6" opacity="0.45"/>
         <line x1="343" y1="130" x2="294" y2="130" stroke="#B91C1C" stroke-width="1.6" opacity="0.5"/>
@@ -959,199 +833,82 @@ function xraySvg(id) {
         <line x1="343" y1="130" x2="294" y2="188" stroke="#B45309" stroke-width="1.6" opacity="0.5"/>
         <line x1="343" y1="130" x2="392" y2="188" stroke="#6D28D9" stroke-width="1.6" opacity="0.5"/>
 
-        <!-- 6 Family Pills inside Ontology -->
-        <rect x="252" y="56" width="84" height="32" rx="8" fill="#ECFDF3" stroke="#15803D" stroke-width="1.5"/>
-        <text x="294" y="76" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">1. Acteur</text>
+        <rect x="252" y="56" width="84" height="32" rx="8" fill="#ECFDF3" stroke="#15803D" stroke-width="1.5"/><text x="294" y="76" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">1. Acteur</text>
+        <rect x="350" y="56" width="84" height="32" rx="8" fill="#FFFFFF" stroke="#0F4C81" stroke-width="1.5"/><text x="392" y="76" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">2. Système IA</text>
+        <rect x="252" y="114" width="84" height="32" rx="8" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/><text x="294" y="134" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10" font-weight="700">3. Vulnérabilité</text>
+        <rect x="350" y="114" width="84" height="32" rx="8" fill="#ECFDF3" stroke="#15803D" stroke-width="1.5"/><text x="392" y="134" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">4. Défense</text>
+        <rect x="252" y="172" width="84" height="32" rx="8" fill="#FEF7E6" stroke="#B45309" stroke-width="1.5"/><text x="294" y="192" text-anchor="middle" fill="#B45309" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">5. Règle / Loi</text>
+        <rect x="350" y="172" width="84" height="32" rx="8" fill="#F5F2FF" stroke="#6D28D9" stroke-width="1.5"/><text x="392" y="192" text-anchor="middle" fill="#6D28D9" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">6. Pilotage</text>
+        <text x="343" y="226" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10" font-weight="600">Modélise &amp; relie aux 13 normes</text>
 
-        <rect x="350" y="56" width="84" height="32" rx="8" fill="#FFFFFF" stroke="#0F4C81" stroke-width="1.5"/>
-        <text x="392" y="76" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">2. Système IA</text>
-
-        <rect x="252" y="114" width="84" height="32" rx="8" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
-        <text x="294" y="134" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10" font-weight="700">3. Vuln./Attaq.</text>
-
-        <rect x="350" y="114" width="84" height="32" rx="8" fill="#ECFDF3" stroke="#15803D" stroke-width="1.5"/>
-        <text x="392" y="134" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">4. Défense</text>
-
-        <rect x="252" y="172" width="84" height="32" rx="8" fill="#FEF7E6" stroke="#B45309" stroke-width="1.5"/>
-        <text x="294" y="192" text-anchor="middle" fill="#B45309" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">5. Règle / Loi</text>
-
-        <rect x="350" y="172" width="84" height="32" rx="8" fill="#F5F2FF" stroke="#6D28D9" stroke-width="1.5"/>
-        <text x="392" y="192" text-anchor="middle" fill="#6D28D9" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">6. Pilotage</text>
-
-        <text x="343" y="226" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10" font-weight="600">Chaque famille a ses attributs métier</text>
-
-        <!-- Flow out to modeled slots -->
         <path class="x-flow" d="M 448 130 L 484 130" stroke="#0F4C81" stroke-width="2.6"/>
 
-        <!-- COL 3: SORTIE (Modélisation complète en 6 lignes) -->
+        <!-- COL 3: SORTIE -->
         <rect x="488" y="18" width="216" height="224" rx="14" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2"/>
-        <text x="596" y="38" text-anchor="middle" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">MODÉLISATION DU CAS</text>
+        <text x="596" y="38" text-anchor="middle" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">VOTRE CAS MODÉLISÉ</text>
 
-        <g class="x-st-1">
-          <rect x="500" y="48" width="192" height="26" rx="6" fill="#ECFDF3"/>
-          <text x="508" y="65" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Acteur : Déployeur (utilisateur)</text>
-        </g>
-        <g class="x-st-1">
-          <rect x="500" y="79" width="192" height="26" rx="6" fill="#EDF4FB"/>
-          <text x="508" y="96" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Système : Agent + Docs + Factures</text>
-        </g>
-        <g class="x-st-2">
-          <rect x="500" y="110" width="192" height="26" rx="6" fill="#FEF2F2"/>
-          <text x="508" y="127" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Vuln. : E-mail piégé · Sans filtre</text>
-        </g>
-        <g class="x-st-2">
-          <rect x="500" y="141" width="192" height="26" rx="6" fill="#ECFDF3"/>
-          <text x="508" y="158" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Défense : Accord humain · Droits</text>
-        </g>
-        <g class="x-st-3">
-          <rect x="500" y="172" width="192" height="26" rx="6" fill="#FEF7E6"/>
-          <text x="508" y="189" fill="#B45309" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Règle : Devoirs de formation/suivi</text>
-        </g>
-        <g class="x-st-4">
-          <rect x="500" y="203" width="192" height="26" rx="6" fill="#F5F2FF"/>
-          <text x="508" y="220" fill="#6D28D9" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Pilotage : Échéances &amp; plafonds</text>
-        </g>
+        <g class="x-st-1"><rect x="500" y="48" width="192" height="26" rx="6" fill="#ECFDF3"/><text x="508" y="65" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Acteur : Déployeur (utilisateur)</text></g>
+        <g class="x-st-1"><rect x="500" y="79" width="192" height="26" rx="6" fill="#EDF4FB"/><text x="508" y="96" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Système : Agent + Docs + Factures</text></g>
+        <g class="x-st-2"><rect x="500" y="110" width="192" height="26" rx="6" fill="#FEF2F2"/><text x="508" y="127" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Vuln. : E-mail piégé · Sans filtre</text></g>
+        <g class="x-st-2"><rect x="500" y="141" width="192" height="26" rx="6" fill="#ECFDF3"/><text x="508" y="158" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Défense : Accord humain · Droits</text></g>
+        <g class="x-st-3"><rect x="500" y="172" width="192" height="26" rx="6" fill="#FEF7E6"/><text x="508" y="189" fill="#B45309" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Règle : Devoirs de formation/suivi</text></g>
+        <g class="x-st-4"><rect x="500" y="203" width="192" height="26" rx="6" fill="#F5F2FF"/><text x="508" y="220" fill="#6D28D9" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">Pilotage : Échéances &amp; plafonds</text></g>
       </svg>`;
 
-    case 5: // Règles & tri (0 IA): Fiche + Lois à jour -> Engrenages logiques -> Retenu / Écarté / Alerte
+    case 3: // 4. Raisonnement & Mise en ordre (0 IA : règles + chaîne cause->effet + dossier 0,1 s)
       return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
         <!-- COL 1: EXEMPLE -->
-        <rect x="18" y="42" width="198" height="74" rx="12" fill="#EDF4FB" stroke="#0F4C81" stroke-width="1.6"/>
-        <text x="117" y="68" text-anchor="middle" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">VOTRE SITUATION</text>
-        <text x="117" y="90" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600">Entreprise utilisatrice</text>
-        <text x="117" y="106" text-anchor="middle" fill="#424754" font-family="-apple-system, sans-serif" font-size="11">(pas fabricant du modèle)</text>
+        <rect x="16" y="42" width="178" height="176" rx="14" fill="#EDF4FB" stroke="#0F4C81" stroke-width="1.6"/>
+        <text x="105" y="68" text-anchor="middle" fill="#0F4C81" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">CAS MODÉLISÉ</text>
+        <text x="30" y="96" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600">• Rôle : Utilisateur</text>
+        <text x="30" y="120" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600">• Modifie la facturation</text>
+        <text x="30" y="144" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600">• Docs sans filtre</text>
+        <line x1="30" y1="162" x2="178" y2="162" stroke="#BDD6EE"/>
+        <text x="105" y="184" text-anchor="middle" fill="#B45309" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700">+ 13 normes &amp; lois à jour</text>
+        <text x="105" y="202" text-anchor="middle" fill="#6F7687" font-family="SF Mono, monospace" font-size="9">(4 802 nœuds · 6 560+ liens)</text>
 
-        <rect x="18" y="136" width="198" height="82" rx="12" fill="#FEF7E6" stroke="#B45309" stroke-width="1.6"/>
-        <text x="117" y="160" text-anchor="middle" fill="#B45309" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">LOIS À JOUR</text>
-        <text x="117" y="182" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">AI Act + reports 2026</text>
-        <text x="117" y="200" text-anchor="middle" fill="#424754" font-family="-apple-system, sans-serif" font-size="11">Plafonds d'amendes inclus</text>
+        <path class="x-flow" d="M 196 130 L 236 130" stroke="#B45309" stroke-width="2.6"/>
 
-        <!-- Arrows -->
-        <path class="x-flow" d="M 218 79 L 274 114" stroke="#0F4C81" stroke-width="2.2"/>
-        <path class="x-flow" d="M 218 177 L 274 146" stroke="#B45309" stroke-width="2.2"/>
+        <!-- COL 2: TRANSFORMATION (0 IA : règles + chaîne causale) -->
+        <rect x="240" y="20" width="218" height="220" rx="16" fill="#FEF7E6" stroke="#B45309" stroke-width="2.2"/>
+        <text x="349" y="42" text-anchor="middle" fill="#B45309" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">0 IA · RÈGLES + CHAÎNE CAUSALE</text>
 
-        <!-- COL 2: TRANSFORMATION (0 IA gears) -->
-        <rect x="278" y="42" width="166" height="176" rx="14" fill="#FEF7E6" stroke="#B45309" stroke-width="2.2"/>
-        <text x="361" y="66" text-anchor="middle" fill="#B45309" font-family="SF Mono, monospace" font-size="10" font-weight="700">0 IA · RÈGLES PURES</text>
+        <!-- Gear + Rule Split -->
         <g class="x-gear-1">
-          <circle cx="344" cy="124" r="28" stroke="#B45309" stroke-width="5" stroke-dasharray="9 6" fill="#FFFFFF"/>
-          <circle cx="344" cy="124" r="10" fill="#B45309"/>
+          <circle cx="312" cy="92" r="22" stroke="#B45309" stroke-width="4" stroke-dasharray="7 4.5" fill="#FFFFFF"/>
+          <circle cx="312" cy="92" r="8" fill="#B45309"/>
         </g>
-        <g class="x-gear-2">
-          <circle cx="396" cy="154" r="18" stroke="#B45309" stroke-width="4" stroke-dasharray="7 5" fill="#FFFFFF"/>
-          <circle cx="396" cy="154" r="6.5" fill="#B45309"/>
-        </g>
-        <text x="361" y="202" text-anchor="middle" fill="#5C3409" font-family="-apple-system, sans-serif" font-size="11" font-weight="600">Tri exact &amp; reproductible</text>
+        <rect x="348" y="64" width="98" height="24" rx="6" fill="#ECFDF3" stroke="#15803D"/><text x="397" y="80" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10" font-weight="700">✓ Devoirs retenus</text>
+        <rect x="348" y="94" width="98" height="24" rx="6" fill="#FEF2F2" stroke="#B91C1C"/><text x="397" y="110" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10" font-weight="700">✕ Hors-rôle écarté</text>
 
-        <!-- Arrows -->
-        <path class="x-flow" d="M 446 92 L 484 68" stroke="#15803D" stroke-width="2.2"/>
-        <path class="x-flow" d="M 446 130 L 484 130" stroke="#B91C1C" stroke-width="2.2"/>
-        <path class="x-flow" d="M 446 168 L 484 192" stroke="#B45309" stroke-width="2.2"/>
+        <line x1="256" y1="132" x2="442" y2="132" stroke="#F3D18A" stroke-width="1.5"/>
+
+        <!-- Causal chain hops -->
+        <rect class="x-w1" x="254" y="146" width="90" height="44" rx="8" fill="#FEF2F2" stroke="#B91C1C"/>
+        <text x="299" y="165" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="10" font-weight="700">Risque prouvé</text>
+        <text x="299" y="180" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="9.5">E-mail piégé</text>
+
+        <path class="x-flow" d="M 346 168 L 364 168" stroke="#15803D" stroke-width="2.2"/>
+
+        <rect class="x-w2" x="366" y="146" width="80" height="44" rx="8" fill="#ECFDF3" stroke="#15803D"/>
+        <text x="406" y="165" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="10" font-weight="700">Parade</text>
+        <text x="406" y="180" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="9.5">Accord humain</text>
+
+        <text x="349" y="220" text-anchor="middle" fill="#B45309" font-family="SF Mono, monospace" font-size="10" font-weight="700">⚡ Prêt en &lt; 0,1 sec</text>
+
+        <path class="x-flow" d="M 460 130 L 490 130" stroke="#15803D" stroke-width="2.6"/>
 
         <!-- COL 3: SORTIE -->
-        <g class="x-st-1">
-          <rect x="488" y="38" width="214" height="54" rx="10" fill="#ECFDF3" stroke="#15803D" stroke-width="1.8"/>
-          <text x="502" y="59" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✓ Retenu pour vous</text>
-          <text x="502" y="79" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">Former les équipes · Encadrer l'usage</text>
-        </g>
-        <g class="x-st-2">
-          <rect x="488" y="103" width="214" height="54" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8"/>
-          <text x="502" y="124" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✕ Écarté (et expliqué)</text>
-          <text x="502" y="144" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">Obligations réservées aux éditeurs</text>
-        </g>
-        <g class="x-st-3">
-          <rect x="488" y="168" width="214" height="54" rx="10" fill="#FEF7E6" stroke="#B45309" stroke-width="1.8"/>
-          <text x="502" y="189" fill="#B45309" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">⚠ Alerte détectée</text>
-          <text x="502" y="209" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">Modif factures sans accord humain</text>
-        </g>
+        <rect x="494" y="26" width="210" height="208" rx="14" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+        <text x="599" y="48" text-anchor="middle" fill="#B45309" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">DOSSIER PRÊT À AGIR</text>
+
+        <g class="x-st-1"><rect x="506" y="60" width="186" height="46" rx="8" fill="#FEF7E6"/><text x="518" y="79" fill="#B45309" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">1. Obligations &amp; exclusions</text><text x="518" y="96" fill="#424754" font-family="-apple-system, sans-serif" font-size="10">Dates et articles sourcés</text></g>
+        <g class="x-st-2"><rect x="506" y="114" width="186" height="46" rx="8" fill="#FEF2F2"/><text x="518" y="133" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">2. Scénarios en 3 temps</text><text x="518" y="150" fill="#424754" font-family="-apple-system, sans-serif" font-size="10">Entrée → Attaque → Impact</text></g>
+        <g class="x-st-3"><rect x="506" y="168" width="186" height="46" rx="8" fill="#ECFDF3"/><text x="518" y="187" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">3. Plan d'action priorisé</text><text x="518" y="204" fill="#424754" font-family="-apple-system, sans-serif" font-size="10">Urgences + qui doit agir</text></g>
       </svg>`;
 
-    case 6: // Chaîne cause -> effet: Point faible -> Menace concrète -> Parade + Loi officielle
+    case 4: // 5. IA en français clair (locale, sur dossier fermé)
       return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- COL 1: EXEMPLE -->
-        <rect x="18" y="78" width="180" height="104" rx="14" fill="#0F4C81"/>
-        <text x="108" y="108" text-anchor="middle" fill="#BDD6EE" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">POINT EXPOSÉ</text>
-        <text x="108" y="132" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="13" font-weight="700">Accès écriture</text>
-        <text x="108" y="150" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="13" font-weight="700">à la facturation</text>
-        <text x="108" y="170" text-anchor="middle" fill="#FCA5A5" font-family="-apple-system, sans-serif" font-size="10.5">+ e-mails externes</text>
-
-        <!-- Arrows Hop 1 -->
-        <path class="x-flow" d="M 200 116 L 266 84" stroke="#B91C1C" stroke-width="2.4"/>
-        <path class="x-flow" d="M 200 146 L 266 176" stroke="#B91C1C" stroke-width="2.4"/>
-
-        <!-- COL 2: TRANSFORMATION (Lien vers risques officiels) -->
-        <text x="356" y="42" text-anchor="middle" fill="#B91C1C" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">LIEN 1 · CE QUI PEUT ARRIVER</text>
-
-        <rect class="x-w1" x="270" y="56" width="174" height="62" rx="12" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8"/>
-        <text x="357" y="80" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">E-mail piégé</text>
-        <text x="357" y="100" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">Détourne l'assistant</text>
-
-        <rect class="x-w1" x="270" y="142" width="174" height="62" rx="12" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8"/>
-        <text x="357" y="166" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">Fuite interne</text>
-        <text x="357" y="186" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">Affiche des docs privés</text>
-
-        <!-- Arrows Hop 2 -->
-        <path class="x-flow-slow" d="M 446 87 L 502 74" stroke="#15803D" stroke-width="2.4"/>
-        <path class="x-flow-slow" d="M 446 173 L 502 140" stroke="#15803D" stroke-width="2.4"/>
-        <path class="x-flow-slow" d="M 446 173 L 502 200" stroke="#B45309" stroke-width="2.4"/>
-
-        <!-- COL 3: SORTIE (Parades & Lois sourcées) -->
-        <rect class="x-w2" x="506" y="46" width="196" height="54" rx="10" fill="#ECFDF3" stroke="#15803D" stroke-width="1.8"/>
-        <text x="520" y="68" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✓ Validation humaine</text>
-        <text x="520" y="87" fill="#424754" font-family="-apple-system, sans-serif" font-size="10.5">Avant toute modif de facture</text>
-
-        <rect class="x-w2" x="506" y="112" width="196" height="54" rx="10" fill="#ECFDF3" stroke="#15803D" stroke-width="1.8"/>
-        <text x="520" y="134" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✓ Droits par service</text>
-        <text x="520" y="153" fill="#424754" font-family="-apple-system, sans-serif" font-size="10.5">Chacun ne voit que ses docs</text>
-
-        <rect x="506" y="178" width="196" height="54" rx="10" fill="#FEF7E6" stroke="#B45309" stroke-width="1.8"/>
-        <text x="520" y="200" fill="#B45309" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">⚖ Repères officiels</text>
-        <text x="520" y="219" fill="#424754" font-family="-apple-system, sans-serif" font-size="10.5">13 sources officielles reliées</text>
-      </svg>`;
-
-    case 7: // Dossier prêt à agir: Faits reliés -> Mise en ordre < 0,1 s -> 3 blocs clairs prêts à l'emploi
-      return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- COL 1: EXEMPLE -->
-        <rect x="18" y="48" width="192" height="164" rx="14" fill="#FAF9F5" stroke="#C9C6BA" stroke-width="1.6"/>
-        <text x="114" y="76" text-anchor="middle" fill="#6F7687" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">RÉSULTAT BRUT</text>
-        <text x="36" y="106" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">• Devoirs identifiés</text>
-        <text x="36" y="132" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">• Risques prouvés</text>
-        <text x="36" y="158" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">• Mesures associées</text>
-        <text x="36" y="184" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5">• Liens vers les sources</text>
-
-        <path class="x-flow" d="M 212 130 L 266 130" stroke="#B45309" stroke-width="2.4"/>
-
-        <!-- COL 2: TRANSFORMATION -->
-        <circle cx="348" cy="130" r="66" fill="#FEF7E6" stroke="#B45309" stroke-width="3"/>
-        <text x="348" y="122" text-anchor="middle" fill="#B45309" font-family="-apple-system, sans-serif" font-size="22" font-weight="700">0,1 sec</text>
-        <text x="348" y="144" text-anchor="middle" fill="#5C3409" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600">Mise en ordre</text>
-        <text x="348" y="162" text-anchor="middle" fill="#6F7687" font-family="-apple-system, sans-serif" font-size="10">Sans attendre l'IA</text>
-
-        <path class="x-flow" d="M 418 106 L 474 72" stroke="#B45309" stroke-width="2.2"/>
-        <path class="x-flow" d="M 418 130 L 474 130" stroke="#B91C1C" stroke-width="2.2"/>
-        <path class="x-flow" d="M 418 154 L 474 190" stroke="#15803D" stroke-width="2.2"/>
-
-        <!-- COL 3: SORTIE -->
-        <g class="x-st-1">
-          <rect x="478" y="38" width="224" height="54" rx="10" fill="#FEF7E6" stroke="#B45309" stroke-width="1.8"/>
-          <text x="492" y="59" fill="#B45309" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">1. Vos repères réglementaires</text>
-          <text x="492" y="79" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">Avec dates et justificatifs</text>
-        </g>
-        <g class="x-st-2">
-          <rect x="478" y="103" width="224" height="54" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8"/>
-          <text x="492" y="124" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">2. Vos scénarios de risque</text>
-          <text x="492" y="144" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">Entrée → Attaque → Impact → Parade</text>
-        </g>
-        <g class="x-st-3">
-          <rect x="478" y="168" width="224" height="54" rx="10" fill="#ECFDF3" stroke="#15803D" stroke-width="1.8"/>
-          <text x="492" y="189" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">3. Plan d'action priorisé</text>
-          <text x="492" y="209" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">Urgences + qui doit agir</text>
-        </g>
-      </svg>`;
-
-    case 8: // Mise en français clair: Dossier fermé -> Rédacteur IA local -> Synthèse dirigeant
-      return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- COL 1: EXEMPLE (Dossier cadenassé) -->
         <rect x="18" y="38" width="206" height="184" rx="14" fill="#141821"/>
         <text x="34" y="66" fill="#A7F3D0" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">🔒 Dossier fermé</text>
         <text x="34" y="92" fill="#E2E8F0" font-family="-apple-system, sans-serif" font-size="11">• Rôle : Utilisateur</text>
@@ -1163,7 +920,6 @@ function xraySvg(id) {
 
         <path class="x-flow" d="M 226 130 L 278 130" stroke="#6D28D9" stroke-width="2.6"/>
 
-        <!-- COL 2: TRANSFORMATION (Rédacteur local) -->
         <rect x="284" y="62" width="152" height="136" rx="16" fill="#6D28D9"/>
         <text x="360" y="106" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="15" font-weight="700">Rédacteur</text>
         <text x="360" y="128" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="15" font-weight="700">IA local</text>
@@ -1172,7 +928,6 @@ function xraySvg(id) {
 
         <path class="x-flow" d="M 438 130 L 484 130" stroke="#6D28D9" stroke-width="2.6"/>
 
-        <!-- COL 3: SORTIE (Synthèse lisible) -->
         <rect x="490" y="38" width="212" height="184" rx="14" fill="#F5F2FF" stroke="#6D28D9" stroke-width="2"/>
         <text x="506" y="64" fill="#6D28D9" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">SYNTHÈSE DIRIGEANT</text>
         <text x="506" y="88" fill="#111318" font-family="-apple-system, sans-serif" font-size="11">« Votre priorité cette semaine :</text>
@@ -1184,9 +939,8 @@ function xraySvg(id) {
         <text x="506" y="209" fill="#6D28D9" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600">Lisible sans expertise IA</text>
       </svg>`;
 
-    case 9: // Contrôle final & simulation: Texte rédigé -> Tamis de preuve -> Rapport fiable + Test "Et si..."
+    case 5: // 6. Contrôle final & Simulation
       return `<svg viewBox="0 0 720 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- COL 2: TRANSFORMATION (Tamis de contrôle) -->
         <rect x="272" y="34" width="154" height="192" rx="14" fill="#ECFDF3" stroke="#15803D" stroke-width="2.2"/>
         <text x="349" y="60" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="10" font-weight="700">RELECTURE AUTO</text>
         <text x="349" y="84" text-anchor="middle" fill="#111318" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">Compare chaque</text>
@@ -1196,33 +950,17 @@ function xraySvg(id) {
         <text x="349" y="170" text-anchor="middle" fill="#B91C1C" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ Inventé = retiré</text>
         <text x="349" y="198" text-anchor="middle" fill="#424754" font-family="-apple-system, sans-serif" font-size="10.5">Aide à la décision</text>
 
-        <!-- COL 1: EXEMPLES (Phrases qui arrivent) -->
-        <g class="x-go">
-          <rect x="18" y="64" width="196" height="34" rx="17" fill="#15803D"/>
-          <text x="116" y="85" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✓ Fait prouvé + source</text>
-        </g>
-        <g class="x-bounce">
-          <rect x="18" y="136" width="196" height="34" rx="17" fill="#B91C1C"/>
-          <text x="116" y="157" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ Article inventé</text>
-        </g>
-        <g class="x-bounce" style="animation-delay:1.1s;">
-          <rect x="18" y="182" width="196" height="34" rx="17" fill="#B91C1C"/>
-          <text x="116" y="203" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ Promesse exagérée</text>
-        </g>
+        <g class="x-go"><rect x="18" y="64" width="196" height="34" rx="17" fill="#15803D"/><text x="116" y="85" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✓ Fait prouvé + source</text></g>
+        <g class="x-bounce"><rect x="18" y="136" width="196" height="34" rx="17" fill="#B91C1C"/><text x="116" y="157" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ Article inventé</text></g>
+        <g class="x-bounce" style="animation-delay:1.1s;"><rect x="18" y="182" width="196" height="34" rx="17" fill="#B91C1C"/><text x="116" y="203" text-anchor="middle" fill="#fff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">✕ Promesse exagérée</text></g>
 
-        <!-- COL 3: SORTIE -->
         <rect x="478" y="34" width="224" height="192" rx="14" fill="#FFFFFF" stroke="#15803D" stroke-width="2.2"/>
         <text x="590" y="60" text-anchor="middle" fill="#15803D" font-family="SF Mono, monospace" font-size="10.5" font-weight="700">✓ LIVRÉ À L'ÉCRAN</text>
-
-        <rect x="494" y="76" width="192" height="36" rx="8" fill="#EDF4FB"/>
-        <text x="590" y="99" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">Synthèse + Carte + Audit</text>
-
+        <rect x="494" y="76" width="192" height="36" rx="8" fill="#EDF4FB"/><text x="590" y="99" text-anchor="middle" fill="#0F4C81" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">Synthèse + Carte + Audit</text>
         <rect x="494" y="122" width="192" height="44" rx="8" fill="#FEF7E6" stroke="#F3D18A"/>
         <text x="590" y="140" text-anchor="middle" fill="#B45309" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">⚡ Test « Et si on ajoute</text>
         <text x="590" y="156" text-anchor="middle" fill="#B45309" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">un accord humain ? » → -2 risques</text>
-
-        <rect x="494" y="176" width="192" height="34" rx="8" fill="#ECFDF3"/>
-        <text x="590" y="197" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">Export PDF pour comité</text>
+        <rect x="494" y="176" width="192" height="34" rx="8" fill="#ECFDF3"/><text x="590" y="197" text-anchor="middle" fill="#15803D" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">Export PDF pour comité</text>
       </svg>`;
   }
 }
@@ -1237,7 +975,7 @@ const btnPlay = document.getElementById("btn-play");
 const btnPrev = document.getElementById("btn-prev");
 const btnNext = document.getElementById("btn-next");
 const btnReset = document.getElementById("btn-reset");
-const bridgePath = document.getElementById("bridge-4-5");
+const bridgePath = document.getElementById("bridge-2-3");
 const bridgeArr = document.getElementById("bridge-arr");
 
 const xrayModal = document.getElementById("xray-modal");
@@ -1255,26 +993,29 @@ const xrayNext = document.getElementById("xray-next");
 function renderBoard() {
   const buildCard = (n, hasRightArrow) => `
     <div class="node-wrap">
-      <button type="button" class="node-card" data-id="${n.id}" data-cat="${n.cat}">
+      <button type="button" class="node-card ${n.hero ? "is-hero-block" : ""}" data-id="${n.id}" data-cat="${n.cat}">
         <div class="node-top">
-          <span class="node-num">${n.id === 4 ? "★ ÉTAPE 5 · CLÉ" : `ÉTAPE ${n.id + 1}`}</span>
+          <span class="node-num">${n.hero ? "★ BLOC 3 · CŒUR MÉTIER" : `BLOC ${n.id + 1} / 6`}</span>
           <span class="node-zoom">Voir dedans ↗</span>
         </div>
         <div class="anim-stage">${cardSvg(n.id)}</div>
         <div class="node-title">${n.title}</div>
         <div class="node-desc">${n.desc}</div>
+        <div class="node-pills">
+          ${n.pills.map((p) => `<span class="sub-chip">${p}</span>`).join("")}
+        </div>
       </button>
       ${hasRightArrow ? `
-        <svg class="arrow-conn" id="conn-${n.id}" viewBox="0 0 24 24" aria-hidden="true">
-          <line x1="0" y1="12" x2="17" y2="12"/>
-          <polygon points="15,7 24,12 15,17"/>
+        <svg class="arrow-conn" id="conn-${n.id}" viewBox="0 0 32 28" aria-hidden="true">
+          <line x1="0" y1="14" x2="22" y2="14"/>
+          <polygon points="20,8 32,14 20,20"/>
         </svg>
       ` : ""}
     </div>
   `;
 
-  row1El.innerHTML = NODES.slice(0, 5).map((n, i) => buildCard(n, i < 4)).join("");
-  row2El.innerHTML = NODES.slice(5, 10).map((n, i) => buildCard(n, i < 4)).join("");
+  row1El.innerHTML = NODES.slice(0, 3).map((n, i) => buildCard(n, i < 2)).join("");
+  row2El.innerHTML = NODES.slice(3, 6).map((n, i) => buildCard(n, i < 2)).join("");
 
   document.querySelectorAll(".node-card").forEach((el) => {
     el.addEventListener("click", () => {
@@ -1290,7 +1031,7 @@ function renderDock(idx) {
   const n = NODES[idx];
   dockEl.innerHTML = `
     <div>
-      <div class="dock-col-lbl">Étape ${n.id + 1} / 10 · Exemple → Sortie (${n.ms})</div>
+      <div class="dock-col-lbl">Bloc ${n.id + 1} / 6 · Exemple → Sortie (${n.ms})</div>
       <div class="dock-transform">
         <span class="io-pill">${n.inShort}</span>
         <span style="color:var(--ink-3);font-weight:700;">→</span>
@@ -1313,7 +1054,7 @@ function renderDock(idx) {
 
 function populateXray(idx) {
   const n = NODES[idx];
-  xrayPill.textContent = `ÉTAPE ${n.id + 1} / 10`;
+  xrayPill.textContent = n.hero ? "★ BLOC 3 / 6 · CLÉ" : `BLOC ${n.id + 1} / 6`;
   xrayTitle.textContent = n.title;
   xrayMs.textContent = n.ms;
   xrayStage.innerHTML = xraySvg(n.id);
@@ -1349,10 +1090,10 @@ function setStep(idx) {
   }
 
   bridgePath.classList.remove("done", "active");
-  if (activeIdx > 5) {
+  if (activeIdx > 3) {
     bridgePath.classList.add("done");
     bridgeArr.setAttribute("fill", "#0F4C81");
-  } else if (activeIdx === 5) {
+  } else if (activeIdx === 3) {
     bridgePath.classList.add("active");
     bridgeArr.setAttribute("fill", "#6D28D9");
   } else {
@@ -1372,7 +1113,7 @@ function startPlay() {
   timer = setInterval(() => {
     if (activeIdx < NODES.length - 1) setStep(activeIdx + 1);
     else stopPlay();
-  }, 3200);
+  }, 3400);
 }
 
 function stopPlay() {
