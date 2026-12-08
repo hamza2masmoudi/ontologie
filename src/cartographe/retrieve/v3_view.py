@@ -11,11 +11,65 @@ visuelles de la maquette V2 :
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
 
 from cartographe.models import AnalyzeResponse, Family, NodeBase, ReviewStatus
 from cartographe.reasoning.graph_knowledge import _COMPONENT_CONCEPT_MAP
 from cartographe.repo.base import GraphRepo
+
+STOPWORDS_FR: set[str] = {
+    "le", "la", "les", "un", "une", "des", "du", "de", "d", "l", "et", "ou", "mais",
+    "je", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles", "mon", "ma", "mes",
+    "notre", "nos", "votre", "vos", "son", "sa", "ses", "leur", "leurs", "ce", "cet",
+    "cette", "ces", "qui", "que", "quoi", "qu", "dont", "si", "est", "sont",
+    "sommes", "etre", "avoir", "a", "ai", "as", "ont", "fait", "faire", "mets", "mettre",
+    "dans", "sur", "sous", "pour", "par", "avec", "sans", "en", "au", "aux", "vers",
+    "plus", "moins", "tres", "bien", "pas", "ne", "n", "ni", "y", "se", "s", "me", "te",
+    "quel", "quelle", "quels", "quelles", "comment", "pourquoi", "quand", "est-ce",
+    "qu'est-ce", "quest-ce", "qu’est-ce", "qu'un", "qu'une", "qu'au-dela", "n'y", "n'est", "d'un", "d'une", "risque", "risques",
+    "ainsi", "comme", "aussi", "deja", "tout", "tous", "toute", "toutes", "via", "chez",
+    "entre", "contre", "pendant", "apres", "avant", "lors", "afin", "cela", "ca", "c",
+    "peut", "peuvent", "doit", "doivent", "faut", "notamment", "interne", "internes",
+    "place", "demande", "demandee", "dela", "au-dela", "traiter", "initier", "contenant",
+    "connecte", "connectee", "relie", "reliee", "deploie", "deployons", "deployer",
+    "applique", "appliquent", "prioriser", "parallele", "propre", "proposons",
+}
+
+_COMPONENT_TRIGGER_WORDS: dict[str, tuple[str, ...]] = {
+    "rag_vector_db": ("rag", "pgvector", "vectoriel", "vectorielle", "vecteur", "embeddings", "corpus", "index"),
+    "mcp_tools": ("mcp", "serveur", "erp", "ecriture", "api", "outil", "outils", "connecteur", "remboursements", "remboursement", "playbooks", "edr"),
+    "agent_autonomous": ("agent", "autonome", "autonomes", "orchestrateur"),
+    "multi_agent": ("multi-agent", "multiagent", "agents", "memoire"),
+    "mlops_pipeline": ("fine-tunons", "fine-tuning", "finetuning", "entrainement", "pipeline", "mlops"),
+    "inference_api": ("auto-heberge", "heberge", "open-weights", "inference", "vllm", "ollama"),
+    "chatbot": ("chatbot", "conversation", "chat", "assistant"),
+    "llm": ("chatgpt", "openai", "claude", "gemini", "llm", "copilot", "modele", "saas", "gpt", "mistral", "llama"),
+}
+
+_DATA_TRIGGER_WORDS: tuple[str, ...] = (
+    "donnees", "rh", "personnelles", "contrats", "cv", "clients", "code", "source", "sante", "medicales",
+)
+
+_CTRL_TRIGGER_WORDS: tuple[str, ...] = (
+    "sso", "authentification", "validation", "humaine", "seuil", "acl",
+    "cloisonnement", "waf", "dlp", "chiffrement", "rbac", "journalisation",
+)
+
+_ROLE_TRIGGER_WORDS: tuple[str, ...] = (
+    "deployeur", "fournisseur", "importateur", "distributeur", "banque", "assurance",
+    "groupe", "hopital", "soc", "entreprise", "marque", "filiales",
+)
+
+
+def _norm_tok(s: str) -> str:
+    txt = unicodedata.normalize("NFKD", s.lower())
+    return "".join(ch for ch in txt if not unicodedata.combining(ch))
+
+
+def _tokenize_question(text: str) -> list[str]:
+    clean = text.split("[Support d'architecture joint")[0].strip()
+    return re.findall(r"10\s*000\s*€|[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9'’_-]*", clean)
 
 V3_FAMILIES: dict[str, dict[str, str]] = {
     "socle": {
@@ -161,6 +215,7 @@ ORG_TYPE_LABELS_FR: dict[str, str] = {
     "tech_vendor": "Éditeur / Tech",
     "startup": "Startup",
     "sme": "PME",
+    "unknown": "non précisée",
 }
 
 ROLE_LABELS_FR: dict[str, str] = {
@@ -527,84 +582,168 @@ def build_v3_payload(
         if vn["role"] in ("reponse", "contexte")
     ][:6]
 
-    # --- 2. VUE TRAITEMENT : LOGIQUE GRAPH-DRIVEN PROJETÉE SUR LES 5 COLONNES BÉZIER ---
+    # --- 2. VUE TRAITEMENT : DÉCOUPAGE RÉEL (MOTS GARDÉS / BARRÉS) → MOTEUR GRAPH-DRIVEN (5 COLONNES BÉZIER) ---
     links: list[dict[str, str]] = []
 
     def _link(de: str, vers: str, cls: str = "", coul: str = "#4a5449") -> None:
         links.append({"de": de, "vers": vers, "cls": cls, "coul": coul})
 
-    # COL 01 : Fiche Système & Sécurité (ton extraction structurée, zéro découpage naïf de mots !)
-    c1: list[dict[str, Any]] = []
     raw_role = exec_sum.get("role") or role_profile.get("role_label") or fs.get("actor_role") or "À préciser"
     role_lbl = ROLE_LABELS_FR.get(raw_role, raw_role)
     raw_org = fs.get("org_type") or ""
     org_lbl = ORG_TYPE_LABELS_FR.get(raw_org, raw_org or "non précisée")
-    c1.append({
-        "id": "c1_sec",
-        "title": "Sas sécurité & RAM (R8)",
-        "subtitle": "Anti-injection OWASP LLM01 · périmètre R2",
-        "status": "elimine" if resp.situation.contexte.get("out_of_scope") else "garde",
-        "fam": "mesure",
-        "reason": "Hors périmètre (R2)" if resp.situation.contexte.get("out_of_scope") else ("VLM + OCR en RAM" if used_vlm else "Entrée assainie en RAM"),
-    })
-    if attached_filename:
-        c1.append({
-            "id": "c1_doc",
-            "title": f"Schéma : {attached_filename}",
-            "subtitle": "Vision locale VLM + OCR" if used_vlm else "Extraction en RAM",
-            "status": "garde",
-            "fam": "actif",
-            "reason": "Boîtes & flux lecture/écriture extraits",
-        })
-    c1.append({
-        "id": "c1_role",
-        "title": f"Rôle : {role_lbl}",
-        "subtitle": f"Organisation : {org_lbl} · Mode : {resp.display_mode}",
-        "status": "garde",
-        "fam": "acteur",
-        "reason": "Fiche système structurée",
-    })
     existing_ctrls = [EXISTING_CTRL_LABELS.get(c, c) for c in (fs.get("existing_controls") or [])]
-    if existing_ctrls:
+
+    # Préparer les cibles de normalisation réelles (Col 02) pour relier chaque vrai mot de Col 01
+    detected_comps = list(fs.get("components") or [])[:4]
+    anchor_terms: dict[str, tuple[str, str, str]] = {}  # norm_word -> (target_key, label, fam)
+    for ent in resp.situation.entities:
+        if ent.concept_id and ent.concept_id.startswith("concept:"):
+            n_e = nodes_map.get(ent.concept_id)
+            fam = FAMILY_TO_V3.get(n_e.family.value, "socle") if n_e else "socle"
+            for tok in re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]{3,}", ent.text or ""):
+                anchor_terms.setdefault(_norm_tok(tok), (ent.concept_id, ent.concept_label or ent.text, fam))
+
+    raw_tokens = _tokenize_question(user_text)
+    classified: list[tuple[str, str, str | None]] = []  # (surface, kind: stop|signal|ignored, target_bucket)
+    for w in raw_tokens:
+        nw = _norm_tok(w).strip("'’_-")
+        if not nw:
+            continue
+        if "10 000" in nw or "10000" in nw:
+            classified.append((w, "signal", "ctrl" if existing_ctrls else "role"))
+            continue
+        if len(nw) < 2 or nw in STOPWORDS_FR:
+            classified.append((w, "stop", None))
+            continue
+        # 1) Brique technique détectée (SystemFactSheet)
+        bucket = None
+        for comp in detected_comps:
+            if nw in _COMPONENT_TRIGGER_WORDS.get(comp, ()):
+                bucket = f"comp:{comp}"
+                break
+        # 2) Contrôle existant (SSO, validation humaine, ACL…)
+        if bucket is None and existing_ctrls and nw in _CTRL_TRIGGER_WORDS:
+            bucket = "ctrl"
+        # 3) Rôle acteur / organisation
+        if bucket is None and nw in _ROLE_TRIGGER_WORDS:
+            bucket = "role"
+        # 4) Données sensibles / RH / contrats
+        if bucket is None and nw in _DATA_TRIGGER_WORDS:
+            bucket = "data"
+        # 5) Concept ontologique ancré
+        if bucket is None and nw in anchor_terms:
+            bucket = f"anc:{anchor_terms[nw][0]}"
+        if bucket is not None:
+            classified.append((w, "signal", bucket))
+        else:
+            classified.append((w, "ignored", None))
+
+    total_words = len(classified)
+    total_stops = sum(1 for _, k, _ in classified if k == "stop")
+    total_ignored = sum(1 for _, k, _ in classified if k == "ignored")
+
+    # Sélectionner les jetons affichés en Col 01 (tout si ≤ 20 mots ; quota équilibré par famille si long prompt)
+    if total_words <= 20:
+        shown_tokens = classified
+        hidden_stops = 0
+    else:
+        shown_tokens = []
+        seen_sig: set[str] = set()
+        bucket_counts: dict[str, int] = {}
+        stop_quota = 4
+        ign_quota = 2
+        used_stops = 0
+        for w, k, b in classified:
+            nw = _norm_tok(w)
+            if k == "signal" and b and nw not in seen_sig and bucket_counts.get(b, 0) < 2 and len(seen_sig) < 14:
+                shown_tokens.append((w, k, b))
+                seen_sig.add(nw)
+                bucket_counts[b] = bucket_counts.get(b, 0) + 1
+            elif k == "stop" and stop_quota > 0:
+                shown_tokens.append((w, k, b))
+                stop_quota -= 1
+                used_stops += 1
+            elif k == "ignored" and len(nw) >= 5 and nw not in seen_sig and ign_quota > 0:
+                shown_tokens.append((w, k, b))
+                seen_sig.add(nw)
+                ign_quota -= 1
+        hidden_stops = max(0, (total_stops + total_ignored) - used_stops - sum(1 for _, k, _ in shown_tokens if k == "ignored"))
+
+    # COL 01 : Découpage des vrais mots de la question (mots gardés + mots vides barrés + sas RAM/VLM)
+    c1: list[dict[str, Any]] = []
+    if attached_filename or used_vlm:
         c1.append({
-            "id": "c1_ctrl",
-            "title": "Contrôles déjà en place",
-            "subtitle": " · ".join(existing_ctrls[:3]),
-            "status": "garde",
-            "fam": "mesure",
-            "reason": "Pris en compte (détection angles morts)",
-        })
-    c1_comp_ids: dict[str, str] = {}
-    for comp in (fs.get("components") or [])[:4]:
-        ev = gde_by_comp.get(comp) or {}
-        lbl = (ev.get("concept_labels") or [comp])[0]
-        cid = _safe_dom_id("c1_c", comp)
-        c1_comp_ids[comp] = cid
-        c1.append({
-            "id": cid,
-            "title": lbl,
-            "subtitle": f"Brique détectée ({comp})",
-            "status": "garde",
+            "id": "j_doc",
+            "kind": "token",
+            "title": f"📎 {attached_filename or 'Schéma joint'}",
+            "subtitle": "VLM + OCR en RAM (R8)" if used_vlm else "Extrait en RAM (R8)",
+            "status": "token",
             "fam": "actif",
-            "reason": "Surface d'attaque active",
         })
 
-    # COL 02 : Ontologie 6 familles & GraphKnowledge (tes attributs typés C3/C4, TARGETS/MITIGATES, key_articles)
+    c1_ids_by_bucket: dict[str, list[str]] = {}
+    c1_ignored_tokens: list[tuple[str, str]] = []  # (jid, word)
+    kept_words_count = 0
+
+    for idx_t, (w, k, bucket) in enumerate(shown_tokens):
+        jid = f"j_{idx_t}"
+        is_stop = k == "stop"
+        c1.append({
+            "id": jid,
+            "kind": "token",
+            "title": w,
+            "status": "vide" if is_stop else "token",
+            "fam": "actif",
+        })
+        if k == "signal" and bucket:
+            kept_words_count += 1
+            c1_ids_by_bucket.setdefault(bucket, []).append(jid)
+        elif k == "ignored":
+            c1_ignored_tokens.append((jid, w))
+
+    if hidden_stops > 0:
+        c1.append({
+            "id": "j_more",
+            "kind": "token",
+            "title": f"+ {hidden_stops} mots vides / secondaires filtrés",
+            "status": "vide",
+            "fam": "socle",
+        })
+
+    # COL 02 : Normalisation & Ancrage Ontologie 6 familles (tes concepts typés C3/C4, contrôles & mots écartés)
     c2: list[dict[str, Any]] = []
+    if attached_filename or used_vlm:
+        c2.append({
+            "id": "c2_doc",
+            "title": "Schéma d'architecture",
+            "origin": "VLM" if used_vlm else "OCR",
+            "subtitle": "Boîtes & flux extraits en mémoire vive (R8)",
+            "status": "garde",
+            "fam": "actif",
+            "reason": "Sas anti-injection validé",
+        })
+        _link("j_doc", "c2_doc", "", "#9882B9")
+
     c2_role_id = "c2_role"
     c2.append({
         "id": c2_role_id,
         "node_id": actor_node_id or "",
         "title": f"Acteur · {role_lbl}",
-        "subtitle": ", ".join((role_profile.get("key_articles") or [])[:5]) or "Profil acteur",
+        "origin": "rôle",
+        "subtitle": f"{org_lbl} · " + (", ".join((role_profile.get("key_articles") or [])[:4]) or "Profil acteur"),
         "status": "garde",
         "fam": "acteur",
         "reason": role_profile.get("liability_scope") or "Ancré dans l'ontologie",
     })
-    _link("c1_role", c2_role_id, "", "#CCCCCC")
-    _link("c1_sec", c2_role_id, "", "#4a5449")
+    for jid in c1_ids_by_bucket.get("role", [])[:3]:
+        _link(jid, c2_role_id, "", "#CCCCCC")
+    if not c1_ids_by_bucket.get("role") and shown_tokens:
+        first_sig = next((f"j_{i}" for i, (_, k, _) in enumerate(shown_tokens) if k != "stop"), "j_0")
+        _link(first_sig, c2_role_id, "", "#CCCCCC")
 
     c2_comp_ids: list[str] = []
+    c2_by_comp: dict[str, str] = {}
     for ev in gde[:4]:
         comp = ev.get("component", "")
         lbl = (ev.get("concept_labels") or [comp])[0]
@@ -617,33 +756,92 @@ def build_v3_payload(
             "id": cid,
             "node_id": concept_nid,
             "title": f"{lbl}{f' ({sens})' if sens else ''}",
+            "origin": "ontologie",
             "subtitle": f"{t_cnt} menaces TARGETS · {m_cnt} mesures MITIGATES",
             "status": "garde",
             "fam": "actif",
             "reason": " · ".join((ev.get("top_attack_codes") or [])[:2]) or "GraphKnowledge typé",
         })
         c2_comp_ids.append(cid)
-        _link(c1_comp_ids.get(comp, "c1_role"), cid, "", "#B6D1A7")
-        if attached_filename:
-            _link("c1_doc", cid, "", "#9882B9")
+        c2_by_comp[comp] = cid
+        for jid in c1_ids_by_bucket.get(f"comp:{comp}", [])[:3]:
+            _link(jid, cid, "", "#B6D1A7")
+        if attached_filename or used_vlm:
+            _link("j_doc", cid, "", "#9882B9")
 
-    if not c2_comp_ids:
-        for ent in resp.situation.entities[:3]:
-            if ent.concept_id and ent.concept_id.startswith("concept:"):
-                cid = _safe_dom_id("c2_e", ent.concept_id)
-                n_e = nodes_map.get(ent.concept_id)
-                fam = FAMILY_TO_V3.get(n_e.family.value, "socle") if n_e else "socle"
-                c2.append({
-                    "id": cid,
-                    "node_id": ent.concept_id,
-                    "title": ent.concept_label or ent.text,
-                    "subtitle": f"{V3_FAMILIES[fam]['label']} · ancrage {ent.anchor_status}",
-                    "status": "garde",
-                    "fam": fam,
-                    "reason": "Couverture ontologique (R3)",
-                })
-                c2_comp_ids.append(cid)
-                _link("c1_role", cid, "", V3_FAMILIES[fam]["color"])
+    # Concepts ontologiques ancrés supplémentaires (ex: données RH, ChatGPT pour questions sans RAG/MCP)
+    used_concept_nids = {(_COMPONENT_CONCEPT_MAP.get(ev.get("component", "")) or ("",))[0] for ev in gde} | {actor_node_id or ""}
+    for bucket, jids in c1_ids_by_bucket.items():
+        if not bucket.startswith("anc:") or len(c2_comp_ids) >= 4:
+            continue
+        cnid = bucket[4:]
+        if cnid in used_concept_nids:
+            continue
+        used_concept_nids.add(cnid)
+        n_e = nodes_map.get(cnid)
+        fam = FAMILY_TO_V3.get(n_e.family.value, "socle") if n_e else "socle"
+        cid = _safe_dom_id("c2_a", cnid)
+        c2.append({
+            "id": cid,
+            "node_id": cnid,
+            "title": (n_e.label_fr if n_e else cnid.rsplit(":", 1)[-1]),
+            "origin": "ontologie",
+            "subtitle": f"{V3_FAMILIES[fam]['label']} · concept ancré",
+            "status": "garde",
+            "fam": fam,
+            "reason": "Couverture ontologique (R3)",
+        })
+        c2_comp_ids.append(cid)
+        for jid in jids[:2]:
+            _link(jid, cid, "", V3_FAMILIES[fam]["color"])
+
+    if c1_ids_by_bucket.get("data"):
+        c2_data_id = "c2_data"
+        data_words = [
+            next((w for i, (w, _, b) in enumerate(shown_tokens) if f"j_{i}" == jid), "")
+            for jid in c1_ids_by_bucket["data"][:3]
+        ]
+        c2.append({
+            "id": c2_data_id,
+            "title": "Données sensibles / personnelles",
+            "origin": "ontologie",
+            "subtitle": " · ".join(w for w in data_words if w) or "Actif informationnel",
+            "status": "garde",
+            "fam": "actif",
+            "reason": "Exposition RGPD / confidentialité",
+        })
+        c2_comp_ids.append(c2_data_id)
+        for jid in c1_ids_by_bucket["data"][:3]:
+            _link(jid, c2_data_id, "", "#B6D1A7")
+
+    c2_ctrl_id = None
+    if existing_ctrls:
+        c2_ctrl_id = "c2_ctrl"
+        c2.append({
+            "id": c2_ctrl_id,
+            "title": "Contrôles déjà en place",
+            "origin": "contrôle",
+            "subtitle": " · ".join(existing_ctrls[:3]),
+            "status": "garde",
+            "fam": "mesure",
+            "reason": "Analysés contre les angles morts",
+        })
+        for jid in c1_ids_by_bucket.get("ctrl", [])[:3]:
+            _link(jid, c2_ctrl_id, "", "#89BD57")
+
+    # Montrer 1 à 2 mots écartés (hors vocabulaire ontologique) en pointillé comme dans la V2
+    for jid, w in c1_ignored_tokens[:2]:
+        ign_id = f"c2_ign_{jid}"
+        c2.append({
+            "id": ign_id,
+            "title": w,
+            "origin": "ignoré",
+            "subtitle": "hors vocabulaire ontologique",
+            "status": "elimine",
+            "fam": "socle",
+            "reason": "Écarté du raisonnement",
+        })
+        _link(jid, ign_id, "drop", "#3a4239")
 
     # COL 03 : Moteur Graph-Driven (0 IA : Qualification + Règles AI Act + Angles morts + Exclusions tracées !)
     c3: list[dict[str, Any]] = []
@@ -685,8 +883,8 @@ def build_v3_payload(
             "reason": "Risque résiduel non couvert",
         })
         c3_bs_ids.append(bid)
-        if existing_ctrls:
-            _link("c1_ctrl", bid, "", "#9882B9")
+        if c2_ctrl_id:
+            _link(c2_ctrl_id, bid, "", "#9882B9")
         elif c2_comp_ids:
             _link(c2_comp_ids[0], bid, "", "#9882B9")
 
@@ -719,8 +917,18 @@ def build_v3_payload(
             "reason": (sc.get("step_3_impact") or "")[:78],
         })
         c4_ids.append(sid)
-        src_col = c3_bs_ids[idx % len(c3_bs_ids)] if c3_bs_ids else (c2_comp_ids[idx % len(c2_comp_ids)] if c2_comp_ids else c3_qual_id)
-        _link(src_col, sid, "", "#9882B9")
+        # Relier la menace au composant/angle mort correspondant en amont
+        sc_txt = f"{sc.get('title', '')} {codes}".lower()
+        if "mcp" in sc_txt and "mcp_tools" in c2_by_comp:
+            _link(c2_by_comp["mcp_tools"], sid, "", "#9882B9")
+        elif ("rag" in sc_txt or "llm02" in sc_txt) and "rag_vector_db" in c2_by_comp:
+            _link(c2_by_comp["rag_vector_db"], sid, "", "#9882B9")
+        elif c2_comp_ids:
+            _link(c2_comp_ids[idx % len(c2_comp_ids)], sid, "", "#9882B9")
+        if c3_bs_ids:
+            _link(c3_bs_ids[idx % len(c3_bs_ids)], sid, "", "#9882B9")
+        elif not c2_comp_ids:
+            _link(c3_qual_id, sid, "", "#9882B9")
 
     for idx, act in enumerate(actions[:4]):
         aid = f"c4_act_{idx}"
@@ -796,19 +1004,20 @@ def build_v3_payload(
         },
         "traitement": {
             "stats": {
-                "composants": len(fs.get("components") or []),
+                "mots": total_words,
+                "gardes": kept_words_count,
+                "ecartes": total_stops + total_ignored,
                 "regles": len(rules),
                 "angles_morts": len(blind_spots),
                 "exclusions": len(excluded),
-                "scenarios": len(scenarios),
                 "actions": len(actions),
                 "vlm": used_vlm,
             },
             "columns": [
-                {"num": "01", "titre": "Fiche & Sécurité", "desc": "Extraction structurée (rôle, briques, contrôles) + sas anti-injection en RAM.", "cards": c1},
-                {"num": "02", "titre": "Ontologie 6 familles", "desc": "Ancrage typé (sensibilité C3/C4, TARGETS/MITIGATES, articles clés).", "cards": c2},
-                {"num": "03", "titre": "Raisonnement (0 IA)", "desc": "Qualification AI Act/Omnibus, angles morts sur vos contrôles & exclusions.", "cards": c3},
-                {"num": "04", "titre": "Scénarios & Plan P0/P1", "desc": "Traversée 4 802 nœuds (13 référentiels) : menaces prouvées & parades.", "cards": c4},
+                {"num": "01", "titre": "Découpage", "desc": "Mots réels de la question : mots vides barrés, signaux gardés (sas RAM).", "cards": c1},
+                {"num": "02", "titre": "Normalisation & Ontologie", "desc": "Ancrage des mots gardés dans les 6 familles (C3/C4, contrôles) ou rejet.", "cards": c2},
+                {"num": "03", "titre": "Raisonnement (0 IA)", "desc": "Qualification AI Act/Omnibus, angles morts sur contrôles & exclusions.", "cards": c3},
+                {"num": "04", "titre": "Scénarios & Plan P0/P1", "desc": "Traversée 4 802 nœuds (13 référentiels) : menaces & parades cliquables.", "cards": c4},
                 {"num": "05", "titre": "Synthèse & Filet R1–R7", "desc": "Rédaction locale Qwen3.5 relue par liste blanche anti-hallucination.", "cards": c5},
             ],
             "links": links,

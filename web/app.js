@@ -710,11 +710,12 @@ function dessinerSchema() {
   const tr = turn.v3.traitement;
   const st = tr.stats || {};
   $('#tr-stats').innerHTML = [
-    [st.composants ?? 0, 'composants'],
+    [st.mots ?? 0, 'mots'],
+    [st.gardes ?? 0, 'gardés'],
+    [st.ecartes ?? 0, 'écartés'],
     [st.regles ?? 0, 'règles AI Act'],
     [st.angles_morts ?? 0, 'angles morts'],
     [st.exclusions ?? 0, 'exclusions'],
-    [st.scenarios ?? 0, 'scénarios'],
     [st.actions ?? 0, 'actions P0/P1'],
   ].map(([n, l]) => `<span class="stat"><b>${n}</b>${l}</span>`).join('')
     + (st.vlm ? '<span class="stat"><b>VLM</b>RAM</span>' : '');
