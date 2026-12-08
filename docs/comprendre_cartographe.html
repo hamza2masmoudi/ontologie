@@ -198,7 +198,7 @@
       <button type="button" class="step-btn active" data-step="0">1. Démo</button>
       <button type="button" class="step-btn" data-step="1">2. Schéma de pensée</button>
       <button type="button" class="step-btn" data-step="2">3. Ontologie ?</button>
-      <button type="button" class="step-btn" data-step="3">4. GPS &amp; RAG</button>
+      <button type="button" class="step-btn" data-step="3">4. Règles 0 IA vs RAG</button>
       <button type="button" class="step-btn" data-step="4">5. Mémo</button>
     </nav>
 
@@ -255,15 +255,15 @@
           <circle cx="535" cy="170" r="66" fill="#171D17" stroke="#89BD57" stroke-width="2"/>
           <circle cx="535" cy="170" r="66" fill="none" stroke="#89BD57" stroke-width="1.5" class="pulse-ring"/>
           <text x="535" y="158" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="700">Cartographe</text>
-          <text x="535" y="179" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="11">GPS + ONTOLOGIE</text>
+          <text x="535" y="179" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="11">ONTOLOGIE (GRAPHE)</text>
           <text x="535" y="196" text-anchor="middle" fill="#99A398" font-family="monospace" font-size="10.5">+ RÈGLES 0 IA</text>
 
-          <!-- Badge 1er rappel Vectorisation -->
+          <!-- Badge 1er rappel Ontologie -->
           <g class="float-y">
-            <rect x="415" y="18" width="240" height="40" rx="20" fill="#181E18" stroke="#6A4F9B" stroke-width="1.5"/>
-            <circle cx="437" cy="38" r="6" fill="#9882B9"/>
-            <text x="452" y="34" fill="#C7B5D8" font-family="monospace" font-size="10.5" font-weight="700">1er REPÈRE · VECTORISATION</text>
-            <text x="452" y="49" fill="#FFFFFF" font-size="11.5">Traduit vos mots en « GPS du sens »</text>
+            <rect x="405" y="18" width="260" height="40" rx="20" fill="#181E18" stroke="#6A4F9B" stroke-width="1.5"/>
+            <circle cx="427" cy="38" r="6" fill="#9882B9"/>
+            <text x="442" y="34" fill="#C7B5D8" font-family="monospace" font-size="10.5" font-weight="700">1er REPÈRE · ONTOLOGIE</text>
+            <text x="442" y="49" fill="#FFFFFF" font-size="11.5">Plan de métro officiel du métier</text>
           </g>
 
           <!-- Tuyaux Centre -> 2 sorties (Réponse + Graphe) -->
@@ -668,110 +668,116 @@
 
       <div class="s-nav">
         <button type="button" class="btn" data-goto="1">← 2. Schéma de pensée</button>
-        <button type="button" class="btn btn-primary" data-goto="3">4. Rappel Vectorisation (GPS) &amp; RAG →</button>
+        <button type="button" class="btn btn-primary" data-goto="3">4. Règles 0 IA · Pourquoi pas un RAG classique ? →</button>
       </div>
     </section>
 
-    <!-- ==================== ÉCRAN 4 : VECTORISATION (2e RAPPEL!) & RAG ==================== -->
+    <!-- ==================== ÉCRAN 4 : MOTEUR DÉTERMINISTE (0 IA) VS RAG CLASSIQUE ==================== -->
     <section class="slide" data-slide="3">
       <div class="s-head">
         <div>
-          <div class="s-kicker">04 · 2e rappel (pour bien ancrer)</div>
-          <h2 class="s-title">Vectorisation = GPS du sens · Pourquoi un RAG seul ne suffit pas</h2>
+          <div class="s-kicker">04 · Ce que fait vraiment notre moteur (rappel Ontologie + Règles 0 IA)</div>
+          <h2 class="s-title">Pas un RAG « PDF en vrac » : un aiguillage déterministe sur graphe</h2>
         </div>
-        <div class="pill-row" id="gps-pills">
-          <button type="button" class="chip-btn active" data-gps="0" style="--c:#89BD57">1. « Données RH · ChatGPT »</button>
-          <button type="button" class="chip-btn" data-gps="1" style="--c:#9882B9">2. « Fuite fiches de paie »</button>
-          <button type="button" class="chip-btn" data-gps="2" style="--c:#E8743B">3. « Recette de crêpes »</button>
+        <div class="pill-row" id="eng-pills">
+          <button type="button" class="chip-btn active" data-eng="0" style="--c:#89BD57">1. Rôle &amp; Exclusions</button>
+          <button type="button" class="chip-btn" data-eng="1" style="--c:#9882B9">2. Angle mort (SSO)</button>
+          <button type="button" class="chip-btn" data-eng="2" style="--c:#E8743B">3. Hors périmètre (R2)</button>
         </div>
       </div>
 
-      <!-- HAUT : RADAR GPS ANIMÉ -->
+      <!-- HAUT : AIGUILLAGE DÉTERMINISTE ANIMÉ (VRAIE MÉCANIQUE CARTOGRAPHE) -->
       <div class="viz-box">
-        <svg viewBox="0 0 1120 210" aria-label="Radar GPS du sens animé">
-          <!-- Grille radar discrète -->
-          <line x1="0" y1="105" x2="1120" y2="105" stroke="#1b221a"/>
-          <line x1="360" y1="0" x2="360" y2="210" stroke="#1b221a"/>
-          <line x1="740" y1="0" x2="740" y2="210" stroke="#1b221a"/>
+        <svg viewBox="0 0 1120 212" aria-label="Aiguillage déterministe Cartographe sur graphe">
+          <defs>
+            <marker id="eArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57"/>
+            </marker>
+            <marker id="eArrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#9882B9"/>
+            </marker>
+            <marker id="eArrKo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#E8743B"/>
+            </marker>
+          </defs>
 
-          <!-- Zone 1 : Fuite & LLM -->
-          <ellipse cx="260" cy="105" rx="185" ry="78" fill="rgba(137,189,87,0.08)" stroke="#307E2A" stroke-dasharray="5 4"/>
-          <text x="106" y="38" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">ZONE GPS · FUITE DONNÉES &amp; LLM</text>
-          <circle cx="330" cy="72" r="7" fill="#9882B9"/><text x="344" y="76" fill="#FFFFFF" font-size="12" font-weight="600">OWASP LLM02</text>
-          <circle cx="315" cy="146" r="7" fill="#5D9A54"/><text x="329" y="150" fill="#D4DBD3" font-size="12">AI Act Art. 4</text>
+          <!-- Entrée à gauche -->
+          <rect x="24" y="54" width="268" height="104" rx="14" fill="#171D17" stroke="#394438" stroke-width="1.8"/>
+          <text x="44" y="80" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">SIGNAL DÉTECTÉ</text>
+          <text id="eng-in-1" x="44" y="108" fill="#FFFFFF" font-size="15" font-weight="700">« Banque (déployeur) »</text>
+          <text id="eng-in-2" x="44" y="132" fill="#99A398" font-size="12">Fiche système extraite (0 IA)</text>
 
-          <!-- Zone 2 : Agents & MCP -->
-          <ellipse cx="640" cy="96" rx="120" ry="64" fill="rgba(152,130,185,0.07)" stroke="#6A4F9B" stroke-dasharray="5 4"/>
-          <text x="556" y="44" fill="#C7B5D8" font-family="monospace" font-size="11">ZONE · AGENTS &amp; MCP</text>
-          <circle cx="640" cy="104" r="6" fill="#B6D1A7"/><text x="652" y="108" fill="#99A398" font-size="11.5">Serveur MCP / ASI01</text>
+          <!-- Tuyau Entrée -> Aiguillage -->
+          <path d="M292,106 L418,106" stroke="#89BD57" stroke-width="2.6" class="flow-dash" marker-end="url(#eArrG)"/>
+          <circle r="5" fill="#89BD57"><animateMotion dur="1.8s" repeatCount="indefinite" path="M292,106 L418,106"/></circle>
 
-          <!-- Mur Hors périmètre -->
-          <line x1="840" y1="18" x2="840" y2="192" stroke="#E8743B" stroke-width="2" stroke-dasharray="6 4"/>
-          <text x="854" y="36" fill="#E8743B" font-family="monospace" font-size="11" font-weight="700">MUR R2 · HORS PÉRIMÈTRE</text>
-          <ellipse cx="972" cy="126" rx="100" ry="52" fill="rgba(232,116,59,0.08)" stroke="#6b3b24" stroke-dasharray="4 4"/>
+          <!-- Aiguillage central (Ontologie + Règles 0 IA) -->
+          <polygon points="518,30 612,106 518,182 424,106" fill="#171D17" stroke="#89BD57" stroke-width="2.2"/>
+          <polygon points="518,30 612,106 518,182 424,106" fill="none" stroke="#89BD57" stroke-width="1.2" class="pulse-ring"/>
+          <text x="518" y="96" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">ONTOLOGIE</text>
+          <text x="518" y="114" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">+ Règles 0 IA</text>
+          <text id="eng-rule" x="518" y="134" text-anchor="middle" fill="#99A398" font-size="10.5">Tri par rôle</text>
 
-          <!-- Liens dynamiques -->
-          <g id="gps-links"></g>
+          <!-- 2 rails de sortie (Haut = Retenu / Alerte, Bas = Écarté) -->
+          <path id="eng-p-top" d="M612,86 C682,86 682,58 754,58" fill="none" stroke="#89BD57" stroke-width="2.6" class="flow-dash" marker-end="url(#eArrG)"/>
+          <path id="eng-p-bot" d="M612,126 C682,126 682,154 754,154" fill="none" stroke="#E8743B" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#eArrKo)"/>
+          <circle id="eng-dot-top" r="4.5" fill="#89BD57"><animateMotion dur="1.9s" repeatCount="indefinite" path="M612,86 C682,86 682,58 754,58"/></circle>
 
-          <!-- Point GPS qui GLISSE en douceur -->
-          <g id="gps-mover" transform="translate(205, 96)">
-            <circle cx="0" cy="0" r="22" fill="#89BD57" opacity="0.22" class="pulse-ring"/>
-            <circle id="gps-dot" cx="0" cy="0" r="9" fill="#89BD57" stroke="#FFFFFF" stroke-width="2.5"/>
-            <rect x="-86" y="-42" width="172" height="24" rx="12" fill="#171D17" stroke="#89BD57"/>
-            <text id="gps-tag" x="0" y="-26" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Données RH · ChatGPT</text>
-          </g>
+          <!-- Sortie Haut -->
+          <rect id="eng-box-top" x="762" y="20" width="334" height="74" rx="12" fill="rgba(4,98,1,0.22)" stroke="#89BD57" stroke-width="1.8"/>
+          <text id="eng-top-k" x="780" y="44" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">✓ RETENU &amp; PROUVÉ</text>
+          <text id="eng-top-v" x="780" y="68" fill="#FFFFFF" font-size="13.5" font-weight="700">Art. 4 · Art. 50(1) · DORA (hors base)</text>
+
+          <!-- Sortie Bas -->
+          <rect id="eng-box-bot" x="762" y="116" width="334" height="74" rx="12" fill="rgba(232,116,59,0.08)" stroke="#6b3b24" stroke-dasharray="4 3" stroke-width="1.6"/>
+          <text id="eng-bot-k" x="780" y="140" fill="#E8743B" font-family="monospace" font-size="10.5" font-weight="700">✕ ÉCARTÉ EXPLICITEMENT</text>
+          <text id="eng-bot-v" x="780" y="164" fill="#D4DBD3" font-size="13">Art. 53–55 (GPAI) · Art. 50(2) · Fournisseur</text>
         </svg>
       </div>
 
-      <!-- BAS : SPLIT-SCREEN RAG SEUL VS CARTOGRAPHE (VISUEL) -->
+      <!-- BAS : SPLIT-SCREEN RAG CLASSIQUE VS NOTRE APPROCHE GRAPHE + RÈGLES (VISUEL) -->
       <div class="split-2">
         <div class="viz-box" style="border-color:rgba(232,116,59,0.4);">
           <svg viewBox="0 0 540 165" aria-label="RAG classique PDF seuls">
-            <text x="14" y="24" fill="#E8743B" font-family="monospace" font-size="11.5" font-weight="700">✕ RAG CLASSIQUE (PDF + GPS SEUL)</text>
-            <!-- PDF -->
-            <rect x="16" y="48" width="90" height="62" rx="10" fill="#171D17" stroke="#5C665B"/>
-            <text x="61" y="76" text-anchor="middle" fill="#D4DBD3" font-size="13" font-weight="700">PDF</text>
-            <text x="61" y="94" text-anchor="middle" fill="#8F9A8E" font-size="10">en vrac</text>
-            <path d="M106,79 L154,79" stroke="#E8743B" stroke-width="2" class="flow-dash"/>
-            <!-- Morceaux flous -->
-            <rect x="158" y="42" width="118" height="74" rx="10" fill="#171D17" stroke="#6b3b24" stroke-dasharray="4 3"/>
-            <text x="217" y="72" text-anchor="middle" fill="#FFFFFF" font-size="12">Paragraphes</text>
-            <text x="217" y="90" text-anchor="middle" fill="#E8743B" font-size="10.5">proches par mots</text>
-            <path d="M276,79 L322,79" stroke="#E8743B" stroke-width="2" class="flow-dash"/>
-            <!-- Limites visuelles -->
+            <text x="14" y="24" fill="#E8743B" font-family="monospace" font-size="11.5" font-weight="700">✕ APPROCHE CLASSIQUE (RAG PDF EN VRAC)</text>
+            <rect x="16" y="48" width="92" height="62" rx="10" fill="#171D17" stroke="#5C665B"/>
+            <text x="62" y="76" text-anchor="middle" fill="#D4DBD3" font-size="13" font-weight="700">PDF</text>
+            <text x="62" y="94" text-anchor="middle" fill="#8F9A8E" font-size="10">texte plat</text>
+            <path d="M108,79 L154,79" stroke="#E8743B" stroke-width="2" class="flow-dash"/>
+            <rect x="158" y="42" width="120" height="74" rx="10" fill="#171D17" stroke="#6b3b24" stroke-dasharray="4 3"/>
+            <text x="218" y="72" text-anchor="middle" fill="#FFFFFF" font-size="12">Morceaux flous</text>
+            <text x="218" y="90" text-anchor="middle" fill="#E8743B" font-size="10.5">sans liens métier</text>
+            <path d="M278,79 L322,79" stroke="#E8743B" stroke-width="2" class="flow-dash"/>
             <rect x="326" y="36" width="198" height="114" rx="10" fill="rgba(232,116,59,0.08)" stroke="#6b3b24"/>
             <text x="342" y="64" fill="#E8743B" font-size="12" font-weight="700">✕ Confond les rôles</text>
             <text x="342" y="90" fill="#E8743B" font-size="12" font-weight="700">✕ Aveugle aux angles morts</text>
-            <text x="342" y="116" fill="#E8743B" font-size="12" font-weight="700">✕ Ne prouve rien</text>
-            <text x="342" y="138" fill="#8F9A8E" font-size="10.5">« Juste des PDF » ne suffit pas</text>
+            <text x="342" y="116" fill="#E8743B" font-size="12" font-weight="700">✕ Peut inventer</text>
+            <text x="342" y="138" fill="#8F9A8E" font-size="10.5">Ce que nous avons évité</text>
           </svg>
         </div>
 
         <div class="viz-box" style="border-color:#307E2A;">
-          <svg viewBox="0 0 540 165" aria-label="Cartographe GPS plus Ontologie">
-            <text x="14" y="24" fill="#89BD57" font-family="monospace" font-size="11.5" font-weight="700">✓ CARTOGRAPHE (GPS + ONTOLOGIE + 0 IA)</text>
-            <!-- GPS -->
-            <rect x="16" y="48" width="90" height="62" rx="10" fill="#171D17" stroke="#9882B9"/>
-            <text x="61" y="76" text-anchor="middle" fill="#C7B5D8" font-size="13" font-weight="700">GPS</text>
-            <text x="61" y="94" text-anchor="middle" fill="#8F9A8E" font-size="10">Vectorisation</text>
-            <path d="M106,79 L154,79" stroke="#89BD57" stroke-width="2.2" class="flow-dash"/>
-            <!-- Ontologie -->
-            <rect x="158" y="42" width="118" height="74" rx="10" fill="rgba(4,98,1,0.22)" stroke="#89BD57"/>
-            <text x="217" y="72" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="700">Ontologie</text>
-            <text x="217" y="90" text-anchor="middle" fill="#89BD57" font-size="10.5">+ Règles 0 IA</text>
-            <path d="M276,79 L322,79" stroke="#89BD57" stroke-width="2.2" class="flow-dash"/>
-            <!-- Bénéfices visuels -->
+          <svg viewBox="0 0 540 165" aria-label="Cartographe Ontologie et Règles 0 IA">
+            <text x="14" y="24" fill="#89BD57" font-family="monospace" font-size="11.5" font-weight="700">✓ NOTRE MOTEUR (ONTOLOGIE + RÈGLES 0 IA)</text>
+            <rect x="16" y="48" width="92" height="62" rx="10" fill="#171D17" stroke="#B6D1A7"/>
+            <text x="62" y="76" text-anchor="middle" fill="#B6D1A7" font-size="12.5" font-weight="700">Ontologie</text>
+            <text x="62" y="94" text-anchor="middle" fill="#8F9A8E" font-size="10">6 familles</text>
+            <path d="M108,79 L154,79" stroke="#89BD57" stroke-width="2.2" class="flow-dash"/>
+            <rect x="158" y="42" width="120" height="74" rx="10" fill="rgba(4,98,1,0.22)" stroke="#89BD57"/>
+            <text x="218" y="72" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="700">Règles 0 IA</text>
+            <text x="218" y="90" text-anchor="middle" fill="#89BD57" font-size="10.5">+ Traversée graphe</text>
+            <path d="M278,79 L322,79" stroke="#89BD57" stroke-width="2.2" class="flow-dash"/>
             <rect x="326" y="36" width="198" height="114" rx="10" fill="rgba(4,98,1,0.18)" stroke="#5D9A54"/>
             <text x="342" y="64" fill="#89BD57" font-size="12" font-weight="700">✓ Bon rôle &amp; exclusions</text>
             <text x="342" y="90" fill="#89BD57" font-size="12" font-weight="700">✓ Angles morts détectés</text>
             <text x="342" y="116" fill="#89BD57" font-size="12" font-weight="700">✓ Liste blanche finale</text>
-            <text x="342" y="138" fill="#B6D1A7" font-size="10.5">Chaque lien est traçable</text>
+            <text x="342" y="138" fill="#B6D1A7" font-size="10.5">Chaque lien est prouvé</text>
           </svg>
         </div>
       </div>
 
       <div class="caption-bar">
-        <span id="gps-caption"><strong>Même sens → même zone GPS :</strong> cliquez sur « 2. Fuite fiches de paie » pour voir le point rester dans la même zone.</span>
+        <span id="eng-caption"><strong>Rappel Ontologie :</strong> parce que chaque rôle et chaque article sont typés sur la carte, le moteur écarte ce qui ne vous concerne pas.</span>
         <button type="button" class="btn btn-primary" data-goto="4">5. Les 4 images à retenir →</button>
       </div>
     </section>
@@ -815,14 +821,13 @@
 
         <div class="memo-tile" style="--c:#9882B9;">
           <svg viewBox="0 0 90 90">
-            <circle cx="45" cy="45" r="32" fill="rgba(152,130,185,0.12)" stroke="#6A4F9B" stroke-dasharray="4 3"/>
-            <circle cx="45" cy="45" r="16" fill="none" stroke="#9882B9" class="pulse-ring"/>
-            <circle cx="38" cy="42" r="5.5" fill="#89BD57"/>
-            <circle cx="52" cy="48" r="5.5" fill="#9882B9"/>
-            <line x1="38" y1="42" x2="52" y2="48" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="2 2"/>
+            <polygon points="45,14 76,45 45,76 14,45" fill="rgba(152,130,185,0.14)" stroke="#9882B9" stroke-width="2"/>
+            <path d="M26,45 L62,45" stroke="#89BD57" stroke-width="2.5" class="flow-dash"/>
+            <circle cx="45" cy="45" r="7" fill="#9882B9"/>
+            <circle cx="45" cy="45" r="14" fill="none" stroke="#9882B9" class="pulse-ring"/>
           </svg>
-          <b>Vectorisation (GPS)</b>
-          <span>Rapproche le sens + guidé par la carte</span>
+          <b>Règles (0 IA)</b>
+          <span>Bon rôle, angles morts &amp; exclusions</span>
         </div>
 
         <div class="memo-tile" style="--c:#5D9A54;">
@@ -836,7 +841,7 @@
       </div>
 
       <div class="s-nav">
-        <button type="button" class="btn" data-goto="3">← 4. GPS &amp; RAG</button>
+        <button type="button" class="btn" data-goto="3">← 4. Règles 0 IA vs RAG</button>
         <div style="display:flex; gap:8px;">
           <a href="/flux" class="btn">Vue technique RSSI (/flux)</a>
           <a href="/" class="btn btn-primary">Lancer la démo live ↗</a>
@@ -955,39 +960,48 @@
       $('#view-onto-construit').hidden = b.dataset.onto !== 'construit';
     }));
 
-    /* ---------- Écran 4 : Radar GPS animé (Vectorisation) ---------- */
-    const GPS = [
+    /* ---------- Écran 4 : Aiguillage déterministe interactif (3 scénarios réels) ---------- */
+    const ENG = [
       {
-        x: 205, y: 96, color: '#89BD57', tag: 'Données RH · ChatGPT',
-        links: [[205, 96, 330, 72], [205, 96, 315, 146]],
-        cap: '<strong>Zone Fuite &amp; LLM :</strong> vos mots courants tombent directement à côté d’<em>OWASP LLM02</em> et <em>Art. 4</em>.',
+        in1: '« Banque (déployeur) »', in2: 'Fiche système extraite (0 IA)',
+        rule: 'Tri par rôle', color: '#89BD57',
+        topK: '✓ RETENU & PROUVÉ', topV: 'Art. 4 · Art. 50(1) · DORA (hors base)',
+        botK: '✕ ÉCARTÉ EXPLICITEMENT', botV: 'Art. 53–55 (GPAI) · Art. 50(2) · Fournisseur',
+        cap: '<strong>Rappel Ontologie :</strong> parce que chaque rôle et chaque article sont typés sur la carte, le moteur écarte ce qui ne vous concerne pas.',
       },
       {
-        x: 242, y: 112, color: '#9882B9', tag: 'Fuite fiches de paie',
-        links: [[242, 112, 330, 72], [242, 112, 315, 146]],
-        cap: '<strong>Même zone GPS !</strong> Presque aucun mot en commun avec la phrase 1 — c’est ça la <strong>vectorisation</strong>.',
+        in1: '« SSO en place · RAG sans ACL »', in2: 'Contrôle existant analysé (0 IA)',
+        rule: 'Test angle mort', color: '#9882B9',
+        topK: '⚠ ANGLE MORT DÉTECTÉ', topV: 'Le SSO authentifie, mais ne filtre pas le RAG',
+        botK: '✓ ACTION P0 PRIORISÉE', botV: 'Cloisonnement ACL par utilisateur (AML.M0022)',
+        cap: '<strong>Ce qu’un RAG classique rate :</strong> le moteur croise vos contrôles existants avec vos actifs et repère ce qui reste non couvert.',
       },
       {
-        x: 972, y: 126, color: '#E8743B', tag: 'Recette de crêpes',
-        links: [],
-        cap: '<strong>Derrière le mur R2 :</strong> trop loin des zones IA / Cyber → rejeté proprement, zéro invention.',
+        in1: '« Recette de crêpes bretonnes »', in2: 'Sas sécurité & périmètre R2',
+        rule: 'Filtre R2', color: '#E8743B',
+        topK: '✕ STOP · HORS PÉRIMÈTRE (R2)', topV: '0 nœud · 0 règle · Refus propre',
+        botK: '✓ ANTI-HALLUCINATION', botV: 'Ontologie non sollicitée · aucune invention',
+        cap: '<strong>Garde-fou strict :</strong> hors périmètre IA × Cyber (ou tentative d’injection), l’aiguillage coupe avant toute inférence.',
       },
     ];
-    function selectGps(i) {
-      const g = GPS[i];
-      $$('#gps-pills .chip-btn').forEach(b => b.classList.toggle('active', +b.dataset.gps === i));
-      $('#gps-mover').setAttribute('transform', `translate(${g.x}, ${g.y})`);
-      $('#gps-dot').setAttribute('fill', g.color);
-      $('#gps-mover rect').setAttribute('stroke', g.color);
-      $('#gps-mover circle').setAttribute('fill', g.color);
-      $('#gps-tag').textContent = g.tag;
-      $('#gps-links').innerHTML = g.links.map(([x1, y1, x2, y2]) =>
-        `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${g.color}" stroke-width="2.2" class="flow-dash"/>`
-      ).join('');
-      $('#gps-caption').innerHTML = g.cap;
+    function selectEng(i) {
+      const e = ENG[i];
+      $$('#eng-pills .chip-btn').forEach(b => b.classList.toggle('active', +b.dataset.eng === i));
+      $('#eng-in-1').textContent = e.in1;
+      $('#eng-in-2').textContent = e.in2;
+      $('#eng-rule').textContent = e.rule;
+      $('#eng-top-k').textContent = e.topK;
+      $('#eng-top-k').setAttribute('fill', e.color);
+      $('#eng-top-v').textContent = e.topV;
+      $('#eng-box-top').setAttribute('stroke', e.color);
+      $('#eng-p-top').setAttribute('stroke', e.color);
+      $('#eng-dot-top').setAttribute('fill', e.color);
+      $('#eng-bot-k').textContent = e.botK;
+      $('#eng-bot-v').textContent = e.botV;
+      $('#eng-caption').innerHTML = e.cap;
     }
-    $$('#gps-pills .chip-btn').forEach(b => b.addEventListener('click', () => selectGps(+b.dataset.gps)));
-    selectGps(0);
+    $$('#eng-pills .chip-btn').forEach(b => b.addEventListener('click', () => selectEng(+b.dataset.eng)));
+    selectEng(0);
   </script>
 </body>
 </html>
