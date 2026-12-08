@@ -18,22 +18,56 @@ from cartographe.models import AnalyzeResponse, Family, NodeBase, ReviewStatus
 from cartographe.reasoning.graph_knowledge import _COMPONENT_CONCEPT_MAP
 from cartographe.repo.base import GraphRepo
 
+# Mots purement grammaticaux (alignés sur MOTS_VIDES — JAMAIS de mots métier comme "risque", "mesure", "obligation")
 STOPWORDS_FR: set[str] = {
     "le", "la", "les", "un", "une", "des", "du", "de", "d", "l", "et", "ou", "mais",
-    "je", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles", "mon", "ma", "mes",
-    "notre", "nos", "votre", "vos", "son", "sa", "ses", "leur", "leurs", "ce", "cet",
-    "cette", "ces", "qui", "que", "quoi", "qu", "dont", "si", "est", "sont",
-    "sommes", "etre", "avoir", "a", "ai", "as", "ont", "fait", "faire", "mets", "mettre",
+    "je", "j", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles",
+    "mon", "ma", "mes", "notre", "nos", "votre", "vos", "son", "sa", "ses", "leur", "leurs",
+    "ce", "cet", "cette", "ces", "qui", "que", "quoi", "qu", "dont", "si",
+    "est", "sont", "sommes", "etre", "avoir", "a", "ai", "as", "ont", "avons",
+    "fait", "faire", "mets", "met", "mettre", "mis", "mise", "prendre",
     "dans", "sur", "sous", "pour", "par", "avec", "sans", "en", "au", "aux", "vers",
-    "plus", "moins", "tres", "bien", "pas", "ne", "n", "ni", "y", "se", "s", "me", "te",
-    "quel", "quelle", "quels", "quelles", "comment", "pourquoi", "quand", "est-ce",
-    "qu'est-ce", "quest-ce", "qu’est-ce", "qu'un", "qu'une", "qu'au-dela", "n'y", "n'est", "d'un", "d'une", "risque", "risques",
+    "plus", "moins", "tres", "bien", "pas", "non", "ne", "n", "ni", "y", "se", "s", "me", "te",
+    "quel", "quelle", "quels", "quelles", "comment", "pourquoi", "quand",
+    "est-ce", "qu'est-ce", "quest-ce", "qu’est-ce", "qu'un", "qu'une", "qu'au-dela",
+    "n'y", "n'est", "d'un", "d'une", "l'on", "s'applique", "s'appliquent",
     "ainsi", "comme", "aussi", "deja", "tout", "tous", "toute", "toutes", "via", "chez",
     "entre", "contre", "pendant", "apres", "avant", "lors", "afin", "cela", "ca", "c",
-    "peut", "peuvent", "doit", "doivent", "faut", "notamment", "interne", "internes",
-    "place", "demande", "demandee", "dela", "au-dela", "traiter", "initier", "contenant",
-    "connecte", "connectee", "relie", "reliee", "deploie", "deployons", "deployer",
-    "applique", "appliquent", "prioriser", "parallele", "propre", "proposons",
+    "peut", "peuvent", "doit", "doivent", "faut", "notamment", "place", "oeuvre",
+    "demande", "demandee", "dela", "au-dela", "traiter", "initier", "contenant",
+    "connecte", "connectee", "relie", "reliee", "deploie", "deployons", "deployer", "deployant",
+    "applique", "appliquent", "prioriser", "parallele", "propre", "proposons", "constatons",
+    "entrants", "suspects", "historiques", "interne", "internes", "equipes", "nos",
+}
+
+# Mots d'intention (famille ciblée par la question — comme INTENTIONS dans V2)
+INTENTION_WORDS: dict[str, tuple[str, str]] = {
+    # Événement redouté (risques / menaces / attaques)
+    **{w: ("evenement", "Événement redouté") for w in (
+        "risque", "risques", "menace", "menaces", "attaque", "attaques",
+        "vulnerabilite", "vulnerabilites", "craindre", "crainte", "danger", "dangers",
+        "fuite", "exfiltration", "injection", "empoisonnement", "jailbreak",
+    )},
+    # Mesure (parades / contrôles / sécuriser)
+    **{w: ("mesure", "Mesure / Parade") for w in (
+        "mesure", "mesures", "parade", "parades", "controle", "controles",
+        "proteger", "protection", "securiser", "attenuer", "reduire", "mitigation",
+    )},
+    # Socle (obligations / lois / articles / référentiels)
+    **{w: ("socle", "Socle réglementaire") for w in (
+        "obligation", "obligations", "loi", "lois", "article", "articles", "reglementation",
+        "conformite", "norme", "normes", "referentiel", "referentiels", "articulations",
+        "exigence", "exigences", "livrables", "repere", "reperes",
+    )},
+    # Pilotage (échéances / sanctions / amendes / gouvernance)
+    **{w: ("pilotage", "Pilotage & Échéances") for w in (
+        "echeance", "echeances", "date", "dates", "calendrier", "sanction", "sanctions",
+        "amende", "amendes", "kpi", "indicateur", "pilotage", "gouvernance",
+    )},
+    # Acteur (rôles / responsabilités)
+    **{w: ("acteur", "Rôle & Responsabilité") for w in (
+        "responsable", "responsables", "role", "roles", "acteur", "acteurs", "dpo", "rssi",
+    )},
 }
 
 _COMPONENT_TRIGGER_WORDS: dict[str, tuple[str, ...]] = {
@@ -44,11 +78,16 @@ _COMPONENT_TRIGGER_WORDS: dict[str, tuple[str, ...]] = {
     "mlops_pipeline": ("fine-tunons", "fine-tuning", "finetuning", "entrainement", "pipeline", "mlops"),
     "inference_api": ("auto-heberge", "heberge", "open-weights", "inference", "vllm", "ollama"),
     "chatbot": ("chatbot", "conversation", "chat", "assistant"),
-    "llm": ("chatgpt", "openai", "claude", "gemini", "llm", "copilot", "modele", "saas", "gpt", "mistral", "llama"),
+    "llm": ("chatgpt", "openai", "claude", "gemini", "llm", "copilot", "modele", "saas", "gpt", "mistral", "llama", "conversation", "auto-heberge", "open-weights", "heberge", "fine-tunons", "fine-tuning"),
 }
 
 _DATA_TRIGGER_WORDS: tuple[str, ...] = (
     "donnees", "rh", "personnelles", "contrats", "cv", "clients", "code", "source", "sante", "medicales",
+    "scoring", "pre-selection", "recrutement", "candidats", "candidat",
+)
+
+_FRAMEWORK_TRIGGER_WORDS: tuple[str, ...] = (
+    "ai-act", "act", "rgpd", "gdpr", "iso", "42001", "nist", "800-53", "d3fend", "owasp", "atlas", "mitre", "siem", "cti", "soc",
 )
 
 _CTRL_TRIGGER_WORDS: tuple[str, ...] = (
@@ -58,8 +97,29 @@ _CTRL_TRIGGER_WORDS: tuple[str, ...] = (
 
 _ROLE_TRIGGER_WORDS: tuple[str, ...] = (
     "deployeur", "fournisseur", "importateur", "distributeur", "banque", "assurance",
-    "groupe", "hopital", "soc", "entreprise", "marque", "filiales",
+    "groupe", "europeen", "americain", "hopital", "soc", "entreprise", "marque", "filiales", "developpeurs",
+    "fine-tunons", "fine-tuning",
 )
+
+SENSITIVE_DATA_LABELS_FR: dict[str, str] = {
+    "hr_data": "Données RH / recrutement",
+    "personal_data": "Données personnelles (RGPD)",
+    "personal_data_pii": "Données personnelles (RGPD)",
+    "client_contracts": "Contrats & données clients",
+    "internal_contracts": "Contrats & documents internes",
+    "source_code": "Code source / propriété intellectuelle",
+    "health_data": "Données de santé",
+    "financial_data": "Données financières",
+    "biometric_data": "Données biométriques",
+    "security_logs": "Journaux de sécurité (SIEM)",
+}
+
+MODEL_ORIGIN_LABELS_FR: dict[str, str] = {
+    "third_party_api": "Service IA tiers externe",
+    "self_hosted": "Modèle auto-hébergé (open-weights)",
+    "fine_tuned": "Modèle fine-tuné / réentraîné",
+    "in_house": "Modèle développé en interne",
+}
 
 
 def _norm_tok(s: str) -> str:
@@ -202,6 +262,7 @@ EXISTING_CTRL_LABELS: dict[str, str] = {
     "waf": "WAF / Filtrage périmétrique",
     "dlp": "DLP / Filtrage de fuites",
     "siem": "SIEM / Journalisation",
+    "siem_connected": "SIEM connecté",
     "edr": "EDR / Confinement postes",
     "encryption": "Chiffrement",
     "rbac": "Contrôle d'accès RBAC",
@@ -212,6 +273,7 @@ ORG_TYPE_LABELS_FR: dict[str, str] = {
     "public_sector": "Secteur public",
     "healthcare": "Santé",
     "enterprise": "Entreprise",
+    "private_enterprise": "Entreprise privée",
     "tech_vendor": "Éditeur / Tech",
     "startup": "Startup",
     "sme": "PME",
@@ -616,6 +678,11 @@ def build_v3_payload(
         if len(nw) < 2 or nw in STOPWORDS_FR:
             classified.append((w, "stop", None))
             continue
+        # 0) Mot d'intention explicite (risque → Événement redouté, mesures → Mesure, obligations → Socle, échéances → Pilotage)
+        if nw in INTENTION_WORDS:
+            fam_i, _ = INTENTION_WORDS[nw]
+            classified.append((w, "signal", f"intent:{fam_i}"))
+            continue
         # 1) Brique technique détectée (SystemFactSheet)
         bucket = None
         for comp in detected_comps:
@@ -625,13 +692,16 @@ def build_v3_payload(
         # 2) Contrôle existant (SSO, validation humaine, ACL…)
         if bucket is None and existing_ctrls and nw in _CTRL_TRIGGER_WORDS:
             bucket = "ctrl"
-        # 3) Rôle acteur / organisation
+        # 3) Rôle acteur / organisation / requalification Art. 25 (marque, filiales)
         if bucket is None and nw in _ROLE_TRIGGER_WORDS:
             bucket = "role"
-        # 4) Données sensibles / RH / contrats
+        # 4) Données sensibles / RH / contrats / CV / code source
         if bucket is None and nw in _DATA_TRIGGER_WORDS:
             bucket = "data"
-        # 5) Concept ontologique ancré
+        # 5) Référentiel ou outil cyber explicitement cité (RGPD, ISO 42001, D3FEND, NIST, SIEM…)
+        if bucket is None and nw in _FRAMEWORK_TRIGGER_WORDS:
+            bucket = "fw"
+        # 6) Concept ontologique ancré
         if bucket is None and nw in anchor_terms:
             bucket = f"anc:{anchor_terms[nw][0]}"
         if bucket is not None:
@@ -738,12 +808,35 @@ def build_v3_payload(
     })
     for jid in c1_ids_by_bucket.get("role", [])[:3]:
         _link(jid, c2_role_id, "", "#CCCCCC")
-    if not c1_ids_by_bucket.get("role") and shown_tokens:
-        first_sig = next((f"j_{i}" for i, (_, k, _) in enumerate(shown_tokens) if k != "stop"), "j_0")
-        _link(first_sig, c2_role_id, "", "#CCCCCC")
+
+    # Intentions détectées dans la question (ex: "risque" → Événement redouté, "obligations" → Socle, "mesures" → Mesure)
+    c2_intent_ids: dict[str, str] = {}
+    for bucket, jids in c1_ids_by_bucket.items():
+        if not bucket.startswith("intent:"):
+            continue
+        fam_i = bucket.split(":", 1)[1]
+        fam_meta = V3_FAMILIES.get(fam_i, V3_FAMILIES["evenement"])
+        iid = f"c2_intent_{fam_i}"
+        trigger_words = [
+            next((w for i, (w, _, b) in enumerate(shown_tokens) if f"j_{i}" == jid), "")
+            for jid in jids[:3]
+        ]
+        c2.append({
+            "id": iid,
+            "title": f"Intention → {fam_meta['label']}",
+            "origin": "intention",
+            "subtitle": "Déclenché par : " + ", ".join(f"« {w} »" for w in trigger_words if w),
+            "status": "intention",
+            "fam": fam_i,
+            "reason": f"Oriente la réponse vers : {fam_meta['hint']}",
+        })
+        c2_intent_ids[fam_i] = iid
+        for jid in jids[:3]:
+            _link(jid, iid, "", fam_meta["color"])
 
     c2_comp_ids: list[str] = []
     c2_by_comp: dict[str, str] = {}
+    model_orig_lbl = MODEL_ORIGIN_LABELS_FR.get(fs.get("model_origin") or "", "")
     for ev in gde[:4]:
         comp = ev.get("component", "")
         lbl = (ev.get("concept_labels") or [comp])[0]
@@ -752,15 +845,20 @@ def build_v3_payload(
         sens = ev.get("sensitivity_level") or ""
         t_cnt = int(ev.get("targets_count") or 0)
         m_cnt = int(ev.get("mitigates_count") or 0)
+        sub_txt = (
+            f"{t_cnt} menaces TARGETS · {m_cnt} mesures MITIGATES"
+            if (t_cnt or m_cnt)
+            else (model_orig_lbl or "Composant IA détecté (SystemFactSheet)")
+        )
         c2.append({
             "id": cid,
             "node_id": concept_nid,
             "title": f"{lbl}{f' ({sens})' if sens else ''}",
             "origin": "ontologie",
-            "subtitle": f"{t_cnt} menaces TARGETS · {m_cnt} mesures MITIGATES",
+            "subtitle": sub_txt,
             "status": "garde",
             "fam": "actif",
-            "reason": " · ".join((ev.get("top_attack_codes") or [])[:2]) or "GraphKnowledge typé",
+            "reason": " · ".join((ev.get("top_attack_codes") or [])[:2]) or (model_orig_lbl or "GraphKnowledge typé"),
         })
         c2_comp_ids.append(cid)
         c2_by_comp[comp] = cid
@@ -769,50 +867,44 @@ def build_v3_payload(
         if attached_filename or used_vlm:
             _link("j_doc", cid, "", "#9882B9")
 
-    # Concepts ontologiques ancrés supplémentaires (ex: données RH, ChatGPT pour questions sans RAG/MCP)
-    used_concept_nids = {(_COMPONENT_CONCEPT_MAP.get(ev.get("component", "")) or ("",))[0] for ev in gde} | {actor_node_id or ""}
-    for bucket, jids in c1_ids_by_bucket.items():
-        if not bucket.startswith("anc:") or len(c2_comp_ids) >= 4:
-            continue
-        cnid = bucket[4:]
-        if cnid in used_concept_nids:
-            continue
-        used_concept_nids.add(cnid)
-        n_e = nodes_map.get(cnid)
-        fam = FAMILY_TO_V3.get(n_e.family.value, "socle") if n_e else "socle"
-        cid = _safe_dom_id("c2_a", cnid)
-        c2.append({
-            "id": cid,
-            "node_id": cnid,
-            "title": (n_e.label_fr if n_e else cnid.rsplit(":", 1)[-1]),
-            "origin": "ontologie",
-            "subtitle": f"{V3_FAMILIES[fam]['label']} · concept ancré",
-            "status": "garde",
-            "fam": fam,
-            "reason": "Couverture ontologique (R3)",
-        })
-        c2_comp_ids.append(cid)
-        for jid in jids[:2]:
-            _link(jid, cid, "", V3_FAMILIES[fam]["color"])
-
-    if c1_ids_by_bucket.get("data"):
+    # Données sensibles extraites par SystemFactSheet (ex: hr_data, personal_data, source_code)
+    if c1_ids_by_bucket.get("data") or (fs.get("sensitive_data") or []):
         c2_data_id = "c2_data"
+        fs_data_lbls = [SENSITIVE_DATA_LABELS_FR.get(x, x) for x in (fs.get("sensitive_data") or [])]
         data_words = [
             next((w for i, (w, _, b) in enumerate(shown_tokens) if f"j_{i}" == jid), "")
-            for jid in c1_ids_by_bucket["data"][:3]
+            for jid in c1_ids_by_bucket.get("data", [])[:3]
         ]
         c2.append({
             "id": c2_data_id,
-            "title": "Données sensibles / personnelles",
-            "origin": "ontologie",
-            "subtitle": " · ".join(w for w in data_words if w) or "Actif informationnel",
+            "title": fs_data_lbls[0] if fs_data_lbls else "Données sensibles / personnelles",
+            "origin": "fiche IA",
+            "subtitle": " · ".join(fs_data_lbls[1:] or data_words) or "Actif informationnel sensible",
             "status": "garde",
             "fam": "actif",
             "reason": "Exposition RGPD / confidentialité",
         })
         c2_comp_ids.append(c2_data_id)
-        for jid in c1_ids_by_bucket["data"][:3]:
+        for jid in c1_ids_by_bucket.get("data", [])[:3]:
             _link(jid, c2_data_id, "", "#B6D1A7")
+
+    if c1_ids_by_bucket.get("fw"):
+        c2_fw_id = "c2_fw"
+        fw_words = [
+            next((w for i, (w, _, b) in enumerate(shown_tokens) if f"j_{i}" == jid), "")
+            for jid in c1_ids_by_bucket["fw"][:4]
+        ]
+        c2.append({
+            "id": c2_fw_id,
+            "title": "Référentiels / Cyber ciblés",
+            "origin": "référentiel",
+            "subtitle": " · ".join(w for w in fw_words if w),
+            "status": "garde",
+            "fam": "socle",
+            "reason": "Priorisés dans la traversée",
+        })
+        for jid in c1_ids_by_bucket["fw"][:4]:
+            _link(jid, c2_fw_id, "", "#5D9A54")
 
     c2_ctrl_id = None
     if existing_ctrls:
@@ -855,6 +947,8 @@ def build_v3_payload(
         "reason": (rr.get("compliance_posture") or "")[:92],
     })
     _link(c2_role_id, c3_qual_id, "", "#E2EDD0")
+    for fam_i, iid in c2_intent_ids.items():
+        _link(iid, c3_qual_id, "", V3_FAMILIES[fam_i]["color"])
 
     c3_rule_ids: list[str] = []
     for idx, r in enumerate(rules[:3]):
@@ -927,6 +1021,8 @@ def build_v3_payload(
             _link(c2_comp_ids[idx % len(c2_comp_ids)], sid, "", "#9882B9")
         if c3_bs_ids:
             _link(c3_bs_ids[idx % len(c3_bs_ids)], sid, "", "#9882B9")
+        elif "evenement" in c2_intent_ids:
+            _link(c2_intent_ids["evenement"], sid, "", "#9882B9")
         elif not c2_comp_ids:
             _link(c3_qual_id, sid, "", "#9882B9")
 

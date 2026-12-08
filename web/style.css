@@ -280,6 +280,7 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .carte.jeton.vide { color: var(--ink-4); text-decoration: line-through; background: transparent; border-color: transparent; padding: 1px 10px; }
 .origine { font-size: 10px; border-radius: 4px; padding: 0 5px; background: var(--surface-3); color: var(--green-400); margin-left: 5px; }
 .origine.o-VLM { color: var(--violet-300); background: color-mix(in srgb, var(--violet-900) 28%, transparent); }
+.origine.o-intention { color: var(--violet-100); background: color-mix(in srgb, var(--violet-900) 38%, transparent); }
 .origine.o-contrôle { color: var(--violet-300); background: color-mix(in srgb, var(--violet-900) 24%, transparent); }
 .origine.o-rôle { color: var(--ink); background: var(--surface-3); }
 .origine.o-ignoré { color: var(--ink-4); }
