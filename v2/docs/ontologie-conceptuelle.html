@@ -1,0 +1,282 @@
+<title>Ontologie Sécurité de l'IA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500;700&family=Ubuntu:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<style>
+/* Layout : document de conception — une rangée par nœud (cercle + accolade de propriétés), puis une fiche par relation (A —verbe→ B + propriétés de la relation). Charte VONA : vert dominant, violet réservé à l'Événement redouté. */
+:root {
+  --bg: #F7F9F4;
+  --surface: #FFFFFF;
+  --ink: #1C241B;
+  --ink-2: #4A5548;
+  --ink-3: #7A8477;
+  --line: #DCE3D4;
+  --chip: #EEF3E8;
+  --accent: #046201;
+  --accent-2: #307E2A;
+  --violet: #6A4F9B;
+  --violet-soft: #F1EBF6;
+  --propose: #8168AA;
+  --f-socle: #046201; --f-socle-ink: #FFFFFF;
+  --f-evenement: #6A4F9B; --f-evenement-ink: #FFFFFF;
+  --f-mesure: #307E2A; --f-mesure-ink: #FFFFFF;
+  --f-acteur: #5D9A54; --f-acteur-ink: #FFFFFF;
+  --f-actif: #89BD57; --f-actif-ink: #102010;
+  --f-pilotage: #B6D1A7; --f-pilotage-ink: #102010;
+  --display: "Roboto Slab", Georgia, serif;
+  --body: "Ubuntu", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B0F0B; --surface: #121712; --ink: #F1F4EE; --ink-2: #C3CABF; --ink-3: #8C9589;
+    --line: #2A3229; --chip: #1B221A; --accent: #89BD57; --accent-2: #B6D1A7;
+    --violet: #B09BC9; --violet-soft: #241D2E; --propose: #B09BC9;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B0F0B; --surface: #121712; --ink: #F1F4EE; --ink-2: #C3CABF; --ink-3: #8C9589;
+  --line: #2A3229; --chip: #1B221A; --accent: #89BD57; --accent-2: #B6D1A7;
+  --violet: #B09BC9; --violet-soft: #241D2E; --propose: #B09BC9;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+.page { max-width: 1180px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-left: 6px solid #046201; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(26px, 4vw, 38px); color: var(--accent); line-height: 1.15; }
+.filet { width: 200px; height: 3px; background: var(--accent); margin: 12px 0 14px; }
+.chapeau { color: var(--ink-2); max-width: 70ch; margin: 0; }
+.legende { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; font-size: 13px; color: var(--ink-3); }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+.tag { font-size: 11px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+.tag.existe { background: var(--chip); color: var(--ink-3); }
+.tag.prop { background: var(--violet-soft); color: var(--propose); }
+
+section { margin-top: 48px; }
+.section-titre { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 8px; }
+.section-titre h2 { font-size: 24px; color: var(--ink); }
+.section-titre p { margin: 0; color: var(--ink-3); font-size: 14px; }
+
+/* Nœuds */
+.noeud { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 22px; align-items: start; padding: 26px 0; border-bottom: 1px dashed var(--line); }
+.cercle { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; text-align: center; padding: 10px;
+  background: var(--c); color: var(--ci); font-family: var(--display); font-weight: 700; font-size: 15px; line-height: 1.2; }
+.cercle small { display: block; font-family: var(--body); font-weight: 400; font-size: 11px; opacity: .85; margin-top: 2px; }
+.etiquette { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-2); background: var(--chip); border-radius: 6px; padding: 3px 10px; margin-bottom: 10px; }
+.etiquette b { color: var(--ink); }
+.accolade { border-left: 2px solid var(--c); border-radius: 16px 0 0 16px; padding: 6px 0 6px 18px; display: grid; gap: 9px; }
+.prop { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 4px 14px; align-items: baseline; }
+.prop dt { font-weight: 700; color: var(--accent); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.prop dd { margin: 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: baseline; }
+.val { background: var(--chip); border-radius: 5px; padding: 1px 8px; font-size: 13.5px; color: var(--ink); }
+.val.libre { background: transparent; border: 1px dashed var(--line); color: var(--ink-3); font-style: italic; }
+.src { font-size: 12px; color: var(--ink-3); flex-basis: 100%; }
+
+/* Relations */
+.relations { display: grid; gap: 22px; margin-top: 18px; }
+.relation { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+.relation.proposee { border-style: dashed; }
+.schema { display: grid; grid-template-columns: 96px minmax(0, 1fr) 96px; align-items: center; gap: 12px; }
+.schema .cercle { width: 92px; height: 92px; font-size: 13px; }
+.fleche { position: relative; height: 40px; display: grid; place-items: center; }
+.fleche::before { content: ""; position: absolute; left: 0; right: 10px; top: 50%; border-top: 2px solid var(--ink-2); }
+.relation.proposee .fleche::before { border-top-style: dashed; }
+.fleche::after { content: ""; position: absolute; right: 0; top: calc(50% - 7px); border: 7px solid transparent; border-left: 11px solid var(--ink-2); border-right: 0; }
+.verbe { position: relative; background: var(--surface); padding: 0 10px; font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--accent); }
+.relation .texte { margin: 14px 0 12px; color: var(--ink-2); max-width: 80ch; }
+.relation .accolade { --c: var(--line); }
+.relation.proposee .verbe { color: var(--propose); }
+.formule { font-size: 13.5px; color: var(--ink-2); margin-top: 4px; }
+.formule code { font-family: var(--body); font-weight: 700; color: var(--ink); }
+
+.notes { margin-top: 40px; font-size: 13px; color: var(--ink-3); display: grid; gap: 6px; max-width: 90ch; }
+
+@media (max-width: 720px) {
+  .noeud { grid-template-columns: 1fr; gap: 12px; }
+  .cercle { width: 92px; height: 92px; font-size: 13px; }
+  .prop { grid-template-columns: 1fr; }
+  .schema { grid-template-columns: 72px minmax(0, 1fr) 72px; }
+  .schema .cercle { width: 72px; height: 72px; font-size: 11px; padding: 6px; }
+  .verbe { font-size: 15px; }
+  .page { border-left-width: 4px; }
+}
+</style>
+
+<div class="page">
+  <header>
+    <h1>Ontologie sécurité de l'IA — schéma conceptuel</h1>
+    <div class="filet"></div>
+    <p class="chapeau">Propriétés de chaque nœud et de chaque relation, sur la base du lexique de l'AI Act (règlement (UE) 2024/1689) et des taxonomies d'attaques sur l'IA (NIST AI 100-2, OWASP, MITRE ATLAS). Les valeurs entre accolades sont les listes fermées proposées pour chaque propriété.</p>
+    <div class="legende">
+      <span><span class="tag existe">existant</span> déjà dans le format actuel (Excel)</span>
+      <span><span class="tag prop">proposition</span> relation nouvelle, à valider</span>
+      <span>Sans étiquette : propriété nouvelle proposée</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="section-titre"><h2>Les nœuds et leurs propriétés</h2><p>6 familles</p></div>
+    <div id="noeuds"></div>
+  </section>
+
+  <section>
+    <div class="section-titre"><h2>Les relations de l'ontologie</h2><p>6 relations actuelles · 3 proposées</p></div>
+    <div id="relations" class="relations"></div>
+  </section>
+
+  <div class="notes">
+    <div>Dates d'application : art. 113 du texte publié. Le report de certaines obligations « haut risque » proposé par l'omnibus numérique (novembre 2025) est à vérifier avant usage.</div>
+    <div>Délais de signalement (art. 73) : 15 jours en règle générale, 10 jours en cas de décès, 2 jours pour une infraction généralisée ou une perturbation grave d'infrastructure critique.</div>
+    <div>Plafonds d'amende (art. 99) : 35 M€ ou 7 % du CA mondial pour les pratiques interdites, 15 M€ ou 3 % pour les autres obligations, 7,5 M€ ou 1 % pour des informations inexactes.</div>
+  </div>
+</div>
+
+<script>
+const FAM = {
+  socle:     { nom: 'Socle', sous: 'référentiels', c: '--f-socle' },
+  evenement: { nom: 'Événement redouté', sous: '', c: '--f-evenement' },
+  mesure:    { nom: 'Mesure', sous: '', c: '--f-mesure' },
+  acteur:    { nom: 'Acteur', sous: '', c: '--f-acteur' },
+  actif:     { nom: 'Actif', sous: 'système IA', c: '--f-actif' },
+  pilotage:  { nom: 'Pilotage', sous: 'KPI', c: '--f-pilotage' },
+};
+const LIBRE = v => ({ libre: v });
+const CYCLE = ['Conception', 'Données (collecte, préparation)', 'Entraînement', 'Évaluation et validation', 'Déploiement', 'Exploitation et surveillance', 'Retrait'];
+const OPERATEURS = ['Fournisseur', 'Déployeur', 'Importateur', 'Distributeur', 'Mandataire', 'Fournisseur de modèle GPAI'];
+
+// [nom de la propriété, valeurs, source, existe déjà ?]
+const NOEUDS = [
+  { fam: 'socle', prefixe: 'SOC', props: [
+    ['id_soc', [LIBRE('# ex. SOC-AIA-15.5')], '', true],
+    ['nom', [LIBRE('Description'), LIBRE('Référentiel'), LIBRE('Article / clause')], '', true],
+    ['référentiel', ['AI Act', 'ISO/IEC 42001', 'ISO/IEC 23894', 'ISO/IEC 27001', 'NIST AI RMF', 'NIST AI 100-2', 'OWASP LLM Top 10', 'MITRE ATLAS', 'RGPD']],
+    ['type', ['Obligation', 'Exigence', 'Interdiction', 'Recommandation', 'Bonne pratique', 'Définition', 'Exemption', 'Sanction']],
+    ['objet', ['Gestion des risques', 'Gouvernance des données', 'Documentation', 'Journalisation', 'Transparence', 'Contrôle humain', 'Exactitude', 'Robustesse', 'Cybersécurité', 'Gestion de la qualité', 'Surveillance après commercialisation', 'Incidents', "Maîtrise de l'IA"], 'AI Act, chapitre III, section 2'],
+    ['portée', ['Contraignante', 'Volontaire', 'Certifiable']],
+    ['niveau de risque visé', ['Pratique interdite', 'Haut risque', 'Transparence', 'Usage général (GPAI)', 'GPAI à risque systémique', 'Risque minimal'], 'AI Act art. 5, 6, 50, 51'],
+    ['opérateur visé', OPERATEURS, 'AI Act art. 3'],
+    ['application', ['2 févr. 2025', '2 août 2025', '2 août 2026', '2 août 2027'], 'AI Act art. 113'],
+  ]},
+  { fam: 'evenement', prefixe: 'EVR', props: [
+    ['id_evr', [LIBRE('#')], '', true],
+    ['nom', [LIBRE('Description'), LIBRE('Code événement'), LIBRE('Incident ID')], '', true],
+    ['catégorie AI Act', ['Atteinte à la santé ou à la sécurité', 'Atteinte aux droits fondamentaux', 'Discrimination', "Défaut d'exactitude ou de robustesse", 'Attaque contre la sécurité', 'Défaut de transparence', 'Incident grave (art. 3(49))']],
+    ['technique', ['Empoisonnement des données', 'Empoisonnement du modèle', 'Évasion (exemples contradictoires)', 'Injection de prompt directe', 'Injection de prompt indirecte', 'Jailbreak', 'Extraction du modèle', "Inférence d'appartenance", 'Inversion de modèle', "Compromission de la chaîne d'approvisionnement", 'Épuisement des ressources'], 'NIST AI 100-2 · OWASP LLM Top 10 · MITRE ATLAS'],
+    ['phase', ['Entraînement', 'Déploiement / inférence'], 'NIST AI 100-2'],
+    ['vecteur', ["Données d'entraînement", 'Prompt utilisateur', 'Contenu externe (RAG, web, fichiers)', 'API', 'Composant tiers', 'Agent ou outil', "Accès à l'infrastructure"]],
+    ["connaissance de l'attaquant", ['Boîte blanche', 'Boîte grise', 'Boîte noire'], 'NIST AI 100-2'],
+    ['vulnérabilité', ['Conception', 'Données', 'Implémentation', 'Configuration']],
+    ['propriété atteinte', ['Disponibilité', 'Intégrité', 'Confidentialité', "Détournement d'usage"], 'NIST AI 100-2'],
+    ['résultat non autorisé', ['Fuite de données', 'Vol du modèle', 'Sorties manipulées', 'Contournement des garde-fous', 'Déni de service', "Action non autorisée d'un agent", 'Désinformation']],
+    ['gravité', ['1 Mineure', '2 Significative', '3 Grave', '4 Critique']],
+  ]},
+  { fam: 'mesure', prefixe: 'MES', props: [
+    ['id_mes', [LIBRE('#')], '', true],
+    ['nom', [LIBRE('Description'), LIBRE('Mesure ID')], '', true],
+    ['type', ['Technique', 'Organisationnelle', 'Juridique et contractuelle', 'Documentaire']],
+    ['finalité', ['Prouver la conformité', 'Réduire un risque cyber', 'Garantir le contrôle humain', 'Assurer la transparence', 'Assurer la traçabilité', 'Protéger les données']],
+    ['étape du cycle de vie', CYCLE, 'ISO/IEC 22989 · ISO/IEC 5338'],
+    ['échelle', ['Organisation', "Système d'IA", 'Modèle', 'Composant']],
+    ['coût et ressources', ['Élevé', 'Modéré', 'Faible']],
+    ['priorité', ['P1', 'P2', 'P3']],
+  ]},
+  { fam: 'acteur', prefixe: 'ACT', props: [
+    ['id_act', [LIBRE('#')], '', true],
+    ['nom', [LIBRE('Description'), LIBRE('Acteur ID')], '', true],
+    ['type AI Act', ['Fournisseur', 'Déployeur', 'Mandataire', 'Importateur', 'Distributeur', 'Fabricant de produit', 'Fournisseur en aval', 'Fournisseur de modèle GPAI', 'Personne concernée', 'Autorité de surveillance du marché', 'Organisme notifié', "Bureau de l'IA", "Comité européen de l'IA"], 'AI Act art. 3, 64, 65'],
+    ['rôle interne', ['Direction', 'RSSI et équipe sécurité', 'DPO', 'Équipe data / ML', 'Juridique et conformité', 'Gestion des risques', 'Superviseur humain', 'Achats et tiers']],
+    ['position', ['Interne', 'Externe']],
+    ['responsabilités', [LIBRE('Description')]],
+  ]},
+  { fam: 'actif', prefixe: 'ACF', props: [
+    ['id_acf', [LIBRE('#')], '', true],
+    ['nom', [LIBRE('Description'), LIBRE('Actif ID')], '', true],
+    ['type', ["Données d'entraînement", 'Données de validation et de test', "Données d'entrée", 'Modèle', 'Modèle GPAI', 'Composant pré-entraîné', 'Pipeline RAG', 'Agent ou outil', 'API', 'Infrastructure', 'Journaux', 'Sorties générées']],
+    ['étape du cycle de vie', CYCLE],
+    ['sensibilité', ['Données personnelles', 'Confidentiel', 'Propriété intellectuelle', 'Public']],
+    ['criticité', ['1 Faible', '2 Moyenne', '3 Élevée', '4 Vitale']],
+    ['propriétaire', [LIBRE('→ Acteur')]],
+  ]},
+  { fam: 'pilotage', prefixe: 'KPI', props: [
+    ['id_kpi', [LIBRE('#')], '', true],
+    ['nom', [LIBRE('Description'), LIBRE('KPI ID')], '', true],
+    ['composante', ['Couverture des exigences', 'Gestion des risques', 'Incidents', 'Tests adverses', 'Contrôle humain', 'Qualité des données', "Maîtrise de l'IA", 'Fournisseurs']],
+    ['évaluation', ['Suivi', 'Palier', 'Score', 'Rapport']],
+    ['unité', ['%', 'Nombre', 'Jours', 'Score']],
+    ['cible', [LIBRE('Valeur')]],
+    ['fréquence', ['Continue', 'Mensuelle', 'Trimestrielle', 'Annuelle']],
+    ['sens favorable', ['À la hausse', 'À la baisse']],
+  ]},
+];
+
+const RELATIONS = [
+  { de: 'socle', verbe: 'prescrit', vers: 'mesure',
+    texte: "Un article ou une clause du socle prescrit les mesures qu'un opérateur doit appliquer, avec une force et une échéance.",
+    props: [['prescrit.force', ['Obligatoire', 'Recommandée', 'Facultative']],
+            ['prescrit.opérateur', OPERATEURS],
+            ['prescrit.échéance', ['2 févr. 2025', '2 août 2025', '2 août 2026', '2 août 2027']]] },
+  { de: 'acteur', verbe: 'met en œuvre', vers: 'mesure',
+    texte: "Un acteur désigné est responsable de la mise en œuvre d'une mesure ; la relation porte son rôle et l'avancement.",
+    props: [['met_en_œuvre.rôle', ['Responsable', 'Approbateur', 'Consulté', 'Informé']],
+            ['met_en_œuvre.statut', ['À faire', 'En cours', 'Réalisée', 'Vérifiée']],
+            ['met_en_œuvre.échéance', [LIBRE('Date')]]] },
+  { de: 'mesure', verbe: 'atténue', vers: 'evenement',
+    texte: "Une mesure est mise en place pour anticiper, détecter ou corriger un événement redouté. Son efficacité et son délai de réaction sont suivis.",
+    props: [['atténue.fonction', ['Préventive', 'Détective', 'Corrective']],
+            ['atténue.efficacité', ['Forte', 'Partielle', 'Faible']],
+            ['atténue.délai de réaction', ['Immédiat', 'Rapide', 'Différé']]] },
+  { de: 'mesure', verbe: 'protège', vers: 'actif',
+    texte: "Une mesure protège un composant du système d'IA sur une ou plusieurs propriétés de sécurité.",
+    props: [['protège.propriété', ['Confidentialité', 'Intégrité', 'Disponibilité']],
+            ['protège.couverture', ['Totale', 'Partielle']]] },
+  { de: 'evenement', verbe: 'menace', vers: 'actif',
+    texte: "Un événement redouté menace un actif. Le couple vraisemblance × impact donne le niveau de risque, base de la priorisation des mesures.",
+    props: [['menace.vraisemblance', ['1 Minime', '2 Significative', '3 Forte', '4 Maximale']],
+            ['menace.impact', ['1 Mineur', '2 Significatif', '3 Grave', '4 Critique']],
+            ['menace.propriété atteinte', ['Confidentialité', 'Intégrité', 'Disponibilité']]],
+    formule: '<code>menace.risque</code> = vraisemblance × impact (1 à 16)' },
+  { de: 'pilotage', verbe: 'évalue', vers: 'mesure',
+    texte: "Un indicateur évalue l'efficacité ou l'avancement d'une mesure, avec un seuil qui déclenche une alerte.",
+    props: [['évalue.mode', ['Suivi', 'Palier', 'Score', 'Rapport']],
+            ['évalue.fréquence', ['Continue', 'Mensuelle', 'Trimestrielle', 'Annuelle']],
+            ["évalue.seuil d'alerte", [LIBRE('Valeur')]]] },
+  { de: 'socle', verbe: 'définit', vers: 'acteur', proposee: true,
+    texte: "L'AI Act définit les opérateurs (art. 3) et leur attribue des obligations selon leur rôle dans la chaîne de valeur.",
+    props: [['définit.rôle', OPERATEURS],
+            ['définit.obligations', [LIBRE('Description')]]] },
+  { de: 'acteur', verbe: 'signale', vers: 'evenement', proposee: true,
+    texte: "Les acteurs documentent les incidents (description, impact, mesures prises, analyse post-incident) et signalent les incidents graves à l'autorité.",
+    props: [['signale.destinataire', ['Autorité de surveillance du marché', 'Fournisseur', "Bureau de l'IA"]],
+            ['signale.délai', ['≤ 2 jours', '≤ 10 jours', '≤ 15 jours'], 'AI Act art. 73'],
+            ['signale.contenu', ['Description', 'Impact', 'Mesures prises', 'Analyse post-incident']]] },
+  { de: 'evenement', verbe: 'enfreint', vers: 'socle', proposee: true,
+    texte: "Quand un événement redouté survient, il révèle qu'une exigence n'a pas été respectée et engage la responsabilité d'un acteur.",
+    props: [['enfreint.type', ['Pratique interdite', "Obligation d'opérateur", 'Information inexacte']],
+            ['enfreint.sanction', ['35 M€ ou 7 %', '15 M€ ou 3 %', '7,5 M€ ou 1 %'], 'AI Act art. 99'],
+            ['enfreint.acteur responsable', OPERATEURS]] },
+];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cercle = cle => { const f = FAM[cle];
+  return `<div class="cercle" style="--c:var(${f.c});--ci:var(${f.c}-ink)">${esc(f.nom)}${f.sous ? `<small>${esc(f.sous)}</small>` : ''}</div>`; };
+const valeurs = vals => vals.map(v => typeof v === 'string' ? `<span class="val">${esc(v)}</span>` : `<span class="val libre">${esc(v.libre)}</span>`).join('');
+const proprietes = props => props.map(([nom, vals, src, existe]) => `<dl class="prop"><dt>${esc(nom)}${existe ? ' <span class="tag existe">existant</span>' : ''}</dt>
+  <dd>${valeurs(vals)}${src ? `<span class="src">Source : ${esc(src)}</span>` : ''}</dd></dl>`).join('');
+
+document.getElementById('noeuds').innerHTML = NOEUDS.map(n => { const f = FAM[n.fam];
+  return `<article class="noeud" style="--c:var(${f.c})">${cercle(n.fam)}
+    <div><div class="etiquette">Famille : <b>${esc(f.nom)}</b> · préfixe ${n.prefixe}</div>
+    <div class="accolade">${proprietes(n.props)}</div></div></article>`; }).join('');
+
+document.getElementById('relations').innerHTML = RELATIONS.map(r => `
+  <article class="relation${r.proposee ? ' proposee' : ''}">
+    ${r.proposee ? '<span class="tag prop">proposition</span>' : ''}
+    <div class="schema">${cercle(r.de)}<div class="fleche"><span class="verbe">${esc(r.verbe)}</span></div>${cercle(r.vers)}</div>
+    <p class="texte">${esc(r.texte)}</p>
+    <div class="accolade">${proprietes(r.props)}${r.formule ? `<div class="formule">${r.formule}</div>` : ''}</div>
+  </article>`).join('');
+</script>

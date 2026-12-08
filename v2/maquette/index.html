@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartographe — Maquette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500;700&family=Ubuntu:wght@400;500;700&family=Ubuntu+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="titre">Cartographe</span>
+    <span class="tag">maquette · ontologie v0</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-vue="chat" role="tab">Chat</button>
+    <button class="tab" data-vue="traitement" role="tab">Traitement</button>
+  </nav>
+  <div class="spacer"><span id="badge-llm" class="badge-llm">Normalisation : règles</span></div>
+</header>
+
+<!-- VUE 1 : CHAT (+ artefact graphe à droite quand il est ouvert) -->
+<main id="vue-chat" class="vue vue-chat">
+  <section class="chat">
+    <div id="messages" class="messages">
+      <div class="accueil" id="accueil">
+        <h1>Interroger l'ontologie</h1>
+        <p>Pose une question : la réponse arrive dans le chat, avec un graphe de connaissances généré pour elle.</p>
+      </div>
+    </div>
+    <div class="composer-wrap">
+      <div id="suggestions" class="suggestions"></div>
+      <form id="composer" class="composer">
+        <textarea id="saisie" rows="1" placeholder="Pose une question sur l'ontologie…"></textarea>
+        <button type="submit" id="envoyer" aria-label="Envoyer">↑</button>
+      </form>
+    </div>
+  </section>
+
+  <aside id="artefact" class="artefact" hidden>
+    <div class="art-head">
+      <div class="art-titres">
+        <div class="art-kicker">Artefact · graphe de connaissances</div>
+        <h2 id="art-titre">Graphe</h2>
+        <div id="art-sous" class="art-sous"></div>
+      </div>
+      <div class="art-actions">
+        <div class="seg">
+          <button class="seg-btn active" data-mode="reponse">Réponse</button>
+          <button class="seg-btn" data-mode="complet">Ontologie complète</button>
+        </div>
+        <button id="art-fermer" class="icone-btn" aria-label="Fermer l'artefact">×</button>
+      </div>
+    </div>
+    <div id="legende" class="legende"></div>
+    <div class="art-corps">
+      <div id="cy" class="cy"></div>
+      <div id="fiche" class="fiche" hidden></div>
+    </div>
+    <div class="art-pied">Clique sur un nœud pour voir ses informations.</div>
+  </aside>
+</main>
+
+<!-- VUE 2 : TRAITEMENT -->
+<main id="vue-traitement" class="vue vue-traitement" hidden>
+  <div class="tr-head">
+    <div>
+      <h1 class="tr-titre">Traitement de la question</h1>
+      <select id="historique"></select>
+    </div>
+    <div id="tr-stats" class="tr-stats"></div>
+  </div>
+  <div id="tr-parties" class="tr-parties" hidden></div>
+  <div class="tr-regles">
+    <span><b>Score d'un nœud</b> = Σ poids × rareté des termes trouvés (poids : nom 1 · source 0,6 pour le Socle, 0,3 ailleurs · description 0,4)</span>
+    <span><b>Normalisation</b> exact ×1 · synonyme ×0,9 · famille de mots ×0,8 · orthographe ×0,7 · LLM ×0,7</span>
+    <span><b>Terme trop fréquent</b> (> 30 % des nœuds) ignoré s'il y a des termes plus rares</span>
+    <span><b>Point d'entrée</b> si score ≥ 45 % du meilleur</span>
+    <span><b>Propagation</b> ×1 (le nœud lui-même) · ×0,8 (1 saut) · ×0,3 (2 sauts)</span>
+    <span><b>Réponse</b> si son meilleur chemin ≥ 50 % du meilleur chemin trouvé · classement par score total · 8 max.</span>
+  </div>
+  <div class="schema-scroll">
+    <div id="schema" class="schema"></div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="ontologie.js"></script>
+<script src="moteur.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+ "lot": "ISO/IEC 27090 — en attente du texte",
+ "avertissement": "Nœud de référentiel seul : clauses, menaces et mesures à intégrer quand le texte de la norme sera disponible.",
+ "noeuds": [
+  {
+   "id": "SOC-ISO27090",
+   "famille": "socle",
+   "nom": "ISO/IEC 27090 — Menaces et défaillances de sécurité des systèmes d'IA",
+   "description": "Lignes directrices pour traiter les menaces de sécurité et les défaillances propres aux systèmes d'IA. Contenu détaillé à intégrer.",
+   "source": "ISO/IEC 27090",
+   "proprietes": {
+    "referentiel": "ISO/IEC 27090",
+    "type": "Recommandation",
+    "objet": [
+     "Cybersécurité"
+    ],
+    "portee": "Volontaire"
+   }
+  }
+ ],
+ "relations": []
+}

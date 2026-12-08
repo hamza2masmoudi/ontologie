@@ -1,0 +1,2098 @@
+{
+ "lot": "Propriétés des nœuds existants (v2)",
+ "avertissement": "Valeurs proposées à partir des descriptions : à relire, notamment priorités, rôles et fonctions.",
+ "completer": {
+  "SOC-002": {
+   "referentiel": "ISO/IEC 42001",
+   "section": "Annexe A",
+   "type": "Exigence",
+   "objet": [
+    "Gestion des risques",
+    "Gestion de la qualité"
+   ],
+   "portee": "Certifiable"
+  },
+  "SOC-003": {
+   "referentiel": "OWASP LLM Top 10",
+   "section": "LLM01:2025",
+   "type": "Bonne pratique",
+   "objet": [
+    "Cybersécurité"
+   ],
+   "portee": "Volontaire"
+  },
+  "SOC-004": {
+   "referentiel": "OWASP LLM Top 10",
+   "section": "LLM04:2025",
+   "type": "Bonne pratique",
+   "objet": [
+    "Cybersécurité",
+    "Gouvernance des données"
+   ],
+   "portee": "Volontaire"
+  },
+  "SOC-AIA-4": {
+   "referentiel": "AI Act",
+   "section": "Chapitre I — Dispositions générales",
+   "type": "Obligation",
+   "objet": [
+    "Maîtrise de l'IA"
+   ],
+   "portee": "Contraignante",
+   "operateur": [
+    "Fournisseur",
+    "Déployeur"
+   ],
+   "application": "2 févr. 2025"
+  },
+  "SOC-AIA-9": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Gestion des risques"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-10.2": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Gouvernance des données"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-10.3": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Gouvernance des données"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-11": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Documentation"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-12": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Journalisation"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-13": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Transparence"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-14": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Contrôle humain"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-15.1": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Exactitude",
+    "Robustesse",
+    "Cybersécurité"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-15.3": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Exactitude",
+    "Transparence"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-15.4": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Robustesse"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-15.5": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 2",
+   "type": "Obligation",
+   "objet": [
+    "Cybersécurité"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-17": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 3",
+   "type": "Obligation",
+   "objet": [
+    "Gestion de la qualité"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-26.2": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 3",
+   "type": "Obligation",
+   "objet": [
+    "Contrôle humain"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Déployeur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-26.4": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 3",
+   "type": "Obligation",
+   "objet": [
+    "Gouvernance des données"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Déployeur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-26.5": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 3",
+   "type": "Obligation",
+   "objet": [
+    "Incidents",
+    "Surveillance après commercialisation"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Déployeur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-26.6": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 3",
+   "type": "Obligation",
+   "objet": [
+    "Journalisation"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Déployeur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-27": {
+   "referentiel": "AI Act",
+   "section": "Chapitre III, section 3",
+   "type": "Obligation",
+   "objet": [
+    "Gestion des risques"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Déployeur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-50.1": {
+   "referentiel": "AI Act",
+   "section": "Chapitre IV — Transparence",
+   "type": "Obligation",
+   "objet": [
+    "Transparence"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Transparence"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-50.2": {
+   "referentiel": "AI Act",
+   "section": "Chapitre IV — Transparence",
+   "type": "Obligation",
+   "objet": [
+    "Transparence"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Transparence"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-50.4": {
+   "referentiel": "AI Act",
+   "section": "Chapitre IV — Transparence",
+   "type": "Obligation",
+   "objet": [
+    "Transparence"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Transparence"
+   ],
+   "operateur": [
+    "Déployeur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-55.1a": {
+   "referentiel": "AI Act",
+   "section": "Chapitre V — Modèles GPAI",
+   "type": "Obligation",
+   "objet": [
+    "Gestion des risques",
+    "Cybersécurité"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "GPAI à risque systémique"
+   ],
+   "operateur": [
+    "Fournisseur de modèle GPAI"
+   ],
+   "application": "2 août 2025"
+  },
+  "SOC-AIA-55.1c": {
+   "referentiel": "AI Act",
+   "section": "Chapitre V — Modèles GPAI",
+   "type": "Obligation",
+   "objet": [
+    "Incidents"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "GPAI à risque systémique"
+   ],
+   "operateur": [
+    "Fournisseur de modèle GPAI"
+   ],
+   "application": "2 août 2025"
+  },
+  "SOC-AIA-55.1d": {
+   "referentiel": "AI Act",
+   "section": "Chapitre V — Modèles GPAI",
+   "type": "Obligation",
+   "objet": [
+    "Cybersécurité"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "GPAI à risque systémique"
+   ],
+   "operateur": [
+    "Fournisseur de modèle GPAI"
+   ],
+   "application": "2 août 2025"
+  },
+  "SOC-AIA-72": {
+   "referentiel": "AI Act",
+   "section": "Chapitre IX — Surveillance",
+   "type": "Obligation",
+   "objet": [
+    "Surveillance après commercialisation"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "SOC-AIA-73": {
+   "referentiel": "AI Act",
+   "section": "Chapitre IX — Surveillance",
+   "type": "Obligation",
+   "objet": [
+    "Incidents"
+   ],
+   "portee": "Contraignante",
+   "niveau_risque": [
+    "Haut risque"
+   ],
+   "operateur": [
+    "Fournisseur"
+   ],
+   "application": "2 août 2026"
+  },
+  "EVR-001": {
+   "categorie": [
+    "Attaque contre la sécurité"
+   ],
+   "technique": [
+    "Empoisonnement des données"
+   ],
+   "tactique_atlas": [
+    "Persistance"
+   ],
+   "phase": [
+    "Entraînement"
+   ],
+   "vecteur": [
+    "Données d'entraînement"
+   ],
+   "vulnerabilite": [
+    "Données"
+   ],
+   "propriete_atteinte": [
+    "Intégrité"
+   ],
+   "resultat": [
+    "Sorties manipulées"
+   ]
+  },
+  "EVR-002": {
+   "categorie": [
+    "Attaque contre la sécurité"
+   ],
+   "technique": [
+    "Injection de prompt directe",
+    "Injection de prompt indirecte"
+   ],
+   "tactique_atlas": [
+    "Exécution"
+   ],
+   "phase": [
+    "Déploiement / inférence"
+   ],
+   "vecteur": [
+    "Prompt utilisateur",
+    "Contenu externe (RAG, web, fichiers)"
+   ],
+   "connaissance": [
+    "Boîte noire"
+   ],
+   "vulnerabilite": [
+    "Conception"
+   ],
+   "propriete_atteinte": [
+    "Intégrité",
+    "Détournement d'usage"
+   ],
+   "resultat": [
+    "Contournement des garde-fous",
+    "Fuite de données"
+   ]
+  },
+  "EVR-003": {
+   "categorie": [
+    "Attaque contre la sécurité"
+   ],
+   "technique": [
+    "Extraction du modèle"
+   ],
+   "tactique_atlas": [
+    "Exfiltration"
+   ],
+   "phase": [
+    "Déploiement / inférence"
+   ],
+   "vecteur": [
+    "API"
+   ],
+   "connaissance": [
+    "Boîte noire"
+   ],
+   "propriete_atteinte": [
+    "Confidentialité"
+   ],
+   "resultat": [
+    "Vol du modèle"
+   ]
+  },
+  "EVR-004": {
+   "categorie": [
+    "Attaque contre la sécurité"
+   ],
+   "technique": [
+    "Empoisonnement du modèle",
+    "Compromission de la chaîne d'approvisionnement"
+   ],
+   "tactique_atlas": [
+    "Persistance"
+   ],
+   "phase": [
+    "Entraînement"
+   ],
+   "vecteur": [
+    "Composant tiers"
+   ],
+   "propriete_atteinte": [
+    "Intégrité"
+   ],
+   "resultat": [
+    "Sorties manipulées"
+   ]
+  },
+  "EVR-005": {
+   "categorie": [
+    "Attaque contre la sécurité"
+   ],
+   "technique": [
+    "Évasion (exemples contradictoires)"
+   ],
+   "tactique_atlas": [
+    "Évasion des défenses"
+   ],
+   "phase": [
+    "Déploiement / inférence"
+   ],
+   "vecteur": [
+    "Prompt utilisateur"
+   ],
+   "propriete_atteinte": [
+    "Intégrité"
+   ],
+   "resultat": [
+    "Sorties manipulées",
+    "Contournement des garde-fous"
+   ]
+  },
+  "EVR-006": {
+   "categorie": [
+    "Attaque contre la sécurité"
+   ],
+   "technique": [
+    "Inférence d'appartenance",
+    "Inversion de modèle"
+   ],
+   "tactique_atlas": [
+    "Collecte"
+   ],
+   "phase": [
+    "Déploiement / inférence"
+   ],
+   "vecteur": [
+    "API"
+   ],
+   "propriete_atteinte": [
+    "Confidentialité"
+   ],
+   "resultat": [
+    "Fuite de données"
+   ]
+  },
+  "EVR-007": {
+   "categorie": [
+    "Attaque contre la sécurité",
+    "Défaut d'exactitude ou de robustesse"
+   ],
+   "vulnerabilite": [
+    "Conception",
+    "Implémentation"
+   ],
+   "propriete_atteinte": [
+    "Intégrité"
+   ],
+   "resultat": [
+    "Sorties manipulées"
+   ]
+  },
+  "EVR-008": {
+   "categorie": [
+    "Discrimination",
+    "Atteinte aux droits fondamentaux"
+   ],
+   "phase": [
+    "Entraînement"
+   ],
+   "vulnerabilite": [
+    "Données"
+   ]
+  },
+  "EVR-009": {
+   "categorie": [
+    "Discrimination",
+    "Défaut d'exactitude ou de robustesse"
+   ],
+   "phase": [
+    "Déploiement / inférence"
+   ],
+   "vulnerabilite": [
+    "Conception"
+   ]
+  },
+  "EVR-010": {
+   "categorie": [
+    "Défaut d'exactitude ou de robustesse",
+    "Atteinte à la santé ou à la sécurité"
+   ],
+   "vulnerabilite": [
+    "Implémentation",
+    "Configuration"
+   ],
+   "propriete_atteinte": [
+    "Disponibilité",
+    "Intégrité"
+   ],
+   "resultat": [
+    "Déni de service"
+   ]
+  },
+  "EVR-011": {
+   "categorie": [
+    "Atteinte à la santé ou à la sécurité",
+    "Atteinte aux droits fondamentaux"
+   ],
+   "vulnerabilite": [
+    "Conception"
+   ]
+  },
+  "EVR-012": {
+   "categorie": [
+    "Défaut de transparence"
+   ],
+   "resultat": [
+    "Désinformation"
+   ]
+  },
+  "EVR-013": {
+   "categorie": [
+    "Atteinte aux droits fondamentaux"
+   ]
+  },
+  "MES-001": {
+   "domaine": "Sécurité des applications LLM",
+   "type": "Technique",
+   "finalite": [
+    "Réduire un risque cyber"
+   ],
+   "etape": [
+    "Déploiement",
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P1 Critique (avant mise en production)"
+  },
+  "MES-002": {
+   "domaine": "Sécurité des données",
+   "type": "Documentaire",
+   "finalite": [
+    "Assurer la traçabilité",
+    "Prouver la conformité"
+   ],
+   "etape": [
+    "Données (collecte, préparation)"
+   ],
+   "echelle": "Modèle",
+   "priorite": "P1 Critique (avant mise en production)"
+  },
+  "MES-003": {
+   "domaine": "Sûreté et alignement",
+   "type": "Organisationnelle",
+   "finalite": [
+    "Garantir le contrôle humain"
+   ],
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P1 Critique (avant mise en production)"
+  },
+  "MES-004": {
+   "domaine": "Sécurité des modèles",
+   "type": "Technique",
+   "finalite": [
+    "Réduire un risque cyber"
+   ],
+   "etape": [
+    "Déploiement"
+   ],
+   "echelle": "Composant",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-005": {
+   "domaine": "Gouvernance et conformité",
+   "type": "Organisationnelle",
+   "finalite": [
+    "Prouver la conformité",
+    "Réduire un risque cyber"
+   ],
+   "etape": [
+    "Conception",
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Organisation",
+   "priorite": "P1 Critique (avant mise en production)"
+  },
+  "MES-006": {
+   "domaine": "Sûreté et alignement",
+   "type": "Technique",
+   "finalite": [
+    "Prouver la conformité"
+   ],
+   "etape": [
+    "Données (collecte, préparation)",
+    "Évaluation et validation"
+   ],
+   "echelle": "Modèle",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-007": {
+   "domaine": "Sécurité des données",
+   "type": "Technique",
+   "finalite": [
+    "Prouver la conformité"
+   ],
+   "etape": [
+    "Données (collecte, préparation)"
+   ],
+   "echelle": "Modèle",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-008": {
+   "domaine": "Gouvernance et conformité",
+   "type": "Documentaire",
+   "finalite": [
+    "Prouver la conformité",
+    "Assurer la transparence"
+   ],
+   "etape": [
+    "Conception"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-009": {
+   "domaine": "Observabilité et détection",
+   "type": "Technique",
+   "finalite": [
+    "Assurer la traçabilité"
+   ],
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P1 Critique (avant mise en production)"
+  },
+  "MES-010": {
+   "domaine": "Observabilité et détection",
+   "type": "Organisationnelle",
+   "finalite": [
+    "Assurer la traçabilité",
+    "Prouver la conformité"
+   ],
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-011": {
+   "domaine": "Gouvernance et conformité",
+   "type": "Documentaire",
+   "finalite": [
+    "Assurer la transparence"
+   ],
+   "etape": [
+    "Déploiement"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-012": {
+   "domaine": "Résilience et arrêt d'urgence",
+   "type": "Technique",
+   "finalite": [
+    "Garantir le contrôle humain"
+   ],
+   "etape": [
+    "Conception",
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P1 Critique (avant mise en production)"
+  },
+  "MES-013": {
+   "domaine": "Gouvernance et conformité",
+   "type": "Organisationnelle",
+   "finalite": [
+    "Prouver la conformité",
+    "Garantir le contrôle humain"
+   ],
+   "etape": [
+    "Déploiement"
+   ],
+   "echelle": "Organisation",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-014": {
+   "domaine": "Sécurité des modèles",
+   "type": "Documentaire",
+   "finalite": [
+    "Assurer la transparence"
+   ],
+   "etape": [
+    "Évaluation et validation"
+   ],
+   "echelle": "Modèle",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-015": {
+   "domaine": "Résilience et arrêt d'urgence",
+   "type": "Technique",
+   "finalite": [
+    "Réduire un risque cyber"
+   ],
+   "etape": [
+    "Conception"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-016": {
+   "domaine": "Sécurité des modèles",
+   "type": "Technique",
+   "finalite": [
+    "Réduire un risque cyber"
+   ],
+   "etape": [
+    "Évaluation et validation",
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Modèle",
+   "priorite": "P1 Critique (avant mise en production)"
+  },
+  "MES-017": {
+   "domaine": "Chaîne d'approvisionnement",
+   "type": "Technique",
+   "finalite": [
+    "Réduire un risque cyber"
+   ],
+   "etape": [
+    "Conception",
+    "Entraînement"
+   ],
+   "echelle": "Composant",
+   "priorite": "P1 Critique (avant mise en production)"
+  },
+  "MES-018": {
+   "domaine": "Gouvernance et conformité",
+   "type": "Organisationnelle",
+   "finalite": [
+    "Prouver la conformité"
+   ],
+   "etape": [
+    "Conception"
+   ],
+   "echelle": "Organisation",
+   "priorite": "P3 Moyenne (6 à 12 mois)"
+  },
+  "MES-019": {
+   "domaine": "Observabilité et détection",
+   "type": "Organisationnelle",
+   "finalite": [
+    "Prouver la conformité"
+   ],
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-020": {
+   "domaine": "Gouvernance et conformité",
+   "type": "Organisationnelle",
+   "finalite": [
+    "Prouver la conformité"
+   ],
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Organisation",
+   "priorite": "P1 Critique (avant mise en production)"
+  },
+  "MES-021": {
+   "domaine": "Observabilité et détection",
+   "type": "Organisationnelle",
+   "finalite": [
+    "Réduire un risque cyber"
+   ],
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-022": {
+   "domaine": "Gouvernance et conformité",
+   "type": "Organisationnelle",
+   "finalite": [
+    "Assurer la transparence"
+   ],
+   "etape": [
+    "Déploiement"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-023": {
+   "domaine": "Sécurité des applications LLM",
+   "type": "Technique",
+   "finalite": [
+    "Assurer la transparence"
+   ],
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-024": {
+   "domaine": "Gouvernance et conformité",
+   "type": "Juridique et contractuelle",
+   "finalite": [
+    "Prouver la conformité"
+   ],
+   "etape": [
+    "Déploiement"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-025": {
+   "domaine": "Sécurité des modèles",
+   "type": "Technique",
+   "finalite": [
+    "Réduire un risque cyber",
+    "Protéger les données"
+   ],
+   "etape": [
+    "Déploiement",
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P1 Critique (avant mise en production)"
+  },
+  "MES-026": {
+   "domaine": "Sécurité des données",
+   "type": "Technique",
+   "finalite": [
+    "Prouver la conformité"
+   ],
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Système d'IA",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-027": {
+   "domaine": "Gouvernance et conformité",
+   "type": "Organisationnelle",
+   "finalite": [
+    "Garantir le contrôle humain"
+   ],
+   "etape": [
+    "Déploiement"
+   ],
+   "echelle": "Organisation",
+   "priorite": "P2 Élevée (0 à 6 mois)"
+  },
+  "MES-028": {
+   "domaine": "Sûreté et alignement",
+   "type": "Technique",
+   "finalite": [
+    "Prouver la conformité"
+   ],
+   "etape": [
+    "Entraînement",
+    "Exploitation et surveillance"
+   ],
+   "echelle": "Modèle",
+   "priorite": "P3 Moyenne (6 à 12 mois)"
+  },
+  "ACT-001": {
+   "type_ai_act": "Fournisseur",
+   "responsabilites": "Conformité du système avant mise sur le marché, documentation, gestion des risques, surveillance après commercialisation."
+  },
+  "ACT-002": {
+   "type_ai_act": "Déployeur",
+   "responsabilites": "Utilisation conforme à la notice, contrôle humain, surveillance en exploitation, conservation des journaux."
+  },
+  "ACT-003": {
+   "role_interne": "RSSI et équipe sécurité",
+   "position": "Interne"
+  },
+  "ACT-004": {
+   "role_interne": "DPO",
+   "position": "Interne"
+  },
+  "ACT-005": {
+   "role_interne": "Équipe data / ML",
+   "position": "Interne"
+  },
+  "ACT-009": {
+   "type_ai_act": "Fournisseur de modèle GPAI",
+   "position": "Externe"
+  },
+  "ACT-010": {
+   "role_interne": "Superviseur humain",
+   "position": "Interne"
+  },
+  "ACF-001": {
+   "type": "Données d'entraînement",
+   "etape": [
+    "Données (collecte, préparation)",
+    "Entraînement"
+   ],
+   "sensibilite": [
+    "Confidentiel",
+    "Données personnelles"
+   ],
+   "proprietaire": "ACT-005"
+  },
+  "ACF-002": {
+   "type": "Modèle",
+   "etape": [
+    "Entraînement",
+    "Déploiement"
+   ],
+   "sensibilite": [
+    "Propriété intellectuelle"
+   ],
+   "proprietaire": "ACT-005"
+  },
+  "ACF-003": {
+   "type": "Pipeline RAG",
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "sensibilite": [
+    "Confidentiel"
+   ]
+  },
+  "ACF-004": {
+   "type": "API",
+   "etape": [
+    "Déploiement",
+    "Exploitation et surveillance"
+   ]
+  },
+  "ACF-005": {
+   "type": "Infrastructure",
+   "etape": [
+    "Déploiement",
+    "Exploitation et surveillance"
+   ],
+   "proprietaire": "ACT-003"
+  },
+  "ACF-006": {
+   "type": "Données de validation et de test",
+   "etape": [
+    "Évaluation et validation"
+   ],
+   "sensibilite": [
+    "Confidentiel"
+   ]
+  },
+  "ACF-007": {
+   "type": "Données d'entrée",
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "sensibilite": [
+    "Données personnelles"
+   ]
+  },
+  "ACF-008": {
+   "type": "Journaux",
+   "etape": [
+    "Exploitation et surveillance"
+   ],
+   "sensibilite": [
+    "Données personnelles",
+    "Confidentiel"
+   ],
+   "proprietaire": "ACT-003"
+  },
+  "ACF-009": {
+   "type": "Composant pré-entraîné",
+   "etape": [
+    "Conception",
+    "Entraînement"
+   ]
+  },
+  "ACF-010": {
+   "type": "Modèle GPAI",
+   "etape": [
+    "Entraînement",
+    "Déploiement"
+   ],
+   "sensibilite": [
+    "Propriété intellectuelle"
+   ]
+  },
+  "ACF-011": {
+   "type": "Sorties générées",
+   "etape": [
+    "Exploitation et surveillance"
+   ]
+  },
+  "KPI-001": {
+   "composante": "Couverture des exigences",
+   "evaluation": "Score",
+   "unite": "%",
+   "cible": "100 %",
+   "frequence": "Trimestrielle",
+   "sens": "À la hausse"
+  },
+  "KPI-002": {
+   "composante": "Gestion des risques",
+   "evaluation": "Suivi",
+   "unite": "Nombre",
+   "cible": "0",
+   "frequence": "Mensuelle",
+   "sens": "À la baisse"
+  },
+  "KPI-003": {
+   "composante": "Incidents",
+   "evaluation": "Suivi",
+   "unite": "Nombre",
+   "frequence": "Mensuelle",
+   "sens": "À la baisse"
+  },
+  "KPI-004": {
+   "composante": "Incidents",
+   "evaluation": "Palier",
+   "unite": "Jours",
+   "cible": "≤ 15 jours (AI Act art. 73)",
+   "frequence": "Continue",
+   "sens": "À la baisse"
+  },
+  "KPI-005": {
+   "composante": "Couverture des exigences",
+   "evaluation": "Palier",
+   "unite": "Jours",
+   "cible": "≥ 6 mois (AI Act art. 26§6)",
+   "frequence": "Trimestrielle",
+   "sens": "À la hausse"
+  },
+  "KPI-006": {
+   "composante": "Maîtrise de l'IA",
+   "evaluation": "Suivi",
+   "unite": "%",
+   "cible": "100 %",
+   "frequence": "Trimestrielle",
+   "sens": "À la hausse"
+  },
+  "KPI-007": {
+   "composante": "Tests adverses",
+   "evaluation": "Score",
+   "unite": "%",
+   "frequence": "Trimestrielle",
+   "sens": "À la hausse"
+  },
+  "KPI-008": {
+   "composante": "Contrôle humain",
+   "evaluation": "Suivi",
+   "unite": "%",
+   "frequence": "Mensuelle",
+   "sens": "À la hausse"
+  },
+  "KPI-009": {
+   "composante": "Gestion des risques",
+   "evaluation": "Palier",
+   "unite": "%",
+   "frequence": "Mensuelle",
+   "sens": "À la baisse"
+  }
+ },
+ "relations_completer": [
+  {
+   "relation": "met en œuvre",
+   "source": "ACT-004",
+   "proprietes": {
+    "role": "Consulté"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-002",
+   "proprietes": {
+    "force": "Recommandée",
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-003",
+   "proprietes": {
+    "force": "Recommandée",
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-004",
+   "proprietes": {
+    "force": "Recommandée",
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-4",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur",
+     "Déployeur"
+    ],
+    "echeance": "2 févr. 2025"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-9",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-10.2",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-10.3",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-11",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-12",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-13",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-14",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-15.1",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-15.3",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-15.4",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-15.5",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-17",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-26.2",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Déployeur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-26.4",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Déployeur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-26.5",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Déployeur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-26.6",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Déployeur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-27",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Déployeur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-50.1",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-50.2",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-50.4",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Déployeur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-55.1a",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur de modèle GPAI"
+    ],
+    "echeance": "2 août 2025"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-55.1c",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur de modèle GPAI"
+    ],
+    "echeance": "2 août 2025"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-55.1d",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur de modèle GPAI"
+    ],
+    "echeance": "2 août 2025"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-72",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "prescrit",
+   "source": "SOC-AIA-73",
+   "proprietes": {
+    "force": "Obligatoire",
+    "origine": "Proposition à valider",
+    "operateur": [
+     "Fournisseur"
+    ],
+    "echeance": "2 août 2026"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-001",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-002",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-003",
+   "proprietes": {
+    "fonction": [
+     "Détective",
+     "Corrective"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-004",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-005",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-006",
+   "proprietes": {
+    "fonction": [
+     "Détective",
+     "Corrective"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-007",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-009",
+   "proprietes": {
+    "fonction": [
+     "Détective"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-011",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-012",
+   "proprietes": {
+    "fonction": [
+     "Corrective"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-013",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-014",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-015",
+   "proprietes": {
+    "fonction": [
+     "Corrective"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-016",
+   "proprietes": {
+    "fonction": [
+     "Détective"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-017",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-018",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-019",
+   "proprietes": {
+    "fonction": [
+     "Détective"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-021",
+   "proprietes": {
+    "fonction": [
+     "Détective",
+     "Corrective"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-022",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-023",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-024",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-025",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-026",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-027",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "atténue",
+   "source": "MES-028",
+   "proprietes": {
+    "fonction": [
+     "Préventive"
+    ],
+    "origine": "Proposition à valider"
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-001",
+   "proprietes": {
+    "propriete": [
+     "Intégrité",
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-002",
+   "proprietes": {
+    "propriete": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-003",
+   "proprietes": {
+    "propriete": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-004",
+   "proprietes": {
+    "propriete": [
+     "Disponibilité",
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-007",
+   "proprietes": {
+    "propriete": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-008",
+   "proprietes": {
+    "propriete": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-010",
+   "proprietes": {
+    "propriete": [
+     "Intégrité",
+     "Disponibilité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-016",
+   "proprietes": {
+    "propriete": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-017",
+   "proprietes": {
+    "propriete": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-023",
+   "proprietes": {
+    "propriete": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-025",
+   "proprietes": {
+    "propriete": [
+     "Confidentialité",
+     "Intégrité",
+     "Disponibilité"
+    ]
+   }
+  },
+  {
+   "relation": "protège",
+   "source": "MES-026",
+   "proprietes": {
+    "propriete": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "menace",
+   "source": "EVR-001",
+   "proprietes": {
+    "propriete_atteinte": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "menace",
+   "source": "EVR-002",
+   "proprietes": {
+    "propriete_atteinte": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "menace",
+   "source": "EVR-003",
+   "proprietes": {
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "relation": "menace",
+   "source": "EVR-004",
+   "proprietes": {
+    "propriete_atteinte": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "menace",
+   "source": "EVR-005",
+   "proprietes": {
+    "propriete_atteinte": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "menace",
+   "source": "EVR-006",
+   "proprietes": {
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "relation": "menace",
+   "source": "EVR-007",
+   "proprietes": {
+    "propriete_atteinte": [
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "menace",
+   "source": "EVR-010",
+   "proprietes": {
+    "propriete_atteinte": [
+     "Disponibilité",
+     "Intégrité"
+    ]
+   }
+  },
+  {
+   "relation": "met en œuvre",
+   "proprietes": {
+    "role": "Responsable"
+   }
+  },
+  {
+   "relation": "évalue",
+   "source": "KPI-001",
+   "proprietes": {
+    "mode": "Score",
+    "frequence": "Trimestrielle"
+   }
+  },
+  {
+   "relation": "évalue",
+   "source": "KPI-002",
+   "proprietes": {
+    "mode": "Suivi",
+    "frequence": "Mensuelle"
+   }
+  },
+  {
+   "relation": "évalue",
+   "source": "KPI-003",
+   "proprietes": {
+    "mode": "Suivi",
+    "frequence": "Mensuelle"
+   }
+  },
+  {
+   "relation": "évalue",
+   "source": "KPI-004",
+   "proprietes": {
+    "mode": "Palier",
+    "frequence": "Continue"
+   }
+  },
+  {
+   "relation": "évalue",
+   "source": "KPI-005",
+   "proprietes": {
+    "mode": "Palier",
+    "frequence": "Trimestrielle"
+   }
+  },
+  {
+   "relation": "évalue",
+   "source": "KPI-006",
+   "proprietes": {
+    "mode": "Suivi",
+    "frequence": "Trimestrielle"
+   }
+  },
+  {
+   "relation": "évalue",
+   "source": "KPI-007",
+   "proprietes": {
+    "mode": "Score",
+    "frequence": "Trimestrielle"
+   }
+  },
+  {
+   "relation": "évalue",
+   "source": "KPI-008",
+   "proprietes": {
+    "mode": "Suivi",
+    "frequence": "Mensuelle"
+   }
+  },
+  {
+   "relation": "évalue",
+   "source": "KPI-009",
+   "proprietes": {
+    "mode": "Palier",
+    "frequence": "Mensuelle"
+   }
+  }
+ ]
+}

@@ -1,0 +1,885 @@
+{
+  "_description": "Schéma de l'ontologie sécurité de l'IA : 6 familles de nœuds avec leurs propriétés, 9 relations avec leurs propriétés. « multiple » = plusieurs valeurs séparées par « ; ». Sans « valeurs » = texte libre.",
+  "version": 2,
+  "familles": [
+    {
+      "cle": "socle",
+      "label": "Socle",
+      "precision": "référentiels",
+      "prefixe": "SOC",
+      "onglet": "Socle",
+      "contenu": "Lois, normes, cadres et bonnes pratiques, découpés jusqu'à l'article ou la clause",
+      "proprietes": [
+        {
+          "cle": "referentiel",
+          "label": "référentiel",
+          "valeurs": [
+            "AI Act",
+            "ISO/IEC 42001",
+            "ISO/IEC 23894",
+            "ISO/IEC 27001",
+            "ISO/IEC 27090",
+            "NIST AI RMF",
+            "NIST AI 100-2",
+            "OWASP LLM Top 10",
+            "MITRE ATLAS",
+            "RGPD"
+          ]
+        },
+        {
+          "cle": "section",
+          "label": "section"
+        },
+        {
+          "cle": "type",
+          "label": "type",
+          "valeurs": [
+            "Obligation",
+            "Exigence",
+            "Interdiction",
+            "Recommandation",
+            "Bonne pratique",
+            "Définition",
+            "Exemption",
+            "Sanction"
+          ]
+        },
+        {
+          "cle": "objet",
+          "label": "objet",
+          "multiple": true,
+          "valeurs": [
+            "Gestion des risques",
+            "Gouvernance des données",
+            "Documentation",
+            "Journalisation",
+            "Transparence",
+            "Contrôle humain",
+            "Exactitude",
+            "Robustesse",
+            "Cybersécurité",
+            "Gestion de la qualité",
+            "Surveillance après commercialisation",
+            "Incidents",
+            "Maîtrise de l'IA"
+          ]
+        },
+        {
+          "cle": "portee",
+          "label": "portée",
+          "valeurs": [
+            "Contraignante",
+            "Volontaire",
+            "Certifiable"
+          ]
+        },
+        {
+          "cle": "niveau_risque",
+          "label": "niveau de risque visé",
+          "multiple": true,
+          "valeurs": [
+            "Pratique interdite",
+            "Haut risque",
+            "Transparence",
+            "Usage général (GPAI)",
+            "GPAI à risque systémique",
+            "Risque minimal"
+          ]
+        },
+        {
+          "cle": "operateur",
+          "label": "opérateur visé",
+          "multiple": true,
+          "valeurs": [
+            "Fournisseur",
+            "Déployeur",
+            "Importateur",
+            "Distributeur",
+            "Mandataire",
+            "Fournisseur de modèle GPAI"
+          ]
+        },
+        {
+          "cle": "application",
+          "label": "application",
+          "valeurs": [
+            "2 févr. 2025",
+            "2 août 2025",
+            "2 août 2026",
+            "2 août 2027"
+          ]
+        }
+      ]
+    },
+    {
+      "cle": "evenement",
+      "label": "Événement redouté",
+      "precision": "",
+      "prefixe": "EVR",
+      "onglet": "Événements redoutés",
+      "contenu": "Ce que l'on craint pour le système d'IA, avec ses impacts",
+      "proprietes": [
+        {
+          "cle": "categorie",
+          "label": "catégorie AI Act",
+          "multiple": true,
+          "valeurs": [
+            "Atteinte à la santé ou à la sécurité",
+            "Atteinte aux droits fondamentaux",
+            "Discrimination",
+            "Défaut d'exactitude ou de robustesse",
+            "Attaque contre la sécurité",
+            "Défaut de transparence",
+            "Incident grave"
+          ]
+        },
+        {
+          "cle": "technique",
+          "label": "technique",
+          "multiple": true,
+          "valeurs": [
+            "Empoisonnement des données",
+            "Empoisonnement du modèle",
+            "Évasion (exemples contradictoires)",
+            "Injection de prompt directe",
+            "Injection de prompt indirecte",
+            "Jailbreak",
+            "Extraction du modèle",
+            "Inférence d'appartenance",
+            "Inversion de modèle",
+            "Compromission de la chaîne d'approvisionnement",
+            "Épuisement des ressources"
+          ]
+        },
+        {
+          "cle": "tactique_atlas",
+          "label": "tactique ATLAS",
+          "multiple": true,
+          "valeurs": [
+            "Accès au modèle d'IA",
+            "Adaptation de l'attaque",
+            "Accès initial",
+            "Exécution",
+            "Persistance",
+            "Élévation de privilèges",
+            "Évasion des défenses",
+            "Accès aux identifiants",
+            "Découverte",
+            "Mouvement latéral",
+            "Collecte",
+            "Commande et contrôle",
+            "Exfiltration",
+            "Impact"
+          ]
+        },
+        {
+          "cle": "phase",
+          "label": "phase",
+          "multiple": true,
+          "valeurs": [
+            "Entraînement",
+            "Déploiement / inférence"
+          ]
+        },
+        {
+          "cle": "vecteur",
+          "label": "vecteur",
+          "multiple": true,
+          "valeurs": [
+            "Données d'entraînement",
+            "Prompt utilisateur",
+            "Contenu externe (RAG, web, fichiers)",
+            "API",
+            "Composant tiers",
+            "Agent ou outil",
+            "Accès à l'infrastructure"
+          ]
+        },
+        {
+          "cle": "connaissance",
+          "label": "connaissance de l'attaquant",
+          "multiple": true,
+          "valeurs": [
+            "Boîte blanche",
+            "Boîte grise",
+            "Boîte noire"
+          ]
+        },
+        {
+          "cle": "vulnerabilite",
+          "label": "vulnérabilité",
+          "multiple": true,
+          "valeurs": [
+            "Conception",
+            "Données",
+            "Implémentation",
+            "Configuration"
+          ]
+        },
+        {
+          "cle": "propriete_atteinte",
+          "label": "propriété atteinte",
+          "multiple": true,
+          "valeurs": [
+            "Disponibilité",
+            "Intégrité",
+            "Confidentialité",
+            "Détournement d'usage"
+          ]
+        },
+        {
+          "cle": "resultat",
+          "label": "résultat non autorisé",
+          "multiple": true,
+          "valeurs": [
+            "Fuite de données",
+            "Vol du modèle",
+            "Sorties manipulées",
+            "Contournement des garde-fous",
+            "Déni de service",
+            "Action non autorisée d'un agent",
+            "Désinformation"
+          ]
+        },
+        {
+          "cle": "gravite",
+          "label": "gravité",
+          "valeurs": [
+            "1 Mineure",
+            "2 Significative",
+            "3 Grave",
+            "4 Critique"
+          ]
+        },
+        {
+          "cle": "scenario",
+          "label": "scénario"
+        }
+      ]
+    },
+    {
+      "cle": "mesure",
+      "label": "Mesure",
+      "precision": "",
+      "prefixe": "MES",
+      "onglet": "Mesures",
+      "contenu": "Exigences et contrôles techniques, organisationnels ou juridiques",
+      "proprietes": [
+        {
+          "cle": "domaine",
+          "label": "domaine",
+          "valeurs": [
+            "Sécurité des modèles",
+            "Sécurité des données",
+            "Sécurité des applications LLM",
+            "IA agentique",
+            "Chaîne d'approvisionnement",
+            "Sûreté et alignement",
+            "Gouvernance et conformité",
+            "Identité et accès",
+            "Observabilité et détection",
+            "Résilience et arrêt d'urgence"
+          ]
+        },
+        {
+          "cle": "type",
+          "label": "type",
+          "valeurs": [
+            "Technique",
+            "Organisationnelle",
+            "Juridique et contractuelle",
+            "Documentaire"
+          ]
+        },
+        {
+          "cle": "finalite",
+          "label": "finalité",
+          "multiple": true,
+          "valeurs": [
+            "Prouver la conformité",
+            "Réduire un risque cyber",
+            "Garantir le contrôle humain",
+            "Assurer la transparence",
+            "Assurer la traçabilité",
+            "Protéger les données"
+          ]
+        },
+        {
+          "cle": "etape",
+          "label": "étape du cycle de vie",
+          "multiple": true,
+          "valeurs": [
+            "Conception",
+            "Données (collecte, préparation)",
+            "Entraînement",
+            "Évaluation et validation",
+            "Déploiement",
+            "Exploitation et surveillance",
+            "Retrait"
+          ]
+        },
+        {
+          "cle": "echelle",
+          "label": "échelle",
+          "valeurs": [
+            "Organisation",
+            "Système d'IA",
+            "Modèle",
+            "Composant"
+          ]
+        },
+        {
+          "cle": "cout",
+          "label": "coût et ressources",
+          "valeurs": [
+            "Élevé",
+            "Modéré",
+            "Faible"
+          ]
+        },
+        {
+          "cle": "priorite",
+          "label": "priorité",
+          "valeurs": [
+            "P1 Critique (avant mise en production)",
+            "P2 Élevée (0 à 6 mois)",
+            "P3 Moyenne (6 à 12 mois)",
+            "P4 Faible (selon ressources)"
+          ]
+        },
+        {
+          "cle": "maturite",
+          "label": "maturité visée",
+          "valeurs": [
+            "Faible",
+            "Moyenne",
+            "Élevée"
+          ]
+        },
+        {
+          "cle": "risque_residuel",
+          "label": "risque résiduel",
+          "valeurs": [
+            "Oui",
+            "Non"
+          ]
+        }
+      ]
+    },
+    {
+      "cle": "acteur",
+      "label": "Acteur",
+      "precision": "",
+      "prefixe": "ACT",
+      "onglet": "Acteurs",
+      "contenu": "Rôles qui portent ou appliquent les mesures",
+      "proprietes": [
+        {
+          "cle": "type_ai_act",
+          "label": "type AI Act",
+          "valeurs": [
+            "Fournisseur",
+            "Déployeur",
+            "Mandataire",
+            "Importateur",
+            "Distributeur",
+            "Fabricant de produit",
+            "Fournisseur en aval",
+            "Fournisseur de modèle GPAI",
+            "Personne concernée",
+            "Autorité de surveillance du marché",
+            "Organisme notifié",
+            "Bureau de l'IA",
+            "Comité européen de l'IA"
+          ]
+        },
+        {
+          "cle": "role_interne",
+          "label": "rôle interne",
+          "valeurs": [
+            "Direction",
+            "RSSI et équipe sécurité",
+            "DPO",
+            "Équipe data / ML",
+            "Juridique et conformité",
+            "Gestion des risques",
+            "Superviseur humain",
+            "Achats et tiers"
+          ]
+        },
+        {
+          "cle": "position",
+          "label": "position",
+          "valeurs": [
+            "Interne",
+            "Externe"
+          ]
+        },
+        {
+          "cle": "responsabilites",
+          "label": "responsabilités"
+        }
+      ]
+    },
+    {
+      "cle": "actif",
+      "label": "Actif",
+      "precision": "système IA",
+      "prefixe": "ACF",
+      "onglet": "Actifs",
+      "contenu": "Le système d'IA et ses composants",
+      "proprietes": [
+        {
+          "cle": "type",
+          "label": "type",
+          "valeurs": [
+            "Données d'entraînement",
+            "Données de validation et de test",
+            "Données d'entrée",
+            "Modèle",
+            "Modèle GPAI",
+            "Composant pré-entraîné",
+            "Pipeline RAG",
+            "Agent ou outil",
+            "API",
+            "Infrastructure",
+            "Journaux",
+            "Sorties générées"
+          ]
+        },
+        {
+          "cle": "etape",
+          "label": "étape du cycle de vie",
+          "multiple": true,
+          "valeurs": [
+            "Conception",
+            "Données (collecte, préparation)",
+            "Entraînement",
+            "Évaluation et validation",
+            "Déploiement",
+            "Exploitation et surveillance",
+            "Retrait"
+          ]
+        },
+        {
+          "cle": "sensibilite",
+          "label": "sensibilité",
+          "multiple": true,
+          "valeurs": [
+            "Données personnelles",
+            "Confidentiel",
+            "Propriété intellectuelle",
+            "Public"
+          ]
+        },
+        {
+          "cle": "criticite",
+          "label": "criticité",
+          "valeurs": [
+            "1 Faible",
+            "2 Moyenne",
+            "3 Élevée",
+            "4 Vitale"
+          ]
+        },
+        {
+          "cle": "proprietaire",
+          "label": "propriétaire",
+          "reference": "acteur"
+        }
+      ]
+    },
+    {
+      "cle": "pilotage",
+      "label": "Pilotage",
+      "precision": "KPI",
+      "prefixe": "KPI",
+      "onglet": "Pilotage",
+      "contenu": "Indicateurs de suivi de la posture de sécurité de l'IA",
+      "proprietes": [
+        {
+          "cle": "composante",
+          "label": "composante",
+          "valeurs": [
+            "Couverture des exigences",
+            "Gestion des risques",
+            "Incidents",
+            "Tests adverses",
+            "Contrôle humain",
+            "Qualité des données",
+            "Maîtrise de l'IA",
+            "Fournisseurs"
+          ]
+        },
+        {
+          "cle": "evaluation",
+          "label": "évaluation",
+          "valeurs": [
+            "Suivi",
+            "Palier",
+            "Score",
+            "Rapport"
+          ]
+        },
+        {
+          "cle": "unite",
+          "label": "unité",
+          "valeurs": [
+            "%",
+            "Nombre",
+            "Jours",
+            "Score"
+          ]
+        },
+        {
+          "cle": "cible",
+          "label": "cible"
+        },
+        {
+          "cle": "frequence",
+          "label": "fréquence",
+          "valeurs": [
+            "Continue",
+            "Mensuelle",
+            "Trimestrielle",
+            "Annuelle"
+          ]
+        },
+        {
+          "cle": "sens",
+          "label": "sens favorable",
+          "valeurs": [
+            "À la hausse",
+            "À la baisse"
+          ]
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "nom": "prescrit",
+      "de": "socle",
+      "vers": "mesure",
+      "inverse": "prescrite par",
+      "proprietes": [
+        {
+          "cle": "force",
+          "label": "force",
+          "valeurs": [
+            "Obligatoire",
+            "Recommandée",
+            "Facultative"
+          ]
+        },
+        {
+          "cle": "operateur",
+          "label": "opérateur",
+          "multiple": true,
+          "valeurs": [
+            "Fournisseur",
+            "Déployeur",
+            "Importateur",
+            "Distributeur",
+            "Mandataire",
+            "Fournisseur de modèle GPAI"
+          ]
+        },
+        {
+          "cle": "echeance",
+          "label": "échéance",
+          "valeurs": [
+            "2 févr. 2025",
+            "2 août 2025",
+            "2 août 2026",
+            "2 août 2027"
+          ]
+        },
+        {
+          "cle": "origine",
+          "label": "origine",
+          "valeurs": [
+            "Texte officiel",
+            "Correspondance officielle",
+            "Proposition à valider"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "menace",
+      "de": "evenement",
+      "vers": "actif",
+      "inverse": "menacé par",
+      "proprietes": [
+        {
+          "cle": "vraisemblance",
+          "label": "vraisemblance",
+          "valeurs": [
+            "1 Minime",
+            "2 Significative",
+            "3 Forte",
+            "4 Maximale"
+          ]
+        },
+        {
+          "cle": "impact",
+          "label": "impact",
+          "valeurs": [
+            "1 Mineur",
+            "2 Significatif",
+            "3 Grave",
+            "4 Critique"
+          ]
+        },
+        {
+          "cle": "propriete_atteinte",
+          "label": "propriété atteinte",
+          "multiple": true,
+          "valeurs": [
+            "Confidentialité",
+            "Intégrité",
+            "Disponibilité"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "atténue",
+      "de": "mesure",
+      "vers": "evenement",
+      "inverse": "atténué par",
+      "proprietes": [
+        {
+          "cle": "fonction",
+          "label": "fonction",
+          "multiple": true,
+          "valeurs": [
+            "Préventive",
+            "Détective",
+            "Corrective"
+          ]
+        },
+        {
+          "cle": "efficacite",
+          "label": "efficacité",
+          "valeurs": [
+            "Forte",
+            "Partielle",
+            "Faible"
+          ]
+        },
+        {
+          "cle": "delai",
+          "label": "délai de réaction",
+          "valeurs": [
+            "Immédiat",
+            "Rapide",
+            "Différé"
+          ]
+        },
+        {
+          "cle": "origine",
+          "label": "origine",
+          "valeurs": [
+            "Texte officiel",
+            "Correspondance officielle",
+            "Proposition à valider"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "met en œuvre",
+      "de": "acteur",
+      "vers": "mesure",
+      "inverse": "mise en œuvre par",
+      "proprietes": [
+        {
+          "cle": "role",
+          "label": "rôle",
+          "valeurs": [
+            "Responsable",
+            "Approbateur",
+            "Consulté",
+            "Informé"
+          ]
+        },
+        {
+          "cle": "statut",
+          "label": "statut",
+          "valeurs": [
+            "À faire",
+            "En cours",
+            "Réalisée",
+            "Vérifiée"
+          ]
+        },
+        {
+          "cle": "echeance",
+          "label": "échéance"
+        }
+      ]
+    },
+    {
+      "nom": "protège",
+      "de": "mesure",
+      "vers": "actif",
+      "inverse": "protégé par",
+      "proprietes": [
+        {
+          "cle": "propriete",
+          "label": "propriété",
+          "multiple": true,
+          "valeurs": [
+            "Confidentialité",
+            "Intégrité",
+            "Disponibilité"
+          ]
+        },
+        {
+          "cle": "couverture",
+          "label": "couverture",
+          "valeurs": [
+            "Totale",
+            "Partielle"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "évalue",
+      "de": "pilotage",
+      "vers": "mesure",
+      "inverse": "évaluée par",
+      "proprietes": [
+        {
+          "cle": "mode",
+          "label": "mode",
+          "valeurs": [
+            "Suivi",
+            "Palier",
+            "Score",
+            "Rapport"
+          ]
+        },
+        {
+          "cle": "frequence",
+          "label": "fréquence",
+          "valeurs": [
+            "Continue",
+            "Mensuelle",
+            "Trimestrielle",
+            "Annuelle"
+          ]
+        },
+        {
+          "cle": "seuil",
+          "label": "seuil d'alerte"
+        }
+      ]
+    },
+    {
+      "nom": "définit",
+      "de": "socle",
+      "vers": "acteur",
+      "inverse": "défini par",
+      "proprietes": [
+        {
+          "cle": "role",
+          "label": "rôle",
+          "multiple": true,
+          "valeurs": [
+            "Fournisseur",
+            "Déployeur",
+            "Importateur",
+            "Distributeur",
+            "Mandataire",
+            "Fournisseur de modèle GPAI"
+          ]
+        },
+        {
+          "cle": "obligations",
+          "label": "obligations"
+        }
+      ]
+    },
+    {
+      "nom": "signale",
+      "de": "acteur",
+      "vers": "evenement",
+      "inverse": "signalé par",
+      "proprietes": [
+        {
+          "cle": "destinataire",
+          "label": "destinataire",
+          "multiple": true,
+          "valeurs": [
+            "Autorité de surveillance du marché",
+            "Fournisseur",
+            "Bureau de l'IA"
+          ]
+        },
+        {
+          "cle": "delai",
+          "label": "délai",
+          "valeurs": [
+            "≤ 2 jours",
+            "≤ 10 jours",
+            "≤ 15 jours"
+          ]
+        },
+        {
+          "cle": "contenu",
+          "label": "contenu",
+          "multiple": true,
+          "valeurs": [
+            "Description",
+            "Impact",
+            "Mesures prises",
+            "Analyse post-incident"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "enfreint",
+      "de": "evenement",
+      "vers": "socle",
+      "inverse": "enfreint par",
+      "proprietes": [
+        {
+          "cle": "type",
+          "label": "type",
+          "valeurs": [
+            "Pratique interdite",
+            "Obligation d'opérateur",
+            "Information inexacte"
+          ]
+        },
+        {
+          "cle": "sanction",
+          "label": "sanction",
+          "valeurs": [
+            "35 M€ ou 7 %",
+            "15 M€ ou 3 %",
+            "7,5 M€ ou 1 %"
+          ]
+        },
+        {
+          "cle": "acteur",
+          "label": "acteur responsable",
+          "multiple": true,
+          "valeurs": [
+            "Fournisseur",
+            "Déployeur",
+            "Importateur",
+            "Distributeur",
+            "Mandataire",
+            "Fournisseur de modèle GPAI"
+          ]
+        }
+      ]
+    }
+  ]
+}

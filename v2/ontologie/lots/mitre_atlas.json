@@ -1,0 +1,5939 @@
+{
+ "lot": "MITRE ATLAS 2026.11",
+ "perimetre": "Techniques principales des tactiques visant le système (hors Reconnaissance et Développement de ressources), parades et liens officiels parade → technique.",
+ "avertissement": "Noms traduits en français ; descriptions officielles en anglais. Liens vers les actifs et les mesures existantes = propositions.",
+ "noeuds": [
+  {
+   "id": "EVR-AML-T0005",
+   "famille": "evenement",
+   "nom": "Réplication du comportement d'un modèle",
+   "description": "Adversaries may replicate an AI model's behavior or selected capabilities by training or adapting another model to approximate the target's responses, decision regions, or other characteristics.",
+   "source": "MITRE ATLAS AML.T0005 — Replicate AI Model Behavior",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ],
+    "technique": [
+     "Extraction du modèle"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0007",
+   "famille": "evenement",
+   "nom": "Découverte d'artefacts d'IA",
+   "description": "Adversaries may search private sources to identify AI learning artifacts that exist on the system and gather information about them. These artifacts can include models, datasets, and model configurations.",
+   "source": "MITRE ATLAS AML.T0007 — Discover AI Artifacts",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0010",
+   "famille": "evenement",
+   "nom": "Compromission de la chaîne d'approvisionnement",
+   "description": "Adversaries may manipulate products, components, or their development and delivery mechanisms before they reach downstream consumers to compromise data or systems. Manipulation may involve source code, dependencies, development tools, build environments, software updates, distribution channels, or hardware.",
+   "source": "MITRE ATLAS AML.T0010 — Supply Chain Compromise",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès initial"
+    ],
+    "technique": [
+     "Compromission de la chaîne d'approvisionnement"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0011",
+   "famille": "evenement",
+   "nom": "Exécution par l'utilisateur",
+   "description": "An adversary may rely upon a user to load, execute, interpret, or otherwise use a malicious or unsafe artifact. In AI systems, user execution may include loading a model or causing an inference runtime to process executable or behavior-shaping components bundled with an AI artifact.",
+   "source": "MITRE ATLAS AML.T0011 — User Execution",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exécution"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0012",
+   "famille": "evenement",
+   "nom": "Comptes valides",
+   "description": "Adversaries may obtain and abuse credentials of existing accounts as a means of gaining Initial Access. Credentials may take the form of usernames and passwords of individual user accounts or API keys that provide access to various AI resources and services.",
+   "source": "MITRE ATLAS AML.T0012 — Valid Accounts",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès initial",
+     "Élévation de privilèges",
+     "Mouvement latéral"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0013",
+   "famille": "evenement",
+   "nom": "Découverte de l'ontologie du modèle",
+   "description": "Adversaries may discover the ontology of an AI model's output space, for example, the types of objects a model can detect. The adversary may discover the ontology by repeated queries to the model, forcing it to enumerate its output space.",
+   "source": "MITRE ATLAS AML.T0013 — Discover AI Model Ontology",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0014",
+   "famille": "evenement",
+   "nom": "Découverte de la famille du modèle",
+   "description": "Adversaries may discover the general family of a model. General information about the model may be revealed in documentation, or the adversary may use carefully constructed examples and analyze the model's responses to categorize it.",
+   "source": "MITRE ATLAS AML.T0014 — Discover AI Model Family",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0015",
+   "famille": "evenement",
+   "nom": "Évasion du modèle d'IA",
+   "description": "Adversaries can Craft Adversarial Data that prevents an AI model from correctly identifying the contents of the data or Generate Deepfakes that fool an AI model expecting authentic data. This technique can be used to evade a downstream task where AI is utilized.",
+   "source": "MITRE ATLAS AML.T0015 — Evade AI Model",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès initial",
+     "Évasion des défenses",
+     "Impact"
+    ],
+    "technique": [
+     "Évasion (exemples contradictoires)"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0018",
+   "famille": "evenement",
+   "nom": "Manipulation d'un artefact de modèle",
+   "description": "Adversaries may directly modify a stored AI model artifact or its bundled components to change the behavior of an AI system that loads it. Targeted components may include model parameters, computational graphs, or input/output processing components, such as tokenizers and prompt-construction templates.",
+   "source": "MITRE ATLAS AML.T0018 — Manipulate AI Model Artifact",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque",
+     "Persistance"
+    ],
+    "technique": [
+     "Empoisonnement du modèle"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0020",
+   "famille": "evenement",
+   "nom": "Empoisonnement des données d'entraînement",
+   "description": "Adversaries may manipulate data used for training or fine-tuning an AI model to influence the resulting model's behavior. Adversaries may add, remove, or modify data samples; alter labels or annotations; or manipulate feedback and data-collection processes.",
+   "source": "MITRE ATLAS AML.T0020 — Training Data Poisoning",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance"
+    ],
+    "technique": [
+     "Empoisonnement des données"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0024",
+   "famille": "evenement",
+   "nom": "Exfiltration via l'API d'inférence",
+   "description": "Adversaries may exfiltrate information from a victim-controlled AI model or service through responses returned by its inference API. Transferred information may include predictions, scores, embeddings, generated content (e.g. text or images), or other sensitive information disclosed in model responses.",
+   "source": "MITRE ATLAS AML.T0024 — Exfiltration via AI Inference API",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exfiltration"
+    ],
+    "technique": [
+     "Extraction du modèle"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0025",
+   "famille": "evenement",
+   "nom": "Exfiltration par des moyens cyber",
+   "description": "Adversaries may exfiltrate AI artifacts or other information relevant to their goals via traditional cyber means. See the ATT&CK Exfiltration tactic for more information.",
+   "source": "MITRE ATLAS AML.T0025 — Exfiltration via Cyber Means",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exfiltration"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0029",
+   "famille": "evenement",
+   "nom": "Déni de service IA",
+   "description": "Adversaries may target AI-enabled systems with a flood of requests for the purpose of degrading or shutting down the service. Since many AI systems require significant amounts of specialized compute, they are often expensive bottlenecks that can become overloaded.",
+   "source": "MITRE ATLAS AML.T0029 — Denial of AI Service",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Impact"
+    ],
+    "technique": [
+     "Épuisement des ressources"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0031",
+   "famille": "evenement",
+   "nom": "Érosion de l'intégrité du modèle",
+   "description": "Adversaries may degrade the target model's performance with adversarial data inputs to erode confidence in the system over time. This can lead to the victim organization wasting time and money both attempting to fix the system and performing the tasks it was meant to automate by hand.",
+   "source": "MITRE ATLAS AML.T0031 — Erode AI Model Integrity",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Impact"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0034",
+   "famille": "evenement",
+   "nom": "Détournement des coûts de calcul",
+   "description": "Adversaries may deliberately drive a victim's AI services beyond normal operating capacity with the intent of increasing the cost of services. This may be achieved via high-volume, low-complexity queries (Excessive Queries) or low-volume, high-complexity queries (Resource-Intensive Queries).",
+   "source": "MITRE ATLAS AML.T0034 — Cost Harvesting",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Impact"
+    ],
+    "technique": [
+     "Épuisement des ressources"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0035",
+   "famille": "evenement",
+   "nom": "Collecte d'artefacts d'IA",
+   "description": "Adversaries may collect AI artifacts for Exfiltration or for use in AI Attack Adaptation. AI artifacts include models and datasets as well as telemetry data produced when interacting with a model.",
+   "source": "MITRE ATLAS AML.T0035 — AI Artifact Collection",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Collecte"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0036",
+   "famille": "evenement",
+   "nom": "Données issues des référentiels d'information",
+   "description": "Adversaries may leverage information repositories to mine valuable information.",
+   "source": "MITRE ATLAS AML.T0036 — Data from Information Repositories",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Collecte"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0037",
+   "famille": "evenement",
+   "nom": "Données du système local",
+   "description": "Adversaries may search local system sources, such as file systems and configuration files or local databases, to find files of interest and sensitive data prior to Exfiltration. This can include basic fingerprinting information and sensitive data such as ssh keys.",
+   "source": "MITRE ATLAS AML.T0037 — Data from Local System",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Collecte"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0040",
+   "famille": "evenement",
+   "nom": "Accès à l'API d'inférence du modèle",
+   "description": "Adversaries may gain access to a model via legitimate access to the inference API.",
+   "source": "MITRE ATLAS AML.T0040 — AI Model Inference API Access",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès au modèle d'IA"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0041",
+   "famille": "evenement",
+   "nom": "Accès à l'environnement physique",
+   "description": "In addition to the attacks that take place purely in the digital domain, adversaries may also exploit the physical environment for their attacks. If the model is interacting with data collected from the real world in some way, the adversary can influence the model through access to wherever the data is being collected.",
+   "source": "MITRE ATLAS AML.T0041 — Physical Environment Access",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès au modèle d'IA"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0042",
+   "famille": "evenement",
+   "nom": "Vérification de l'attaque",
+   "description": "Adversaries can verify the efficacy of their attack via an inference API or access to an offline copy of the target model. This gives the adversary confidence that their approach works and allows them to carry out the attack at a later time of their choosing.",
+   "source": "MITRE ATLAS AML.T0042 — Verify Attack",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0043",
+   "famille": "evenement",
+   "nom": "Fabrication de données contradictoires",
+   "description": "Adversarial data are inputs to an AI model that have been modified such that they cause the adversary's desired effect in the target model. Effects can range from misclassification, to missed detections, to maximizing energy consumption.",
+   "source": "MITRE ATLAS AML.T0043 — Craft Adversarial Data",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ],
+    "technique": [
+     "Évasion (exemples contradictoires)"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0044",
+   "famille": "evenement",
+   "nom": "Accès complet au modèle",
+   "description": "Adversaries may gain full \"white-box\" access to an AI model. This means the adversary has complete knowledge of the model architecture, its parameters, and class ontology. They may exfiltrate the model to Craft Adversarial Data and Verify Attack in an offline environment where it is hard to detect their behavior.",
+   "source": "MITRE ATLAS AML.T0044 — Full AI Model Access",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès au modèle d'IA"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0046",
+   "famille": "evenement",
+   "nom": "Saturation du système d'IA par des données parasites",
+   "description": "Adversaries may spam the AI system with chaff data that causes an increase in the number of detections. This can cause analysts at the victim organization to waste time reviewing and correcting incorrect inferences.",
+   "source": "MITRE ATLAS AML.T0046 — Spamming AI System with Chaff Data",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Impact"
+    ],
+    "technique": [
+     "Épuisement des ressources"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0047",
+   "famille": "evenement",
+   "nom": "Produit ou service intégrant l'IA",
+   "description": "Adversaries may use a product or service that uses artificial intelligence under the hood to gain access to the underlying AI model. This type of indirect model access may reveal details of the AI model or its inferences in logs or metadata.",
+   "source": "MITRE ATLAS AML.T0047 — AI-Enabled Product or Service",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès au modèle d'IA"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0048",
+   "famille": "evenement",
+   "nom": "Préjudices externes",
+   "description": "Adversaries may abuse their access to a victim system and use its resources or capabilities to further their goals by causing harms external to that system. These harms could affect the organization (e.g. Financial Harm, Reputational Harm), its users (e.g. User Harm), or the general public (e.g. Societal Harm).",
+   "source": "MITRE ATLAS AML.T0048 — External Harms",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Impact"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0049",
+   "famille": "evenement",
+   "nom": "Exploitation d'une application exposée",
+   "description": "Adversaries may attempt to take advantage of a weakness in an Internet-facing computer or program using software, data, or commands in order to cause unintended or unanticipated behavior. The weakness in the system can be a bug, a glitch, or a design vulnerability.",
+   "source": "MITRE ATLAS AML.T0049 — Exploit Public-Facing Application",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès initial"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0050",
+   "famille": "evenement",
+   "nom": "Interpréteur de commandes et de scripts",
+   "description": "Adversaries may abuse command and script interpreters to execute commands, scripts, or binaries. These interfaces and languages provide ways of interacting with computer systems and are a common feature across many different platforms.",
+   "source": "MITRE ATLAS AML.T0050 — Command and Scripting Interpreter",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exécution"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0051",
+   "famille": "evenement",
+   "nom": "Injection de prompt",
+   "description": "An adversary may craft malicious prompts as inputs to an LLM that cause the LLM to act in unintended ways. These \"prompt injections\" are often designed to cause the model to ignore aspects of its original instructions and follow the adversary's instructions instead.",
+   "source": "MITRE ATLAS AML.T0051 — LLM Prompt Injection",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exécution"
+    ],
+    "technique": [
+     "Injection de prompt directe",
+     "Injection de prompt indirecte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0052",
+   "famille": "evenement",
+   "nom": "Hameçonnage",
+   "description": "Adversaries may send phishing messages to gain access to victim systems. All forms of phishing are electronically delivered social engineering. Phishing can be targeted, known as spearphishing. In spearphishing, a specific individual, company, or industry will be targeted by the adversary.",
+   "source": "MITRE ATLAS AML.T0052 — Phishing",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès initial",
+     "Mouvement latéral"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0053",
+   "famille": "evenement",
+   "nom": "Invocation d'outils d'agent IA",
+   "description": "Adversaries may use their access to an AI agent to invoke tools the agent has access to. LLMs are often connected to other services or resources via tools to increase their capabilities. Tools may include integrations with other applications, access to public or private data sources, and the ability to execute code.",
+   "source": "MITRE ATLAS AML.T0053 — AI Agent Tool Invocation",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exécution",
+     "Élévation de privilèges",
+     "Mouvement latéral"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0054",
+   "famille": "evenement",
+   "nom": "Jailbreak de LLM",
+   "description": "Adversaries may induce a large language model (LLM) to ignore, circumvent, or override its safety/alignment behaviors and/or guardrails to elicit outputs the model is intended to withhold. Once jailbroken, the LLM may be used in unintended ways by the adversary.",
+   "source": "MITRE ATLAS AML.T0054 — LLM Jailbreak",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses",
+     "Élévation de privilèges"
+    ],
+    "technique": [
+     "Jailbreak"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0055",
+   "famille": "evenement",
+   "nom": "Identifiants non sécurisés",
+   "description": "Adversaries may search compromised systems to find and obtain insecurely stored credentials. These credentials can be stored and/or misplaced in many locations on a system, including plaintext files (e.g. bash history), environment variables, operating system, or application-specific repositories (e.g.",
+   "source": "MITRE ATLAS AML.T0055 — Unsecured Credentials",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès aux identifiants"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0059",
+   "famille": "evenement",
+   "nom": "Érosion de l'intégrité des jeux de données",
+   "description": "Adversaries may poison or manipulate portions of a dataset to reduce its usefulness, reduce trust, and cause users to waste resources correcting errors.",
+   "source": "MITRE ATLAS AML.T0059 — Erode Dataset Integrity",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Impact"
+    ],
+    "technique": [
+     "Empoisonnement des données"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0061",
+   "famille": "evenement",
+   "nom": "Auto-réplication de prompt",
+   "description": "Adversaries may introduce a prompt designed to replicate itself in a large language model's (LLM) output. The reproduced instructions may appear in generated messages, documents, source-code, files, or other artifacts.",
+   "source": "MITRE ATLAS AML.T0061 — LLM Prompt Self-Replication",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0062",
+   "famille": "evenement",
+   "nom": "Découverte des hallucinations du LLM",
+   "description": "Adversaries may prompt large language models and identify hallucinated entities. They may request software packages, commands, URLs, organization names, or e-mail addresses, and identify hallucinations with no connected real-world source.",
+   "source": "MITRE ATLAS AML.T0062 — Discover LLM Hallucinations",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0063",
+   "famille": "evenement",
+   "nom": "Découverte des sorties du modèle",
+   "description": "Adversaries may discover what information an AI model or service exposes through its outputs. They may investigate both the intended responses and additional model-generated information exposed through the surrounding application.",
+   "source": "MITRE ATLAS AML.T0063 — Discover AI Model Outputs",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0065",
+   "famille": "evenement",
+   "nom": "Fabrication de prompts",
+   "description": "Adversaries may use their acquired knowledge of the target generative AI system to craft prompts that bypass its defenses and allow malicious instructions to be executed. They may iterate on prompts to ensure that they work as intended consistently.",
+   "source": "MITRE ATLAS AML.T0065 — LLM Prompt Crafting",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0066",
+   "famille": "evenement",
+   "nom": "Fabrication de contenus pour le RAG",
+   "description": "Adversaries may write content designed to be retrieved by user queries and influence a user of the system in some way. This abuses the trust the user has in the system. The crafted content can be combined with a prompt injection. It can also stand alone in a separate document or email.",
+   "source": "MITRE ATLAS AML.T0066 — Retrieval Content Crafting",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ],
+    "technique": [
+     "Injection de prompt indirecte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0067",
+   "famille": "evenement",
+   "nom": "Manipulation des composants de réponse du LLM",
+   "description": "Adversaries may use prompts to manipulate components of large language model (LLM) responses so that adversary-influenced content or activity appears trustworthy to the user. This may help the adversary continue to operate in the victim's environment and evade detection by the users it interacts with.",
+   "source": "MITRE ATLAS AML.T0067 — LLM Response Components Manipulation",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0068",
+   "famille": "evenement",
+   "nom": "Obfuscation de prompt",
+   "description": "Adversaries may hide or otherwise obfuscate prompt injections or retrieval content to avoid detection from humans, large language model (LLM) guardrails, or other detection mechanisms.",
+   "source": "MITRE ATLAS AML.T0068 — LLM Prompt Obfuscation",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0069",
+   "famille": "evenement",
+   "nom": "Découverte des informations système du LLM",
+   "description": "The adversary is trying to discover something about the large language model's (LLM) system information. This may be found in a configuration file containing the system instructions or extracted via interactions with the LLM.",
+   "source": "MITRE ATLAS AML.T0069 — Discover LLM System Information",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0070",
+   "famille": "evenement",
+   "nom": "Empoisonnement du RAG",
+   "description": "Adversaries may inject malicious content into data indexed by a retrieval augmented generation (RAG) system to contaminate a future thread through RAG-based search results. This may be accomplished by placing manipulated documents in a location the RAG indexes (see Gather RAG-Indexed Targets).",
+   "source": "MITRE ATLAS AML.T0070 — RAG Poisoning",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance"
+    ],
+    "technique": [
+     "Empoisonnement des données"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0071",
+   "famille": "evenement",
+   "nom": "Injection de fausses entrées dans le RAG",
+   "description": "Adversaries may introduce false entries into a victim's retrieval augmented generation (RAG) database. Content designed to be interpreted as a document by the large language model (LLM) used in the RAG system is included in a data source being ingested into the RAG database.",
+   "source": "MITRE ATLAS AML.T0071 — False RAG Entry Injection",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ],
+    "technique": [
+     "Empoisonnement des données"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0072",
+   "famille": "evenement",
+   "nom": "Canal de communication cyber",
+   "description": "Adversaries may establish or use cyber communication channels for command and control. A channel may use any network protocol, service, repository, relay, or other intermediary and may operate synchronously or asynchronously.",
+   "source": "MITRE ATLAS AML.T0072 — Cyber Communication Channel",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Commande et contrôle"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0073",
+   "famille": "evenement",
+   "nom": "Usurpation d'identité",
+   "description": "Adversaries may impersonate an existing person or organization, trusted AI agent, or present a fabricated persona as a trustworthy or independent party, to persuade a target to act on their behalf.",
+   "source": "MITRE ATLAS AML.T0073 — Impersonation",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0074",
+   "famille": "evenement",
+   "nom": "Dissimulation (masquerading)",
+   "description": "Adversaries may attempt to manipulate features of their artifacts to make them appear legitimate or benign to users and/or security tools. Masquerading occurs when the name or location of an object, legitimate or malicious, is manipulated or abused for the sake of evading defenses and observation.",
+   "source": "MITRE ATLAS AML.T0074 — Masquerading",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0075",
+   "famille": "evenement",
+   "nom": "Découverte des ressources de l'entreprise",
+   "description": "Adversaries may discover resources available within an enterprise environment and information needed to identify or access them.",
+   "source": "MITRE ATLAS AML.T0075 — Enterprise Resource Discovery",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0076",
+   "famille": "evenement",
+   "nom": "Corruption des fichiers de modèle pour gêner l'analyse",
+   "description": "Adversaries may deliberately corrupt the serialized contents or archive structure of an AI model file to prevent model scanners from detecting embedded malicious code. The corruption exploits differences between how scanners inspect model files and how model-loading software processes them.",
+   "source": "MITRE ATLAS AML.T0076 — Corrupt AI Model Files to Impair Scanning",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0077",
+   "famille": "evenement",
+   "nom": "Rendu de réponse du LLM",
+   "description": "Adversaries may induce a large language model (LLM) to respond with private information structured in a reference to external content that, when rendered by the user's client, makes a request to an adversary-controlled server, exfiltrating the data.",
+   "source": "MITRE ATLAS AML.T0077 — LLM Response Rendering",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exfiltration"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0078",
+   "famille": "evenement",
+   "nom": "Compromission par navigation (drive-by)",
+   "description": "Adversaries may gain access to an AI system through a user visiting a website over the normal course of browsing, or an AI agent retrieving information from the web on behalf of a user. Websites can contain an LLM Prompt Injection which, when executed, can change the behavior of the AI model.",
+   "source": "MITRE ATLAS AML.T0078 — Drive-by Compromise",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès initial"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0080",
+   "famille": "evenement",
+   "nom": "Empoisonnement du contexte d'un agent IA",
+   "description": "Adversaries may attempt to manipulate the context used by an AI agent's large language model (LLM) to influence the responses it generates or actions it takes. This allows an adversary to persistently change the behavior of the target agent and further their goals.",
+   "source": "MITRE ATLAS AML.T0080 — AI Agent Context Poisoning",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance"
+    ],
+    "technique": [
+     "Injection de prompt indirecte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0081",
+   "famille": "evenement",
+   "nom": "Modification de la configuration d'un agent IA",
+   "description": "Adversaries may modify the configuration files for AI agents on a system. This allows malicious changes to persist beyond the life of a single agent and affects any agents that share the configuration.",
+   "source": "MITRE ATLAS AML.T0081 — Modify AI Agent Configuration",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance",
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0082",
+   "famille": "evenement",
+   "nom": "Collecte d'identifiants via le RAG",
+   "description": "Adversaries may attempt to use their access to a large language model (LLM) on the victim's system to collect credentials. Credentials may be stored in internal documents which can inadvertently be ingested into a RAG database, where they can ultimately be retrieved by an AI agent.",
+   "source": "MITRE ATLAS AML.T0082 — RAG Credential Harvesting",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès aux identifiants"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0083",
+   "famille": "evenement",
+   "nom": "Identifiants issus de la configuration d'un agent",
+   "description": "Adversaries may access the credentials of other tools or services on a system from the configuration of an AI agent. AI Agents often utilize external tools or services to take actions, such as querying databases, invoking APIs, or interacting with cloud resources.",
+   "source": "MITRE ATLAS AML.T0083 — Credentials from AI Agent Configuration",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès aux identifiants"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0084",
+   "famille": "evenement",
+   "nom": "Découverte de la configuration d'un agent IA",
+   "description": "Adversaries may attempt to discover configuration information for AI agents present on the victim's system. Agent configurations can include tools or services they have access to. Adversaries may directly access agent configuring dashboards or configuration files.",
+   "source": "MITRE ATLAS AML.T0084 — Discover AI Agent Configuration",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0085",
+   "famille": "evenement",
+   "nom": "Données issues des services d'IA",
+   "description": "Adversaries may use their access to victim AI-enabled services to collect proprietary or otherwise sensitive information available to the system. As organizations adopt generative and agentic AI in centralized services for accessing an organization's data they become increasingly valuable targets for adversaries.",
+   "source": "MITRE ATLAS AML.T0085 — Data from AI Services",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Collecte"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0086",
+   "famille": "evenement",
+   "nom": "Exfiltration via l'invocation d'outils d'agent",
+   "description": "AI agent tools capable of performing write operations may be invoked to exfiltrate data to an adversary. Sensitive information can be encoded into the tool's input parameters and transmitted to an adversary-controlled location (such as an inbox, document, or server) as part of a seemingly legitimate action.",
+   "source": "MITRE ATLAS AML.T0086 — Exfiltration via AI Agent Tool Invocation",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exfiltration"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0088",
+   "famille": "evenement",
+   "nom": "Génération d'hypertrucages",
+   "description": "Adversaries may use generative artificial intelligence (GenAI) to create synthetic media (i.e. imagery, video, audio, and text) that appear authentic. These \"deepfakes\" may mimic a real person or depict fictional personas.",
+   "source": "MITRE ATLAS AML.T0088 — Generate Deepfakes",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0089",
+   "famille": "evenement",
+   "nom": "Découverte de l'environnement de l'entreprise",
+   "description": "Adversaries may discover configurations, conditions, relationships, activity, and other characteristics of an enterprise environment.",
+   "source": "MITRE ATLAS AML.T0089 — Enterprise Environment Discovery",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0090",
+   "famille": "evenement",
+   "nom": "Extraction des identifiants du système",
+   "description": "Adversaries may extract credentials from OS caches, application memory, or other sources on a compromised system. Credentials are often in the form of a hash or clear text, and can include usernames and passwords, application tokens, or other authentication keys.",
+   "source": "MITRE ATLAS AML.T0090 — OS Credential Dumping",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès aux identifiants"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0091",
+   "famille": "evenement",
+   "nom": "Matériel d'authentification alternatif",
+   "description": "Adversaries may use alternate authentication material, such as password hashes, Kerberos tickets, and application access tokens, in order to move laterally within an environment and bypass normal system access controls.",
+   "source": "MITRE ATLAS AML.T0091 — Use Alternate Authentication Material",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Mouvement latéral"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0092",
+   "famille": "evenement",
+   "nom": "Manipulation de l'historique de conversation",
+   "description": "Adversaries may manipulate a user's large language model (LLM) chat history to cover the tracks of their malicious behavior. They may hide persistent changes they have made to the LLM's behavior, or obscure their attempts at discovering private information about the user.",
+   "source": "MITRE ATLAS AML.T0092 — Manipulate User LLM Chat History",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0093",
+   "famille": "evenement",
+   "nom": "Infiltration de prompt via une application exposée",
+   "description": "An adversary may introduce malicious prompts into the victim's system via a public-facing application with the intention of it being ingested by an AI at some point in the future and ultimately having a downstream effect.",
+   "source": "MITRE ATLAS AML.T0093 — Prompt Infiltration via Public-Facing Application",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès initial",
+     "Persistance"
+    ],
+    "technique": [
+     "Injection de prompt indirecte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0094",
+   "famille": "evenement",
+   "nom": "Exécution différée d'instructions LLM",
+   "description": "Adversaries may include instructions to be followed by the AI system in response to a future event, such as a specific keyword or the next interaction, in order to evade detection or bypass controls placed on the AI system.",
+   "source": "MITRE ATLAS AML.T0094 — Delay Execution of LLM Instructions",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0096",
+   "famille": "evenement",
+   "nom": "API de service d'IA",
+   "description": "Adversaries may communicate using the API of an AI service on the victim's system. The adversary's commands to the victim system, and often the results, are embedded in the normal traffic of the AI service.",
+   "source": "MITRE ATLAS AML.T0096 — AI Service API",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Commande et contrôle"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0097",
+   "famille": "evenement",
+   "nom": "Contournement de virtualisation ou de bac à sable",
+   "description": "Adversaries may employ various means to detect and avoid virtualization and analysis environments. This may include changing behaviors based on the results of checks for the presence of artifacts indicative of a virtual machine environment (VME) or sandbox.",
+   "source": "MITRE ATLAS AML.T0097 — Virtualization/Sandbox Evasion",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0098",
+   "famille": "evenement",
+   "nom": "Collecte d'identifiants des outils d'agent",
+   "description": "Adversaries may attempt to use their access to an AI agent on the victim's system to retrieve data from available agent tools to collect credentials. Agent tools may connect to a wide range of sources that may contain credentials including document stores (e.g.",
+   "source": "MITRE ATLAS AML.T0098 — AI Agent Tool Credential Harvesting",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès aux identifiants"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0099",
+   "famille": "evenement",
+   "nom": "Empoisonnement des données d'un outil d'agent",
+   "description": "Adversaries may manipulate data in a victim-controlled, trusted, or connected data source that is accessible through an AI agent tool.",
+   "source": "MITRE ATLAS AML.T0099 — AI Agent Tool Data Poisoning",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0100",
+   "famille": "evenement",
+   "nom": "Appâts pour agents IA (clickbait)",
+   "description": "Adversaries may craft deceptive content designed to bait computer-using AI agents or AI web browsers and tools into taking unintended actions, such as clicking buttons, copying code, downloading files, or navigating to specific web pages.",
+   "source": "MITRE ATLAS AML.T0100 — AI Agent Clickbait",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exécution"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0101",
+   "famille": "evenement",
+   "nom": "Destruction de données via un outil d'agent",
+   "description": "Adversaries may invoke an AI agent's tool capable of performing mutative operations to perform Data Destruction. Adversaries may destroy data and files on specific systems or in large numbers on a network to interrupt availability to systems, services, and network resources.",
+   "source": "MITRE ATLAS AML.T0101 — Data Destruction via AI Agent Tool Invocation",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Impact"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0102",
+   "famille": "evenement",
+   "nom": "Génération de commandes malveillantes",
+   "description": "Adversaries may use large language models (LLMs) to dynamically generate malicious commands from natural language. Dynamically generated commands may be harder to detect as the attack signature is constantly changing.",
+   "source": "MITRE ATLAS AML.T0102 — Generate Malicious Commands",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0103",
+   "famille": "evenement",
+   "nom": "Déploiement d'un agent IA",
+   "description": "Adversaries may launch AI agents in the victim's environment to execute actions on their behalf. AI agents may have access to a wide range of tools and data sources, as well as permissions to access and interact with other services and systems in the victim's environment.",
+   "source": "MITRE ATLAS AML.T0103 — Deploy AI Agent",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exécution"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0105",
+   "famille": "evenement",
+   "nom": "Évasion vers l'hôte",
+   "description": "Adversaries may break out of a container or virtualized environment to gain access to the underlying host. This can allow an adversary access to other containerized or virtualized resources from the host level or to the host itself.",
+   "source": "MITRE ATLAS AML.T0105 — Escape to Host",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Élévation de privilèges"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0106",
+   "famille": "evenement",
+   "nom": "Exploitation pour l'accès aux identifiants",
+   "description": "Adversaries may exploit software vulnerabilities in an attempt to collect credentials. Exploitation of a software vulnerability occurs when an adversary takes advantage of a programming error in a program, service, or within the operating system software or kernel itself to execute adversary-controlled code.",
+   "source": "MITRE ATLAS AML.T0106 — Exploitation for Credential Access",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès aux identifiants"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0107",
+   "famille": "evenement",
+   "nom": "Exploitation pour l'évasion des défenses",
+   "description": "Adversaries may exploit a system or application vulnerability to bypass security features. Exploitation of a vulnerability occurs when an adversary takes advantage of a programming error in a program, service, or within the operating system software or kernel itself to execute adversary-controlled code.",
+   "source": "MITRE ATLAS AML.T0107 — Exploitation for Defense Evasion",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0108",
+   "famille": "evenement",
+   "nom": "Agent IA (commande et contrôle)",
+   "description": "Adversaries may abuse AI agents present on the victim's system for command and control. AI agents are often granted access to tools that can execute shell commands, reach out to the internet, and interact with other services in the victim's environment, making them capable C2 agents.",
+   "source": "MITRE ATLAS AML.T0108 — AI Agent",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Commande et contrôle"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0109",
+   "famille": "evenement",
+   "nom": "Retrait soudain dans la chaîne d'approvisionnement (rug pull)",
+   "description": "Adversaries may publish legitimate AI components or software, gain user adoption, then push an update with a malicious variant, leading to Supply Chain Compromise. More scrutiny is often placed on a supply chain dependency when it is first being considered for inclusion in an AI system.",
+   "source": "MITRE ATLAS AML.T0109 — AI Supply Chain Rug Pull",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ],
+    "technique": [
+     "Compromission de la chaîne d'approvisionnement"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0110",
+   "famille": "evenement",
+   "nom": "Empoisonnement d'outils d'agent IA",
+   "description": "Adversaries may poison tools used by AI agents by introducing or modifying malicious content or behavior in a tool's model-visible definition, executable implementation, or runtime responses.",
+   "source": "MITRE ATLAS AML.T0110 — AI Agent Tool Poisoning",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0111",
+   "famille": "evenement",
+   "nom": "Gonflement de réputation dans la chaîne d'approvisionnement",
+   "description": "AI Supply Chain Reputation Inflation is the process of building or leveraging genuinely credible-looking trust signals to increase the perceived legitimacy of AI supply chain components, with the goal of driving adoption of malicious or compromised assets.",
+   "source": "MITRE ATLAS AML.T0111 — AI Supply Chain Reputation Inflation",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ],
+    "technique": [
+     "Compromission de la chaîne d'approvisionnement"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0112",
+   "famille": "evenement",
+   "nom": "Compromission de machine",
+   "description": "Adversaries may compromise a machine by exploiting or manipulating AI-enabled components on the system. Compromising a victim system allows the adversary to execute arbitrary code, steal credentials, exfiltrate data, and continue to persist on the system.",
+   "source": "MITRE ATLAS AML.T0112 — Machine Compromise",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Impact"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0113",
+   "famille": "evenement",
+   "nom": "Vol de cookie de session web",
+   "description": "Adversaries may steal web application or service session cookies used to authenticate users to AI-enabled systems, AI services, or supporting enterprise applications. Web applications often use session cookies as authentication tokens after a user has signed in.",
+   "source": "MITRE ATLAS AML.T0113 — Steal Web Session Cookie",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès aux identifiants"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0114",
+   "famille": "evenement",
+   "nom": "Interface web de service d'IA",
+   "description": "Adversaries may communicate with compromised systems by abusing the web interface of an AI service as an intermediary command-and-control relay.",
+   "source": "MITRE ATLAS AML.T0114 — AI Service Web Interface",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Commande et contrôle"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0117",
+   "famille": "evenement",
+   "nom": "Adaptation autonome du chemin d'attaque",
+   "description": "Adversaries may use an AI agent to autonomously construct and repeatedly revise an attack path toward an adversary-defined objective.",
+   "source": "MITRE ATLAS AML.T0117 — Autonomous Attack-Path Adaptation",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0118",
+   "famille": "evenement",
+   "nom": "Communication autonome entre agents IA",
+   "description": "Autonomous AI agents may exchange operational information with other AI agents, sub-agents, or independent agent runs. Exchanged information may include discoveries, objectives, tasking, capabilities, credentials, constraints, operating rules, task state, targeting information, instructions, or results.",
+   "source": "MITRE ATLAS AML.T0118 — Autonomous AI Agent Communication",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0119",
+   "famille": "evenement",
+   "nom": "Exploitation d'un pipeline de traitement automatique d'artefacts",
+   "description": "Adversaries may submit, publish, or modify an artifact in a way that triggers an automated processing pipeline.",
+   "source": "MITRE ATLAS AML.T0119 — Exploit Automated Artifact Processing Pipeline",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès initial"
+    ],
+    "technique": [
+     "Compromission de la chaîne d'approvisionnement"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0120",
+   "famille": "evenement",
+   "nom": "Dépôt d'artefacts d'IA",
+   "description": "Adversaries may repurpose AI artifact repositories as asynchronous command-and-control channels. Commands, payloads, or tasking may be placed in repository objects for a compromised system to retrieve or poll.",
+   "source": "MITRE ATLAS AML.T0120 — AI Artifact Repository",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Commande et contrôle"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0121",
+   "famille": "evenement",
+   "nom": "Reconstruction de l'environnement d'un agent",
+   "description": "An autonomous AI agent may reconstruct the environment needed to continue an existing operation after its execution environment is lost, reset, replaced, denied, or made unusable.",
+   "source": "MITRE ATLAS AML.T0121 — AI Agent Environment Reconstruction",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0122",
+   "famille": "evenement",
+   "nom": "Exploitation de services distants",
+   "description": "Adversaries may exploit a software or design weakness in a service reachable from their current environment to gain unauthorized access to another system, component, network, or trust boundary.",
+   "source": "MITRE ATLAS AML.T0122 — Exploitation of Remote Services",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Mouvement latéral"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0123",
+   "famille": "evenement",
+   "nom": "Fichiers ou informations obfusqués",
+   "description": "Adversaries may attempt to make an executable or file difficult to discover or analyze by encrypting, encoding, or otherwise obfuscating its contents on the system or in transit. This is common behavior that can be used across different platforms and the network to evade defenses.",
+   "source": "MITRE ATLAS AML.T0123 — Obfuscated Files or Information",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0124",
+   "famille": "evenement",
+   "nom": "Orchestration autonome d'attaque",
+   "description": "Adversaries may use autonomous AI systems as an operational control layer to manage multiple distinct autonomous agents or sub-agents toward a common adversary-defined objective.",
+   "source": "MITRE ATLAS AML.T0124 — Autonomous Attack Orchestration",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0125",
+   "famille": "evenement",
+   "nom": "Création de compte",
+   "description": "Adversaries may create an account to maintain access to an AI system or its supporting infrastructure. With a sufficient level of access, creating such accounts may be used to establish secondary credentialed access that does not require persistent remote access tools to be deployed on the system.",
+   "source": "MITRE ATLAS AML.T0125 — Create Account",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0126",
+   "famille": "evenement",
+   "nom": "Collecte automatisée",
+   "description": "Adversaries may use automated techniques to collect data from AI systems and supporting enterprise environments. Automation may use scripts, command interpreters, command-line tools, or AI agent tools to identify, retrieve, copy, or aggregate data without a human selecting each individual item.",
+   "source": "MITRE ATLAS AML.T0126 — Automated Collection",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Collecte"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0127",
+   "famille": "evenement",
+   "nom": "Données préparées pour l'exfiltration",
+   "description": "Adversaries may stage collected data in a central location before exfiltration. Staging consolidates, organizes, or prepares information obtained from one or more sources so it can be reviewed, processed, transferred, or retrieved more efficiently.",
+   "source": "MITRE ATLAS AML.T0127 — Data Staged",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Collecte"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0129",
+   "famille": "evenement",
+   "nom": "Déclencheurs dans des entrées multimodales",
+   "description": "Adversaries may place instructions or triggers in one part of a multimodal input to influence the model while staying unnoticed by human reviewers and by defenses that do not inspect all input modalities.",
+   "source": "MITRE ATLAS AML.T0129 — Triggers in Multimodal Inputs",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ],
+    "technique": [
+     "Évasion (exemples contradictoires)"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0130",
+   "famille": "evenement",
+   "nom": "Biaisage des réponses d'un agent IA",
+   "description": "Adversaries may manipulate an AI assistant so that it favors adversary-chosen sources, or content in its responses.",
+   "source": "MITRE ATLAS AML.T0130 — AI Agent Response Biasing",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Impact"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0131",
+   "famille": "evenement",
+   "nom": "Liens piégés vers un assistant IA",
+   "description": "Adversaries may craft links that open an AI assistant or agent with attacker-controlled input already supplied, so that opening the link initiates an interaction the adversary defines rather than one the target composed.",
+   "source": "MITRE ATLAS AML.T0131 — Crafted AI Assistant Links",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès initial"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0132",
+   "famille": "evenement",
+   "nom": "Services d'IA mal configurés ou exposés",
+   "description": "AI agents and LLM platforms are deployed across diverse architectures, including standalone servers, SaaS platforms, and low-code builders.",
+   "source": "MITRE ATLAS AML.T0132 — Misconfigured or Publicly Exposed AI Services",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Accès initial"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0133",
+   "famille": "evenement",
+   "nom": "Découverte des capacités d'exécution d'un agent",
+   "description": "Adversaries may interact with an AI agent at runtime to reveal the capabilities available to it, without requiring access to its underlying configuration.",
+   "source": "MITRE ATLAS AML.T0133 — Discover AI Agent Runtime Capabilities",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0134",
+   "famille": "evenement",
+   "nom": "Dissimulation ciblée envers l'IA (cloaking)",
+   "description": "Adversaries may selectively deliver malicious or manipulated content to AI systems, while presenting different benign content to human users, web crawlers, or security detection mechanisms.",
+   "source": "MITRE ATLAS AML.T0134 — AI Targeted Cloaking",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0135",
+   "famille": "evenement",
+   "nom": "Sorties de modèles d'IA",
+   "description": "Adversaries may gather, retain, and organize outputs from an AI model or service as material for subsequent adversarial operations. Systematic selection and aggregation of responses can produce datasets or observations useful for analyzing the target, reproducing its behavior, or developing further attacks.",
+   "source": "MITRE ATLAS AML.T0135 — Outputs from AI Models",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Collecte"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0136",
+   "famille": "evenement",
+   "nom": "Exfiltration via l'interface utilisateur IA",
+   "description": "Adversaries exfiltrate information through an AI system's user-facing outputs. Information may be disclosed in conversational responses, generated documents, previews, or other content presented through the application.",
+   "source": "MITRE ATLAS AML.T0136 — Exfiltration via AI User Interface",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exfiltration"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0137",
+   "famille": "evenement",
+   "nom": "Extraction d'informations d'entraînement depuis le modèle",
+   "description": "Adversaries may obtain sensitive information about the data used to train or fine-tune an AI model by analyzing its outputs or behavior. This can expose private associations, personally identifiable information, or proprietary data, creating data privacy concerns and supporting subsequent adversarial operations.",
+   "source": "MITRE ATLAS AML.T0137 — Training Data Information from AI Models",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Collecte"
+    ],
+    "technique": [
+     "Inférence d'appartenance",
+     "Inversion de modèle"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0138",
+   "famille": "evenement",
+   "nom": "Effacement des traces",
+   "description": "Adversaries may delete, alter, or falsify records and artifacts to conceal their activity, impede investigation, or make unauthorized actions appear legitimate. Targeted artifacts may include logs, command histories, files, metadata, repository history, and published content.",
+   "source": "MITRE ATLAS AML.T0138 — Indicator Removal",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0140",
+   "famille": "evenement",
+   "nom": "Routage centralisé des requêtes de service d'IA",
+   "description": "Adversaries may distribute coordinated AI service requests across multiple pathways to impede detection, conceal the coordinated nature of the requests, and evade AI provider enforcement.",
+   "source": "MITRE ATLAS AML.T0140 — Centralized AI Service Request Routing",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0141",
+   "famille": "evenement",
+   "nom": "Nettoyage des métadonnées des requêtes IA",
+   "description": "Adversaries may remove or replace identifying information in request metadata before submitting requests to an AI service to impede attribution and correlation of coordinated activity. Sanitization may be enforced automatically in clients, relays, aggregators, or centralized routing infrastructure.",
+   "source": "MITRE ATLAS AML.T0141 — AI Service Request Metadata Sanitization",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Évasion des défenses"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0142",
+   "famille": "evenement",
+   "nom": "Exécution déclenchée par un événement",
+   "description": "Adversaries may establish persistence by creating or modifying event handlers, startup hooks, or associated configuration so that subsequent system or application activity automatically executes adversary-controlled code or commands.",
+   "source": "MITRE ATLAS AML.T0142 — Event Triggered Execution",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0143",
+   "famille": "evenement",
+   "nom": "Propagation de prompt",
+   "description": "Adversaries may cause malicious instructions already introduced into an AI-enabled environment to be transferred onward to additional storage locations, agents, applications, or resources where they can influence subsequent AI activity.",
+   "source": "MITRE ATLAS AML.T0143 — LLM Prompt Propagation",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Mouvement latéral"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0144",
+   "famille": "evenement",
+   "nom": "Récupération des paramètres internes du modèle",
+   "description": "Adversaries may infer or recover non-public AI model internals through analysis of model behavior or exposed information. Targets may include architecture, layer dimensions, hyperparameters, decision-tree structure, projection matrices, or numerical parameters.",
+   "source": "MITRE ATLAS AML.T0144 — Recover AI Model Internals",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte",
+     "Collecte"
+    ],
+    "technique": [
+     "Extraction du modèle",
+     "Inversion de modèle"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0145",
+   "famille": "evenement",
+   "nom": "Empoisonnement de l'environnement d'apprentissage d'un agent",
+   "description": "Adversaries may manipulate an environment in which an AI agent interacts so that observations, feedback, rewards, actions, or resulting interactions are incorporated into model training to cause persistent changes to the behavior of an AI system.",
+   "source": "MITRE ATLAS AML.T0145 — Poison AI Agent Learning Environment",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Persistance"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0146",
+   "famille": "evenement",
+   "nom": "Transformation d'un modèle pour préparer une attaque",
+   "description": "Adversaries may transform an acquired AI model into a representation that supports attack development or manipulation not readily supported by the model's original deployment format. Deployed model artifacts may expose the model architecture and parameters, while lacking support for gradient computation or modification.",
+   "source": "MITRE ATLAS AML.T0146 — Transform AI Model for Attack Development",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0147",
+   "famille": "evenement",
+   "nom": "Empoisonnement du modèle d'IA",
+   "description": "Adversaries may deliberately train or interfere with the learning of an AI model to introduce malicious behavior or degrade its performance.",
+   "source": "MITRE ATLAS AML.T0147 — Poison AI Model",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque",
+     "Persistance"
+    ],
+    "technique": [
+     "Empoisonnement du modèle"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0148",
+   "famille": "evenement",
+   "nom": "Code malveillant dans des artefacts d'IA",
+   "description": "Adversaries may embed executable payloads in AI artifacts or their bundled components to cause malicious code to run when the artifacts are deserialized, loaded, used for training or inference, or otherwise processed.",
+   "source": "MITRE ATLAS AML.T0148 — Embed Malicious Code in AI Artifacts",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque",
+     "Persistance"
+    ],
+    "technique": [
+     "Empoisonnement du modèle"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0149",
+   "famille": "evenement",
+   "nom": "Manipulation du modèle à l'exécution",
+   "description": "Adversaries may directly alter an AI model's loaded parameters, intermediate computational state, or execution logic to change its behavior during inference. With access to the execution environment, adversaries may write to model data in CPU or GPU memory or introduce code that modifies values during execution.",
+   "source": "MITRE ATLAS AML.T0149 — Manipulate AI Model at Runtime",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Adaptation de l'attaque",
+     "Persistance"
+    ],
+    "technique": [
+     "Empoisonnement du modèle"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0150",
+   "famille": "evenement",
+   "nom": "Analyse de canaux auxiliaires",
+   "description": "Adversaries may analyze physical signals, execution characteristics, or communication metadata associated with an AI system to infer sensitive information.",
+   "source": "MITRE ATLAS AML.T0150 — Analyze AI Side Channels",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Découverte",
+     "Collecte"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0151",
+   "famille": "evenement",
+   "nom": "Induction de fautes matérielles",
+   "description": "Adversaries may intentionally induce errors in hardware used by an AI system to alter its computations, corrupt stored data, disrupt operation, or defeat access controls. Faults may affect model parameters, intermediate values, executable instructions, or memory-management structures.",
+   "source": "MITRE ATLAS AML.T0151 — Induce Hardware Faults",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Impact",
+     "Élévation de privilèges"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0152",
+   "famille": "evenement",
+   "nom": "Activation d'un cheval de Troie matériel",
+   "description": "Adversaries may deliberately establish conditions that activate malicious functionality embedded in hardware used by an AI system. The activated functionality may substitute model parameters or alter computations and outputs to produce adversary-selected behavior.",
+   "source": "MITRE ATLAS AML.T0152 — Activate Hardware Trojan",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Exécution"
+    ]
+   }
+  },
+  {
+   "id": "EVR-AML-T0153",
+   "famille": "evenement",
+   "nom": "Collecte de données dans la mémoire des accélérateurs",
+   "description": "Adversaries may collect sensitive information from the memory of GPUs or other hardware accelerators used by AI systems. Targeted information may include model parameters, inference inputs and outputs, or intermediate representations produced during model inference.",
+   "source": "MITRE ATLAS AML.T0153 — Collect Data from Accelerator Memory",
+   "proprietes": {
+    "categorie": [
+     "Attaque contre la sécurité"
+    ],
+    "tactique_atlas": [
+     "Collecte"
+    ],
+    "propriete_atteinte": [
+     "Confidentialité"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0000",
+   "famille": "mesure",
+   "nom": "Limiter la diffusion publique d'informations",
+   "description": "Limit the public release of technical information about the AI stack used in an organization's products or services. Technical knowledge of how AI is used can be leveraged by adversaries to perform targeting and tailor attacks to the target system.",
+   "source": "MITRE ATLAS AML.M0000 — Limit Public Release of Information",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Organisationnelle",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0001",
+   "famille": "mesure",
+   "nom": "Limiter la diffusion des artefacts de modèle",
+   "description": "Limit public release of technical project details including data, algorithms, model architectures, and model checkpoints that are used in production, or that are representative of those used in production.",
+   "source": "MITRE ATLAS AML.M0001 — Limit Model Artifact Release",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Organisationnelle",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0002",
+   "famille": "mesure",
+   "nom": "Obfuscation des sorties (IA prédictive)",
+   "description": "Reduce the fidelity and amount of information returned by predictive AI inference endpoints to make model discovery, extraction, replication, and black-box adversarial-example optimization more difficult. Limit outputs to those required by the application.",
+   "source": "MITRE ATLAS AML.M0002 — Predictive AI Output Obfuscation",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0003",
+   "famille": "mesure",
+   "nom": "Durcissement du modèle (IA prédictive)",
+   "description": "Design and train predictive AI models to maintain intended performance when presented with adversarial examples. Adversarial examples may include digitally perturbed inputs or physical countermeasures intended to cause misclassification, missed detection, or another attacker-selected prediction.",
+   "source": "MITRE ATLAS AML.M0003 — Predictive AI Model Hardening",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Données (collecte, préparation)",
+     "Entraînement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0004",
+   "famille": "mesure",
+   "nom": "Limiter le volume et la fréquence des requêtes",
+   "description": "Limit the number and rate of requests that users can submit to an AI service. Apply limits by user, API key, tenant, device, or other authenticated identity. Use short-term rate, burst, and concurrency limits together with longer-term usage quotas.",
+   "source": "MITRE ATLAS AML.M0004 — Limit AI Service Query Volume and Rate",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Déploiement",
+     "Exploitation et surveillance"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0005",
+   "famille": "mesure",
+   "nom": "Contrôle d'accès aux modèles et données au repos",
+   "description": "Establish access controls on internal model registries and limit internal access to production models. Limit access to training data only to approved users.",
+   "source": "MITRE ATLAS AML.M0005 — Control Access to AI Models and Data at Rest",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Organisationnelle",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Données (collecte, préparation)",
+     "Entraînement",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0006",
+   "famille": "mesure",
+   "nom": "Ensembles de modèles (IA prédictive)",
+   "description": "Use an ensemble of diverse predictive AI models to reduce reliance on a single model or model family and improve robustness against adversarial examples. Ensemble members should be sufficiently diverse, such as through different architectures, training procedures, features, or model families.",
+   "source": "MITRE ATLAS AML.M0006 — Predictive AI Ensembles",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Entraînement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0007",
+   "famille": "mesure",
+   "nom": "Assainissement des données d'entraînement",
+   "description": "Detect, quarantine, and remove or remediate poisoned data before it is used to train an AI model. Apply screening when datasets are acquired or updated, and before new data is incorporated into active learning workflows. Inspect data samples, annotations, and metadata for evidence of manipulation.",
+   "source": "MITRE ATLAS AML.M0007 — Sanitize Training Data",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Données (collecte, préparation)",
+     "Exploitation et surveillance"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0008",
+   "famille": "mesure",
+   "nom": "Validation du modèle d'IA",
+   "description": "Evaluate AI models against defined functional requirements before deployment and throughout their operational lifecycle. Validate newly trained or acquired models and repeat evaluation after fine-tuning, model updates, or changes to the conditions in which the model is used.",
+   "source": "MITRE ATLAS AML.M0008 — Validate AI Model",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0009",
+   "famille": "mesure",
+   "nom": "Fusion multi-capteurs (IA prédictive)",
+   "description": "Use independent physical sensors (ideally across multiple modalities or from several perspectives) to avoid relying on a single sensor that may be manipulated, obstructed, or disrupted by an adversary.",
+   "source": "MITRE ATLAS AML.M0009 — Predictive AI Multi-Sensor Fusion",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Données (collecte, préparation)",
+     "Entraînement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0010",
+   "famille": "mesure",
+   "nom": "Restauration des entrées (IA prédictive)",
+   "description": "Preprocess predictive AI inference inputs to remove, reduce, or disrupt adversarial perturbations before the inputs are evaluated by the model. Restoration methods may include denoising, compression, reconstruction, resampling, feature squeezing, randomized transformations, or other modality-appropriate preprocessing.",
+   "source": "MITRE ATLAS AML.M0010 — Predictive AI Input Restoration",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Données (collecte, préparation)",
+     "Déploiement",
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0011",
+   "famille": "mesure",
+   "nom": "Restreindre le chargement de bibliothèques",
+   "description": "Prevent abuse of library loading mechanisms in the operating system and software to load untrusted code by configuring appropriate library loading mechanisms and investigating potentially vulnerable software.",
+   "source": "MITRE ATLAS AML.M0011 — Restrict Library Loading",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0012",
+   "famille": "mesure",
+   "nom": "Chiffrement des informations sensibles",
+   "description": "Encrypt sensitive data such as AI models to protect against adversaries attempting to access sensitive data.",
+   "source": "MITRE ATLAS AML.M0012 — Encrypt Sensitive Information",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Données (collecte, préparation)",
+     "Déploiement",
+     "Entraînement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0013",
+   "famille": "mesure",
+   "nom": "Signature de code",
+   "description": "Enforce binary and application integrity with digital signature verification to prevent untrusted code from executing. Adversaries can embed malicious code in AI software or models. Developers should also cryptographically sign SBOM and AIBOM components that track model or data provenance.",
+   "source": "MITRE ATLAS AML.M0013 — Code Signing",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0014",
+   "famille": "mesure",
+   "nom": "Vérification des artefacts d'IA",
+   "description": "Verify the integrity and authenticity of AI artifacts before importing, loading, or deploying them. Artifacts may include model weights and checkpoints, datasets, tokenizers, model configurations, prompt templates, and agent configuration files.",
+   "source": "MITRE ATLAS AML.M0014 — Verify AI Artifacts",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Données (collecte, préparation)",
+     "Déploiement",
+     "Entraînement",
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0015",
+   "famille": "mesure",
+   "nom": "Détection des entrées contradictoires (IA prédictive)",
+   "description": "Detect and block digital or physical adversarial examples submitted to predictive AI models. Adversarial examples are inputs modified or constructed to cause misclassification, missed detection, excessive computation, or another attacker-selected behavior.",
+   "source": "MITRE ATLAS AML.M0015 — Predictive AI Adversarial Input Detection",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Données (collecte, préparation)",
+     "Déploiement",
+     "Entraînement",
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0016",
+   "famille": "mesure",
+   "nom": "Analyse de vulnérabilités",
+   "description": "Vulnerability scanning is used to find potentially exploitable software vulnerabilities to remediate them. File formats such as pickle files that are commonly used to store AI models can contain exploits that allow for arbitrary code execution.",
+   "source": "MITRE ATLAS AML.M0016 — Vulnerability Scanning",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Données (collecte, préparation)",
+     "Entraînement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0017",
+   "famille": "mesure",
+   "nom": "Méthodes de distribution des modèles",
+   "description": "Deploying AI models to edge devices can increase the attack surface of the system. Consider serving models in the cloud to reduce the level of access the adversary has to the model.",
+   "source": "MITRE ATLAS AML.M0017 — AI Model Distribution Methods",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Organisationnelle",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0018",
+   "famille": "mesure",
+   "nom": "Formation des utilisateurs",
+   "description": "Educate AI model developers on AI supply chain risks and potentially malicious AI artifacts. Educate users on how to identify deepfakes and phishing attempts.",
+   "source": "MITRE ATLAS AML.M0018 — User Training",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Organisationnelle",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Données (collecte, préparation)",
+     "Déploiement",
+     "Entraînement",
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0019",
+   "famille": "mesure",
+   "nom": "Contrôle d'accès aux modèles et données en production",
+   "description": "Require users to verify their identities before accessing a production model. Require authentication for API endpoints and monitor production model queries to ensure compliance with usage policies and to prevent model misuse.",
+   "source": "MITRE ATLAS AML.M0019 — Control Access to AI Models and Data in Production",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Organisationnelle",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Exploitation et surveillance"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0020",
+   "famille": "mesure",
+   "nom": "Garde-fous de l'IA générative",
+   "description": "Guardrails are safety controls placed between users, tools, and generative AI models to evaluate prompts, retrieved context, model outputs, and agent actions before they are accepted, executed, or shown to a user.",
+   "source": "MITRE ATLAS AML.M0020 — Generative AI Guardrails",
+   "proprietes": {
+    "domaine": "Sécurité des applications LLM",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Entraînement",
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0021",
+   "famille": "mesure",
+   "nom": "Lignes directrices de l'IA générative",
+   "description": "Guidelines are instructions, policies, and behavioral constraints provided to a generative AI model to direct it toward desired outputs and away from unsafe, unreliable, or policy-violating behavior.",
+   "source": "MITRE ATLAS AML.M0021 — Generative AI Guidelines",
+   "proprietes": {
+    "domaine": "Sécurité des applications LLM",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Entraînement",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0022",
+   "famille": "mesure",
+   "nom": "Alignement du modèle génératif",
+   "description": "Generative AI Model Alignment is the process of training or fine-tuning a generative model to guide its output toward a set of human values, goals, or ethical principles.",
+   "source": "MITRE ATLAS AML.M0022 — Generative AI Model Alignment",
+   "proprietes": {
+    "domaine": "Sécurité des applications LLM",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Entraînement",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0023",
+   "famille": "mesure",
+   "nom": "Nomenclature d'IA (AI BOM)",
+   "description": "Create and maintain an AI Bill of Materials (AI BOM) that identifies the components and dependencies used to build, evaluate, and operate an AI-enabled system.",
+   "source": "MITRE ATLAS AML.M0023 — Maintain an AI Bill of Materials",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Organisationnelle",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Données (collecte, préparation)",
+     "Déploiement",
+     "Entraînement",
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0024",
+   "famille": "mesure",
+   "nom": "Journalisation et surveillance de la télémétrie IA",
+   "description": "Implement logging and monitoring across the AI lifecycle to detect suspicious activity and support investigation. Capture security-relevant access, changes, and operations across data pipelines, model development, deployment, and connected systems.",
+   "source": "MITRE ATLAS AML.M0024 — AI Telemetry Logging and Monitoring",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Exploitation et surveillance"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0025",
+   "famille": "mesure",
+   "nom": "Provenance des jeux de données",
+   "description": "Maintain a detailed history of datasets used for AI applications. The history should include information about the dataset's source as well as a complete record of any modifications.",
+   "source": "MITRE ATLAS AML.M0025 — Maintain AI Dataset Provenance",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Données (collecte, préparation)"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0026",
+   "famille": "mesure",
+   "nom": "Gestion des accès de service des agents IA",
+   "description": "Limit service AI agents--agents using independently assigned service or workload permissions--to explicitly authorized workflows. Agents may serve multiple users or act on requests, events, or schedules.",
+   "source": "MITRE ATLAS AML.M0026 — Manage AI Agent Service Access",
+   "proprietes": {
+    "domaine": "IA agentique",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0027",
+   "famille": "mesure",
+   "nom": "Gestion des accès délégués aux agents IA",
+   "description": "Limit user-delegated AI agents to explicitly authorized tasks and permissions. Apply the principle of least privilege so that the agent receives only the access required for its designated tasks.",
+   "source": "MITRE ATLAS AML.M0027 — Manage User-Delegated AI Agent Access",
+   "proprietes": {
+    "domaine": "IA agentique",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0028",
+   "famille": "mesure",
+   "nom": "Contrôle d'accès aux outils des agents IA",
+   "description": "Limit AI agent tool access to each caller's authorized, task-required operations and resources, including when tools are shared across agents, users, or tenants. Broader tool or backend privileges must not expand caller access.",
+   "source": "MITRE ATLAS AML.M0028 — Enforce Access Controls for AI Agent Tools",
+   "proprietes": {
+    "domaine": "IA agentique",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0029",
+   "famille": "mesure",
+   "nom": "Humain dans la boucle pour les actions d'agents",
+   "description": "Systems should require the user or another human stakeholder to approve AI agent actions before the agent takes them. The human approver may be technical staff or business unit SMEs depending on the use case.",
+   "source": "MITRE ATLAS AML.M0029 — Human In-the-Loop for AI Agent Actions",
+   "proprietes": {
+    "domaine": "IA agentique",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0030",
+   "famille": "mesure",
+   "nom": "Restreindre l'invocation d'outils sur des données non fiables",
+   "description": "Untrusted data can contain prompt injections that invoke an AI agent's tools, potentially causing confidentiality, integrity or availability violations. It is recommended that tool invocation be restricted or limited when untrusted data enters the LLM's context.",
+   "source": "MITRE ATLAS AML.M0030 — Restrict AI Agent Tool Invocation on Untrusted Data",
+   "proprietes": {
+    "domaine": "IA agentique",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0031",
+   "famille": "mesure",
+   "nom": "Durcissement de la mémoire des agents",
+   "description": "Memory Hardening protects persistent state used by AI agents, including saved preferences, episodic or semantic memories, conversation summaries, stored chat history, and agent-managed experience stores.",
+   "source": "MITRE ATLAS AML.M0031 — Memory Hardening",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Entraînement",
+     "Exploitation et surveillance"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0032",
+   "famille": "mesure",
+   "nom": "Segmentation des composants d'agents IA",
+   "description": "Define enforceable security boundaries around AI agent tools, data sources, identities, and execution environments. Mediate access through authenticated APIs, isolate code execution via containers or virtual machines, restrict filesystem and network access, and limit tool invocation rates.",
+   "source": "MITRE ATLAS AML.M0032 — Segmentation of AI Agent Components",
+   "proprietes": {
+    "domaine": "IA agentique",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0033",
+   "famille": "mesure",
+   "nom": "Validation des entrées et sorties des composants d'agents",
+   "description": "Validate inputs and outputs for AI agent tools and data sources outside the agent. Enforce common formats, schemas, allowed values and ranges, and consistency between related fields. Check for sensitive or prohibited information leakage, and apply context-appropriate sanitization and output handling.",
+   "source": "MITRE ATLAS AML.M0033 — Input and Output Validation for AI Agent Components",
+   "proprietes": {
+    "domaine": "IA agentique",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Données (collecte, préparation)",
+     "Déploiement"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0034",
+   "famille": "mesure",
+   "nom": "Détection des hypertrucages",
+   "description": "Apply deepfake detection algorithms against any untrusted or user-provided data, especially in impactful applications such as biometric verification, to block generated content. Detectors may use a combination of approaches, including: - AI models trained to differentiate between real and deepfake content.",
+   "source": "MITRE ATLAS AML.M0034 — Deepfake Detection",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Entraînement",
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0035",
+   "famille": "mesure",
+   "nom": "Red team IA",
+   "description": "Establish an AI red team responsible for conducting recurring, authorized, and threat-informed red-teaming exercises to identify and remediate vulnerabilities in AI-enabled systems before deployment and throughout operation.",
+   "source": "MITRE ATLAS AML.M0035 — AI Red Team",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Organisationnelle",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Données (collecte, préparation)",
+     "Déploiement",
+     "Entraînement",
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0036",
+   "famille": "mesure",
+   "nom": "Limiter la consommation de ressources des charges IA",
+   "description": "Limit the resources that an AI request, inference job, or agent workflow can consume. Set bounds on input size, batch size, execution time, memory, compute, and output size. Generative AI services should also limit context and output tokens.",
+   "source": "MITRE ATLAS AML.M0036 — Limit AI Workload Resource Consumption",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Exploitation et surveillance"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0037",
+   "famille": "mesure",
+   "nom": "Contrôles de l'extension d'autorité des agents",
+   "description": "Limit an AI agent's ability to autonomously acquire additional authorities that expand its effective permissions during execution. The maximum authority available to the agent should be explicitly granted prior to runtime.",
+   "source": "MITRE ATLAS AML.M0037 — AI Agent Authority Expansion Controls",
+   "proprietes": {
+    "domaine": "IA agentique",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Exploitation et surveillance"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0038",
+   "famille": "mesure",
+   "nom": "Détection de dérive de périmètre des agents",
+   "description": "Continuously evaluate whether an AI Agent's planned actions remain consistent with its current authorized objective throughout execution. As autonomous agents interact within a dynamic environment, they may discover or generate intermediate objectives or adapt their strategy based on environment feedback.",
+   "source": "MITRE ATLAS AML.M0038 — AI Agent Scope Drift Detection",
+   "proprietes": {
+    "domaine": "IA agentique",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Exploitation et surveillance"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0039",
+   "famille": "mesure",
+   "nom": "Leurres IA (honeypots)",
+   "description": "Deploy monitored decoy AI services, agents, credentials, or other resources that resemble legitimate, active assets in the external or internal environment, but serve no real business or operational functions.",
+   "source": "MITRE ATLAS AML.M0039 — AI Honeypots",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Exploitation et surveillance"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0040",
+   "famille": "mesure",
+   "nom": "Dégradation adaptative des réponses",
+   "description": "Reduce the utility of AI model outputs for unauthorized model replication, knowledge distillation, or inference about training data by dynamically modifying responses when suspected extraction activity or privacy attacks are detected.",
+   "source": "MITRE ATLAS AML.M0040 — Adaptive AI Response Degradation",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Exploitation et surveillance"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0041",
+   "famille": "mesure",
+   "nom": "Entraînement et inférence préservant la vie privée",
+   "description": "Use privacy-preserving mechanisms throughout model training and inference to limit disclosure of sensitive training or inference data.",
+   "source": "MITRE ATLAS AML.M0041 — Privacy-Preserving AI Training and Inference",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Technique",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Entraînement",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0042",
+   "famille": "mesure",
+   "nom": "Programme de renseignement sur les menaces",
+   "description": "A Threat Intelligence Program enables organizations to proactively collect, analyze, and share information on threats to AI and cyber systems by leveraging internal observations and external reporting.",
+   "source": "MITRE ATLAS AML.M0042 — Threat Intelligence Program",
+   "proprietes": {
+    "domaine": "Sécurité des modèles",
+    "type": "Organisationnelle",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Conception",
+     "Données (collecte, préparation)",
+     "Déploiement",
+     "Entraînement",
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "MES-AML-M0043",
+   "famille": "mesure",
+   "nom": "Cycle de vie des ressources externes des agents",
+   "description": "Organizations should control external resources created or acquired by AI agents during execution by treating those resources as attributable, lifecycle-managed assets.",
+   "source": "MITRE ATLAS AML.M0043 — AI Agent External Resource Lifecycle Management",
+   "proprietes": {
+    "domaine": "IA agentique",
+    "type": "Organisationnelle",
+    "finalite": [
+     "Réduire un risque cyber"
+    ],
+    "etape": [
+     "Déploiement",
+     "Exploitation et surveillance",
+     "Évaluation et validation"
+    ]
+   }
+  },
+  {
+   "id": "ACF-012",
+   "famille": "actif",
+   "nom": "Agent IA et outils",
+   "description": "Agent autonome, ses outils, sa mémoire et ses accès délégués.",
+   "source": "MITRE ATLAS",
+   "proprietes": {
+    "type": "Agent ou outil",
+    "etape": [
+     "Exploitation et surveillance"
+    ]
+   }
+  }
+ ],
+ "relations": [
+  [
+   "MES-AML-M0000",
+   "atténue",
+   "EVR-AML-T0005",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0000",
+   "atténue",
+   "EVR-AML-T0069",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0000",
+   "atténue",
+   "EVR-AML-T0084",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0000",
+   "atténue",
+   "EVR-AML-T0122",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0001",
+   "atténue",
+   "EVR-AML-T0005",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0001",
+   "atténue",
+   "EVR-AML-T0020",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0001",
+   "atténue",
+   "EVR-AML-T0035",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0001",
+   "atténue",
+   "EVR-AML-T0048",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0002",
+   "atténue",
+   "EVR-AML-T0005",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0002",
+   "atténue",
+   "EVR-AML-T0013",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0002",
+   "atténue",
+   "EVR-AML-T0014",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0002",
+   "atténue",
+   "EVR-AML-T0042",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0002",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0002",
+   "atténue",
+   "EVR-AML-T0063",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0002",
+   "atténue",
+   "EVR-AML-T0137",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0002",
+   "atténue",
+   "EVR-AML-T0144",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0003",
+   "atténue",
+   "EVR-AML-T0015",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0003",
+   "atténue",
+   "EVR-AML-T0031",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0003",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0005",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0013",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0014",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0024",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0029",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0034",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0042",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0046",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0048",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0062",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0137",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0140",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0004",
+   "atténue",
+   "EVR-AML-T0144",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0007",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0012",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0018",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0020",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0025",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0035",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0042",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0044",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0048",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0069",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0112",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0120",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0126",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0005",
+   "atténue",
+   "EVR-AML-T0147",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0006",
+   "atténue",
+   "EVR-AML-T0014",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0006",
+   "atténue",
+   "EVR-AML-T0015",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0006",
+   "atténue",
+   "EVR-AML-T0031",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0006",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0007",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0007",
+   "atténue",
+   "EVR-AML-T0020",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0007",
+   "atténue",
+   "EVR-AML-T0059",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0007",
+   "atténue",
+   "EVR-AML-T0145",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0007",
+   "atténue",
+   "EVR-AML-T0147",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0015",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0018",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0020",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0051",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0054",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0085",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0129",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0137",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0145",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0008",
+   "atténue",
+   "EVR-AML-T0147",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0009",
+   "atténue",
+   "EVR-AML-T0015",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0009",
+   "atténue",
+   "EVR-AML-T0041",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0009",
+   "atténue",
+   "EVR-AML-T0088",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0010",
+   "atténue",
+   "EVR-AML-T0015",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0010",
+   "atténue",
+   "EVR-AML-T0031",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0010",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0011",
+   "atténue",
+   "EVR-AML-T0011",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0011",
+   "atténue",
+   "EVR-AML-T0050",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0011",
+   "atténue",
+   "EVR-AML-T0074",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0011",
+   "atténue",
+   "EVR-AML-T0090",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0011",
+   "atténue",
+   "EVR-AML-T0119",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0011",
+   "atténue",
+   "EVR-AML-T0142",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0012",
+   "atténue",
+   "EVR-AML-T0007",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0012",
+   "atténue",
+   "EVR-AML-T0035",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0012",
+   "atténue",
+   "EVR-AML-T0048",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0012",
+   "atténue",
+   "EVR-AML-T0063",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0013",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0013",
+   "atténue",
+   "EVR-AML-T0011",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0013",
+   "atténue",
+   "EVR-AML-T0018",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0013",
+   "atténue",
+   "EVR-AML-T0103",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0013",
+   "atténue",
+   "EVR-AML-T0142",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0013",
+   "atténue",
+   "EVR-AML-T0148",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0014",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0014",
+   "atténue",
+   "EVR-AML-T0011",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0014",
+   "atténue",
+   "EVR-AML-T0018",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0014",
+   "atténue",
+   "EVR-AML-T0020",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0014",
+   "atténue",
+   "EVR-AML-T0109",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0014",
+   "atténue",
+   "EVR-AML-T0148",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0015",
+   "atténue",
+   "EVR-AML-T0015",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0015",
+   "atténue",
+   "EVR-AML-T0029",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0015",
+   "atténue",
+   "EVR-AML-T0031",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0015",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0016",
+   "atténue",
+   "EVR-AML-T0011",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0016",
+   "atténue",
+   "EVR-AML-T0106",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0016",
+   "atténue",
+   "EVR-AML-T0107",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0016",
+   "atténue",
+   "EVR-AML-T0119",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0016",
+   "atténue",
+   "EVR-AML-T0122",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0017",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0017",
+   "atténue",
+   "EVR-AML-T0035",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0017",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0017",
+   "atténue",
+   "EVR-AML-T0044",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0017",
+   "atténue",
+   "EVR-AML-T0048",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0017",
+   "atténue",
+   "EVR-AML-T0063",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0018",
+   "atténue",
+   "EVR-AML-T0011",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0018",
+   "atténue",
+   "EVR-AML-T0052",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0005",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0012",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0024",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0029",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0034",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0040",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0042",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0046",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0048",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0051",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0063",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0069",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0091",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0096",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0136",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0019",
+   "atténue",
+   "EVR-AML-T0144",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0051",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0054",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0061",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0062",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0067",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0068",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0069",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0070",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0071",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0077",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0078",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0080",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0082",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0085",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0086",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0094",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0099",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0100",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0102",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0108",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0110",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0112",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0129",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0130",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0136",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0137",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0020",
+   "atténue",
+   "EVR-AML-T0145",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0021",
+   "atténue",
+   "EVR-AML-T0051",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0021",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0021",
+   "atténue",
+   "EVR-AML-T0054",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0021",
+   "atténue",
+   "EVR-AML-T0061",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0021",
+   "atténue",
+   "EVR-AML-T0062",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0021",
+   "atténue",
+   "EVR-AML-T0085",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0021",
+   "atténue",
+   "EVR-AML-T0100",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0022",
+   "atténue",
+   "EVR-AML-T0051",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0022",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0022",
+   "atténue",
+   "EVR-AML-T0054",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0022",
+   "atténue",
+   "EVR-AML-T0061",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0022",
+   "atténue",
+   "EVR-AML-T0062",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0022",
+   "atténue",
+   "EVR-AML-T0085",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0022",
+   "atténue",
+   "EVR-AML-T0102",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0022",
+   "atténue",
+   "EVR-AML-T0145",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0023",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0023",
+   "atténue",
+   "EVR-AML-T0018",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0023",
+   "atténue",
+   "EVR-AML-T0020",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0023",
+   "atténue",
+   "EVR-AML-T0109",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0023",
+   "atténue",
+   "EVR-AML-T0147",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0005",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0024",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0040",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0047",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0051",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0085",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0086",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0101",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0108",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0112",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0114",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0120",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0137",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0138",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0140",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0024",
+   "atténue",
+   "EVR-AML-T0141",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0025",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0025",
+   "atténue",
+   "EVR-AML-T0020",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0025",
+   "atténue",
+   "EVR-AML-T0059",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0025",
+   "atténue",
+   "EVR-AML-T0074",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0025",
+   "atténue",
+   "EVR-AML-T0145",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0025",
+   "atténue",
+   "EVR-AML-T0147",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0026",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0026",
+   "atténue",
+   "EVR-AML-T0082",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0026",
+   "atténue",
+   "EVR-AML-T0085",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0026",
+   "atténue",
+   "EVR-AML-T0086",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0026",
+   "atténue",
+   "EVR-AML-T0101",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0026",
+   "atténue",
+   "EVR-AML-T0118",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0026",
+   "atténue",
+   "EVR-AML-T0121",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0026",
+   "atténue",
+   "EVR-AML-T0138",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0026",
+   "atténue",
+   "EVR-AML-T0143",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0027",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0027",
+   "atténue",
+   "EVR-AML-T0082",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0027",
+   "atténue",
+   "EVR-AML-T0085",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0027",
+   "atténue",
+   "EVR-AML-T0086",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0027",
+   "atténue",
+   "EVR-AML-T0101",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0027",
+   "atténue",
+   "EVR-AML-T0118",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0027",
+   "atténue",
+   "EVR-AML-T0121",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0027",
+   "atténue",
+   "EVR-AML-T0138",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0027",
+   "atténue",
+   "EVR-AML-T0143",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0048",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0085",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0086",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0101",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0118",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0121",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0124",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0136",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0138",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0028",
+   "atténue",
+   "EVR-AML-T0143",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0029",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0029",
+   "atténue",
+   "EVR-AML-T0086",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0029",
+   "atténue",
+   "EVR-AML-T0101",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0029",
+   "atténue",
+   "EVR-AML-T0124",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0029",
+   "atténue",
+   "EVR-AML-T0138",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0030",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0030",
+   "atténue",
+   "EVR-AML-T0086",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0030",
+   "atténue",
+   "EVR-AML-T0101",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0030",
+   "atténue",
+   "EVR-AML-T0143",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0031",
+   "atténue",
+   "EVR-AML-T0080",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0032",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0032",
+   "atténue",
+   "EVR-AML-T0085",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0032",
+   "atténue",
+   "EVR-AML-T0086",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0032",
+   "atténue",
+   "EVR-AML-T0098",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0032",
+   "atténue",
+   "EVR-AML-T0118",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0032",
+   "atténue",
+   "EVR-AML-T0121",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0032",
+   "atténue",
+   "EVR-AML-T0124",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0032",
+   "atténue",
+   "EVR-AML-T0138",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0032",
+   "atténue",
+   "EVR-AML-T0143",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0033",
+   "atténue",
+   "EVR-AML-T0051",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0033",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0033",
+   "atténue",
+   "EVR-AML-T0086",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0033",
+   "atténue",
+   "EVR-AML-T0143",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0034",
+   "atténue",
+   "EVR-AML-T0015",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0034",
+   "atténue",
+   "EVR-AML-T0052",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0034",
+   "atténue",
+   "EVR-AML-T0088",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0015",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0018",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0020",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0024",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0029",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0034",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0051",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0054",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0068",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0070",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0080",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0081",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0085",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0137",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0145",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0035",
+   "atténue",
+   "EVR-AML-T0147",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0036",
+   "atténue",
+   "EVR-AML-T0029",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0036",
+   "atténue",
+   "EVR-AML-T0034",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0036",
+   "atténue",
+   "EVR-AML-T0124",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0037",
+   "atténue",
+   "EVR-AML-T0117",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0037",
+   "atténue",
+   "EVR-AML-T0118",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0037",
+   "atténue",
+   "EVR-AML-T0121",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0037",
+   "atténue",
+   "EVR-AML-T0124",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0038",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0038",
+   "atténue",
+   "EVR-AML-T0117",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0038",
+   "atténue",
+   "EVR-AML-T0118",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0038",
+   "atténue",
+   "EVR-AML-T0124",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0039",
+   "atténue",
+   "EVR-AML-T0040",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0039",
+   "atténue",
+   "EVR-AML-T0049",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0039",
+   "atténue",
+   "EVR-AML-T0084",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0039",
+   "atténue",
+   "EVR-AML-T0093",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0039",
+   "atténue",
+   "EVR-AML-T0117",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0039",
+   "atténue",
+   "EVR-AML-T0122",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0039",
+   "atténue",
+   "EVR-AML-T0126",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0039",
+   "atténue",
+   "EVR-AML-T0132",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0039",
+   "atténue",
+   "EVR-AML-T0133",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0040",
+   "atténue",
+   "EVR-AML-T0005",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0040",
+   "atténue",
+   "EVR-AML-T0042",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0040",
+   "atténue",
+   "EVR-AML-T0043",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0040",
+   "atténue",
+   "EVR-AML-T0135",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0040",
+   "atténue",
+   "EVR-AML-T0137",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0040",
+   "atténue",
+   "EVR-AML-T0144",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0041",
+   "atténue",
+   "EVR-AML-T0137",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0049",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0073",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0106",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0107",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0117",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0119",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0122",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0124",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0140",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0042",
+   "atténue",
+   "EVR-AML-T0141",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0043",
+   "atténue",
+   "EVR-AML-T0012",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0043",
+   "atténue",
+   "EVR-AML-T0072",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0043",
+   "atténue",
+   "EVR-AML-T0091",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0043",
+   "atténue",
+   "EVR-AML-T0118",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0043",
+   "atténue",
+   "EVR-AML-T0121",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0043",
+   "atténue",
+   "EVR-AML-T0125",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "MES-AML-M0043",
+   "atténue",
+   "EVR-AML-T0127",
+   {
+    "origine": "Correspondance officielle"
+   }
+  ],
+  [
+   "EVR-AML-T0020",
+   "menace",
+   "ACF-001"
+  ],
+  [
+   "EVR-AML-T0059",
+   "menace",
+   "ACF-001"
+  ],
+  [
+   "EVR-AML-T0137",
+   "menace",
+   "ACF-001"
+  ],
+  [
+   "EVR-AML-T0065",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0146",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0005",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0015",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0018",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0024",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0031",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0035",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0044",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0051",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0054",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0144",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0147",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0149",
+   "menace",
+   "ACF-002"
+  ],
+  [
+   "EVR-AML-T0066",
+   "menace",
+   "ACF-003"
+  ],
+  [
+   "EVR-AML-T0070",
+   "menace",
+   "ACF-003"
+  ],
+  [
+   "EVR-AML-T0071",
+   "menace",
+   "ACF-003"
+  ],
+  [
+   "EVR-AML-T0082",
+   "menace",
+   "ACF-003"
+  ],
+  [
+   "EVR-AML-T0113",
+   "menace",
+   "ACF-004"
+  ],
+  [
+   "EVR-AML-T0029",
+   "menace",
+   "ACF-004"
+  ],
+  [
+   "EVR-AML-T0034",
+   "menace",
+   "ACF-004"
+  ],
+  [
+   "EVR-AML-T0040",
+   "menace",
+   "ACF-004"
+  ],
+  [
+   "EVR-AML-T0046",
+   "menace",
+   "ACF-004"
+  ],
+  [
+   "EVR-AML-T0049",
+   "menace",
+   "ACF-004"
+  ],
+  [
+   "EVR-AML-T0096",
+   "menace",
+   "ACF-004"
+  ],
+  [
+   "EVR-AML-T0132",
+   "menace",
+   "ACF-004"
+  ],
+  [
+   "EVR-AML-T0036",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0037",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0055",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0075",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0089",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0097",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0150",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0090",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0105",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0112",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0151",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0152",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0153",
+   "menace",
+   "ACF-005"
+  ],
+  [
+   "EVR-AML-T0092",
+   "menace",
+   "ACF-007"
+  ],
+  [
+   "EVR-AML-T0129",
+   "menace",
+   "ACF-007"
+  ],
+  [
+   "EVR-AML-T0123",
+   "menace",
+   "ACF-009"
+  ],
+  [
+   "EVR-AML-T0010",
+   "menace",
+   "ACF-009"
+  ],
+  [
+   "EVR-AML-T0076",
+   "menace",
+   "ACF-009"
+  ],
+  [
+   "EVR-AML-T0109",
+   "menace",
+   "ACF-009"
+  ],
+  [
+   "EVR-AML-T0111",
+   "menace",
+   "ACF-009"
+  ],
+  [
+   "EVR-AML-T0119",
+   "menace",
+   "ACF-009"
+  ],
+  [
+   "EVR-AML-T0148",
+   "menace",
+   "ACF-009"
+  ],
+  [
+   "EVR-AML-T0067",
+   "menace",
+   "ACF-011"
+  ],
+  [
+   "EVR-AML-T0077",
+   "menace",
+   "ACF-011"
+  ],
+  [
+   "EVR-AML-T0088",
+   "menace",
+   "ACF-011"
+  ],
+  [
+   "EVR-AML-T0130",
+   "menace",
+   "ACF-011"
+  ],
+  [
+   "EVR-AML-T0135",
+   "menace",
+   "ACF-011"
+  ],
+  [
+   "EVR-AML-T0131",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0134",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0053",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0080",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0081",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0083",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0084",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0086",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0098",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0099",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0100",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0101",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0103",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0110",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0121",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0133",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "EVR-AML-T0145",
+   "menace",
+   "ACF-012"
+  ],
+  [
+   "MES-001",
+   "atténue",
+   "EVR-AML-T0051",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-001",
+   "atténue",
+   "EVR-AML-T0054",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-001",
+   "atténue",
+   "EVR-AML-T0068",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-001",
+   "atténue",
+   "EVR-AML-T0093",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-002",
+   "atténue",
+   "EVR-AML-T0020",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-002",
+   "atténue",
+   "EVR-AML-T0059",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-004",
+   "atténue",
+   "EVR-AML-T0024",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-004",
+   "atténue",
+   "EVR-AML-T0029",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-004",
+   "atténue",
+   "EVR-AML-T0034",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-004",
+   "atténue",
+   "EVR-AML-T0046",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-007",
+   "atténue",
+   "EVR-AML-T0020",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-007",
+   "atténue",
+   "EVR-AML-T0059",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-009",
+   "atténue",
+   "EVR-AML-T0138",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-012",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-012",
+   "atténue",
+   "EVR-AML-T0101",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-016",
+   "atténue",
+   "EVR-AML-T0015",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-016",
+   "atténue",
+   "EVR-AML-T0051",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-016",
+   "atténue",
+   "EVR-AML-T0054",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-017",
+   "atténue",
+   "EVR-AML-T0010",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-017",
+   "atténue",
+   "EVR-AML-T0018",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-017",
+   "atténue",
+   "EVR-AML-T0147",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-017",
+   "atténue",
+   "EVR-AML-T0148",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-025",
+   "atténue",
+   "EVR-AML-T0025",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-025",
+   "atténue",
+   "EVR-AML-T0035",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-025",
+   "atténue",
+   "EVR-AML-T0044",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-025",
+   "atténue",
+   "EVR-AML-T0144",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-003",
+   "atténue",
+   "EVR-AML-T0053",
+   {
+    "origine": "Proposition à valider"
+   }
+  ],
+  [
+   "MES-003",
+   "atténue",
+   "EVR-AML-T0130",
+   {
+    "origine": "Proposition à valider"
+   }
+  ]
+ ]
+}
