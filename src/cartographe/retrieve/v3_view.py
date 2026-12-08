@@ -1,15 +1,18 @@
-"""src/cartographe/retrieve/v3_view.py — Adaptateur V3 unifié.
+"""src/cartographe/retrieve/v3_view.py — Adaptateur V3 épuré.
 
-Relie le moteur déterministe & Graph-Driven de Cartographe (4 802 nœuds, 13 référentiels,
-VLM/OCR RAM, Qwen3.5 + filet anti-hallucination R1-R9) à l'interface unifiée V3 :
-- Artefact graphe Cytoscape 6 familles (Charte VONA : Socle, Événement, Mesure, Acteur, Actif, Pilotage)
-- Vue « Ontologie complète » (123 concepts typés + arêtes SUBCLASS_OF)
-- Vue « Traitement » en 5 colonnes reliées par courbes de Bézier SVG interactives au survol.
+Aligne la sortie du moteur déterministe & Graph-Driven (4 802 nœuds, 13 référentiels,
+VLM/OCR RAM, Qwen3.5 + filet anti-hallucination R1-R9) sur l'expérience visuelle minimaliste V2 :
+- Graphe artefact aéré (12–18 nœuds à fort signal, 6 familles VONA)
+- Vue « Ontologie complète » (123 concepts typés)
+- Vue « Traitement » granulaire en 5 colonnes reliées par courbes de Bézier :
+  01 Découpage (mots réels) → 02 Normalisation → 03 Correspondance & Règles (dont exclusions)
+  → 04 Parcours du graphe (1–2 sauts) → 05 Réponse & Contrôle post-LLM.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
 
 from cartographe.models import AnalyzeResponse, Family, NodeBase, ReviewStatus
@@ -19,21 +22,21 @@ V3_FAMILIES: dict[str, dict[str, str]] = {
     "socle": {
         "key": "socle",
         "label": "Socle",
-        "hint": "Lois, articles & exigences",
+        "hint": "Lois & exigences",
         "color": "#5D9A54",
         "forme": "cut-rectangle",
     },
     "evenement": {
         "key": "evenement",
         "label": "Événement redouté",
-        "hint": "Risques, attaques & vulnérabilités",
+        "hint": "Risques & vulnérabilités",
         "color": "#9882B9",
         "forme": "triangle",
     },
     "mesure": {
         "key": "mesure",
         "label": "Mesure",
-        "hint": "Parades & objectifs de contrôle",
+        "hint": "Parades & contrôles",
         "color": "#89BD57",
         "forme": "round-rectangle",
     },
@@ -47,14 +50,14 @@ V3_FAMILIES: dict[str, dict[str, str]] = {
     "actif": {
         "key": "actif",
         "label": "Actif",
-        "hint": "Systèmes, briques IA & données",
+        "hint": "Systèmes IA & données",
         "color": "#B6D1A7",
         "forme": "hexagon",
     },
     "pilotage": {
         "key": "pilotage",
         "label": "Pilotage",
-        "hint": "Sanctions, échéances & exceptions",
+        "hint": "Sanctions & échéances",
         "color": "#E2EDD0",
         "forme": "diamond",
     },
@@ -86,51 +89,37 @@ EDGE_LABELS_FR: dict[str, str] = {
     "CONTAINS": "contient",
     "REFERENCES": "référence",
     "REFINES": "précise",
-    "OWNS": "porte",
-    "OPERATES": "opère",
-    "USES": "utilise",
-    "PROCESSES": "traite",
-    "EXPOSES": "expose",
-    "COVERS": "couvre",
     "PROTECTS": "protège",
     "PRESCRIBES": "prescrit",
-    "MEASURED_BY": "mesuré par",
-    "DOCUMENTED_BY": "documenté par",
 }
 
 PROP_LABELS_FR: dict[str, str] = {
     "sensitivity_level": "Sensibilité",
-    "sensitivity_schema": "Grille sensibilité",
     "role_in_lifecycle": "Rôle technique",
     "liability_scope": "Périmètre responsabilité",
     "key_articles": "Articles clés",
     "role_label": "Rôle acteur",
     "entity_type": "Type d'entité",
-    "mitigable": "Atténuable techniquement",
+    "mitigable": "Atténuable",
     "prohibited_article": "Article d'interdiction",
     "severity": "Sévérité",
     "gravity": "Gravité",
     "likelihood": "Vraisemblance",
-    "impl_type": "Nature de mesure",
-    "defense_layer": "Couche de défense",
+    "impl_type": "Nature",
+    "defense_layer": "Couche",
     "framework": "Référentiel",
-    "evidence_format": "Format de preuve",
-    "max_amount_eur": "Plafond amende (€)",
-    "max_turnover_percent": "Plafond CA mondial (%)",
+    "evidence_format": "Preuve",
+    "max_amount_eur": "Plafond amende",
+    "max_turnover_percent": "Plafond CA",
     "sanction_article": "Article sanction",
     "milestone_date": "Échéance",
     "regulation": "Texte",
     "exception_condition": "Condition d'exception",
-    "exception_defeasible": "Défaisable",
-    "planning_capability": "Planification autonome",
+    "planning_capability": "Planification",
     "tool_use": "Appel d'outils",
-    "memory": "Mémoire",
     "autonomy_level": "Autonomie",
-    "granularity": "Granularité",
-    "force": "Force normative",
-    "defeasible": "Qualification défaisable",
-    "article": "Article",
-    "lifecycle_phase": "Phase cycle de vie",
+    "defeasible": "Défaisable",
+    "lifecycle_phase": "Phase",
 }
 
 REFERENTIEL_SHORT: dict[str, str] = {
@@ -146,9 +135,27 @@ REFERENTIEL_SHORT: dict[str, str] = {
     "nist-800-53-r5": "NIST 800-53 r5",
     "mitre-d3fend": "MITRE D3FEND",
     "nist-cyber-ai-profile": "NIST Cyber AI",
-    "iso-42001": "ISO/IEC 42001 (pointeur R9)",
-    "ontology": "Ontologie Cartographe",
+    "iso-42001": "ISO/IEC 42001 (R9)",
+    "ontology": "Ontologie",
 }
+
+STOPWORDS_FR = {
+    "le", "la", "les", "un", "une", "des", "du", "de", "d", "l", "et", "ou", "en", "au", "aux",
+    "a", "à", "par", "pour", "sur", "dans", "avec", "sans", "sous", "vers", "chez", "ce", "cet",
+    "cette", "ces", "son", "sa", "ses", "notre", "nos", "votre", "vos", "mon", "ma", "mes",
+    "je", "tu", "il", "elle", "nous", "vous", "ils", "elles", "on", "qui", "que", "quoi", "dont",
+    "est", "sont", "sommes", "avons", "avez", "ont", "fait", "faire", "peut", "peuvent", "etre",
+    "être", "si", "mais", "donc", "car", "ni", "ne", "pas", "plus", "très", "tres", "aussi",
+    "ainsi", "qu", "quel", "quels", "quelle", "quelles", "comment", "pourquoi", "quand", "ya",
+    "estce", "tout", "tous", "toute", "toutes", "propre", "deja", "déjà", "place", "cela", "ca",
+    "ça", "comme", "via", "entre", "leurs", "leur", "meme", "même", "autres", "autre", "afin",
+}
+
+
+def _norm(s: str) -> str:
+    s = unicodedata.normalize("NFD", (s or "").lower())
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
 def _repo_nodes(repo: GraphRepo | None) -> dict[str, NodeBase]:
@@ -175,9 +182,8 @@ def _format_prop_value(key: str, val: Any) -> Any:
 def _format_node_props(node: NodeBase | None) -> list[dict[str, Any]]:
     if node is None:
         return []
-    raw = node.family_attributes()
     out: list[dict[str, Any]] = []
-    for k, v in raw.items():
+    for k, v in node.family_attributes().items():
         if k in ("description", "title", "number", "name", "platforms"):
             continue
         out.append({
@@ -185,7 +191,7 @@ def _format_node_props(node: NodeBase | None) -> list[dict[str, Any]]:
             "label": PROP_LABELS_FR.get(k, k.replace("_", " ").capitalize()),
             "value": _format_prop_value(k, v),
         })
-    return out[:10]
+    return out[:9]
 
 
 def _trust_label(node: NodeBase | None) -> tuple[str, str]:
@@ -203,13 +209,9 @@ def _node_desc(node: NodeBase | None, fallback: str = "") -> str:
         return fallback
     sid = node.provenance.source_id or ""
     if sid.startswith("iso-") and node.text and len(node.text) > 180:
-        # R9 : ne jamais exposer de texte payant ISO brut
-        return node.definition or f"Pointeur structurant {node.provenance.source_ref or node.label_fr} (texte soumis à licence ISO)."
-    txt = (node.definition or node.text or fallback or "").strip()
-    txt = re.sub(r"\s+", " ", txt)
-    if len(txt) > 360:
-        txt = txt[:360].rsplit(" ", 1)[0] + "…"
-    return txt
+        return node.definition or f"Pointeur structurant {node.provenance.source_ref or node.label_fr} (norme sous licence ISO)."
+    txt = re.sub(r"\s+", " ", (node.definition or node.text or fallback or "").strip())
+    return (txt[:340].rsplit(" ", 1)[0] + "…") if len(txt) > 340 else txt
 
 
 def build_ontology_graph(repo: GraphRepo | None) -> dict[str, Any]:
@@ -226,9 +228,10 @@ def build_ontology_graph(repo: GraphRepo | None) -> dict[str, Any]:
             "id": n.id,
             "fam": fam,
             "label": n.label_fr or n.id.rsplit(":", 1)[-1],
-            "kind": n.kind,
+            "full_label": n.label_fr or n.id,
             "desc": _node_desc(n),
             "source": REFERENTIEL_SHORT.get(n.provenance.source_id, n.provenance.source_id),
+            "referentiel": n.provenance.source_id,
             "source_ref": n.provenance.source_ref or "",
             "source_url": n.provenance.source_url or "",
             "trust": trust_code,
@@ -250,16 +253,11 @@ def build_ontology_graph(repo: GraphRepo | None) -> dict[str, Any]:
                 "label": EDGE_LABELS_FR.get(etype, etype.lower()),
                 "type": etype,
             })
-    return {
-        "families": V3_FAMILIES,
-        "nodes": nodes_out,
-        "edges": edges_out,
-    }
+    return {"families": V3_FAMILIES, "nodes": nodes_out, "edges": edges_out}
 
 
 def _safe_dom_id(prefix: str, raw: str) -> str:
-    slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", raw)[:48]
-    return f"{prefix}_{slug}"
+    return f"{prefix}_{re.sub(r'[^a-zA-Z0-9_-]+', '_', raw)[:42]}"
 
 
 def build_v3_payload(
@@ -269,7 +267,7 @@ def build_v3_payload(
     used_vlm: bool = False,
     attached_filename: str | None = None,
 ) -> dict[str, Any]:
-    """Transforme une AnalyzeResponse complète en artefact graphe VONA + trace 5 colonnes Bézier."""
+    """Produit un artefact graphe aéré (12–18 nœuds) + la trace granulaire 5 colonnes (façon v2)."""
     nodes_map = _repo_nodes(repo)
     edges_list = _repo_edges(repo)
     rr = resp.reasoning_report or {}
@@ -283,80 +281,71 @@ def build_v3_payload(
     role_profile = rr.get("role_profile") or {}
     scenarios = resp.risk_scenarios or []
 
-    # Indexer les items retournés dans par_referentiel pour conserver titres FR, extraits, raisons & scores
     items_by_id: dict[str, tuple[str, Any]] = {}
-    bucket_names = (
+    buckets = (
         "obligations_exigences", "risques_techniques_attaque", "vulnerabilites",
         "dommages", "mesures", "objectifs_controle", "recommandations_methodes", "sanctions_echeances",
     )
     for pr in resp.par_referentiel:
-        for bn in bucket_names:
+        for bn in buckets:
             for it in getattr(pr, bn, []) or []:
                 items_by_id.setdefault(it.id, (pr.referentiel, it))
 
     graph_scores: dict[str, float] = {gn.id: float(gn.score or 0.0) for gn in (resp.graph.nodes or [])}
     graph_nodes_by_id = {gn.id: gn for gn in (resp.graph.nodes or [])}
 
-    # --- 1. Sélection des nœuds pour l'artefact graphe (clairs, connectés, sans spaghetti) ---
+    # --- 1. Sélection aérée du graphe artefact (max ~17 nœuds lisibles : 5 entrées, 8 réponses, 4 contexte) ---
     entree_ids: list[str] = []
     reponse_ids: list[str] = []
     contexte_ids: list[str] = []
     reason_by_id: dict[str, str] = {}
 
-    # 1a. Points d'entrée (rôle + concepts ancrés de la saisie)
     if role_profile.get("node_id") and role_profile["node_id"] in nodes_map:
         nid = role_profile["node_id"]
         entree_ids.append(nid)
-        reason_by_id[nid] = f"Rôle acteur identifié : {role_profile.get('role_label', '')}"
+        reason_by_id[nid] = f"Rôle détecté : {role_profile.get('role_label', '')}"
 
     for ent in resp.situation.entities:
         if ent.concept_id and ent.anchor_status in ("exact", "approx") and ent.concept_id not in entree_ids:
             entree_ids.append(ent.concept_id)
-            reason_by_id[ent.concept_id] = f"Ancré depuis « {ent.text} » ({ent.anchor_status})"
+            reason_by_id[ent.concept_id] = f"Terme « {ent.text} » ({ent.anchor_status})"
+        if len(entree_ids) >= 5:
+            break
 
-    for gn in resp.graph.nodes:
-        if gn.is_input_entity and gn.id not in entree_ids and len(entree_ids) < 10:
-            entree_ids.append(gn.id)
-            reason_by_id.setdefault(gn.id, "Entité détectée dans votre architecture")
-
-    entree_ids = entree_ids[:9]
     entree_set = set(entree_ids)
 
-    # 1b. Nœuds « Réponse » (obligations prouvées, menaces des scénarios, mesures prioritaires)
-    def _add_resp(nid: str | None, reason: str) -> None:
-        if not nid or nid in entree_set or nid in reponse_ids or len(reponse_ids) >= 16:
+    def _add_resp(nid: str | None, reason: str, cap: int = 9) -> None:
+        if not nid or nid in entree_set or nid in reponse_ids or len(reponse_ids) >= cap:
             return
         if nid in nodes_map or nid in items_by_id or nid in graph_nodes_by_id:
             reponse_ids.append(nid)
             reason_by_id[nid] = reason
 
-    for r in rules[:6]:
-        _add_resp(r.get("node_id"), f"Obligation retenue ({r.get('article_ref', 'AI Act')}) : {r.get('condition_matched', '')}")
-    for sc in scenarios[:5]:
-        for sn in (sc.get("source_nodes") or [])[:2]:
-            _add_resp(sn.get("id"), f"Menace prouvée : {sc.get('title', '')[:85]}")
-    for a in actions[:6]:
-        _add_resp(a.get("node_id"), f"Action prioritaire {a.get('code', '')} [{a.get('priority', 'P1')} · {a.get('owner', '')}]")
+    for r in rules[:3]:
+        _add_resp(r.get("node_id"), f"Obligation {r.get('article_ref', 'AI Act')} · {r.get('effective_date') or 'applicable'}")
+    for sc in scenarios[:3]:
+        sn0 = (sc.get("source_nodes") or [None])[0]
+        if sn0:
+            _add_resp(sn0.get("id"), f"Risque prouvé : {sc.get('title', '')[:75]}")
+    for a in actions[:3]:
+        _add_resp(a.get("node_id"), f"Mesure {a.get('priority', 'P1')} ({a.get('owner', '')})")
 
-    # Compléter avec les meilleurs nœuds traversés (utile pour questions réglementaires pures / recherche)
-    if len(reponse_ids) < 8:
-        sorted_gn = sorted(
-            [gn for gn in resp.graph.nodes if not gn.is_input_entity and gn.id not in entree_set],
+    if len(reponse_ids) < 6:
+        for gn in sorted(
+            [g for g in resp.graph.nodes if not g.is_input_entity and g.id not in entree_set],
             key=lambda g: g.score,
             reverse=True,
-        )
-        for gn in sorted_gn:
-            _add_resp(gn.id, f"Nœud pertinent retenu par traversée (score {round(gn.score, 2)})")
-            if len(reponse_ids) >= 12:
+        ):
+            _add_resp(gn.id, f"Retenu par parcours du graphe (score {round(gn.score, 2)})")
+            if len(reponse_ids) >= 8:
                 break
 
     reponse_set = set(reponse_ids)
     core_set = entree_set | reponse_set
 
-    # 1c. Nœuds « Contexte » (voisins 1 saut reliés aux points d'entrée ou réponses)
-    edge_candidates: list[tuple[str, str, str, bool]] = []
-    for ge in resp.graph.edges:
-        edge_candidates.append((ge.source, ge.type, ge.target, bool(ge.is_unreviewed)))
+    edge_candidates: list[tuple[str, str, str, bool]] = [
+        (ge.source, ge.type, ge.target, bool(ge.is_unreviewed)) for ge in resp.graph.edges
+    ]
     if edges_list:
         for e in edges_list:
             if e.source_id in core_set or e.target_id in core_set:
@@ -371,26 +360,22 @@ def build_v3_payload(
         elif tgt in core_set and s not in core_set and (s in nodes_map or s in graph_nodes_by_id):
             neighbor_freq[s] = neighbor_freq.get(s, 0) + 1
 
-    # Privilégier les voisins qui relient ≥ 2 nœuds du cœur ou qui sont des sanctions/jalons/concepts
-    ranked_ctx = sorted(
+    for nid, freq in sorted(
         neighbor_freq.items(),
         key=lambda kv: (kv[1], 1 if kv[0].startswith("concept:") else 0, graph_scores.get(kv[0], 0.0)),
         reverse=True,
-    )
-    for nid, freq in ranked_ctx[:10]:
+    )[:4]:
         contexte_ids.append(nid)
-        reason_by_id.setdefault(nid, f"Contexte relié à {freq} élément(s) de la réponse")
+        reason_by_id.setdefault(nid, f"Relié à {freq} nœud(s) de la réponse")
 
     all_ids = entree_ids + reponse_ids + contexte_ids
     all_set = set(all_ids)
 
-    # Construire la liste des nœuds enrichis
     v3_nodes: list[dict[str, Any]] = []
     for nid in all_ids:
         n = nodes_map.get(nid)
         gn = graph_nodes_by_id.get(nid)
         ref_id, item = items_by_id.get(nid, (None, None))
-
         if n is not None:
             fam_v3 = FAMILY_TO_V3.get(n.family.value, "socle")
             label = (item.title if item else n.label_fr) or nid
@@ -413,8 +398,7 @@ def build_v3_payload(
             continue
 
         role = "entree" if nid in entree_set else ("reponse" if nid in reponse_set else "contexte")
-        # Raccourcir proprement les labels très longs pour Cytoscape
-        short_lbl = label if len(label) <= 56 else (label[:54].rsplit(" ", 1)[0] + "…")
+        short_lbl = label if len(label) <= 44 else (label[:42].rsplit(" ", 1)[0] + "…")
         v3_nodes.append({
             "id": nid,
             "fam": fam_v3,
@@ -433,7 +417,6 @@ def build_v3_payload(
             "reason": reason_by_id.get(nid, ""),
         })
 
-    # Construire les arêtes entre nœuds visibles (dédupliquées)
     v3_edges: list[dict[str, Any]] = []
     seen_edges: set[tuple[str, str, str]] = set()
     for s, etype, tgt, is_unrev in edge_candidates:
@@ -450,7 +433,6 @@ def build_v3_payload(
                 "unreviewed": is_unrev,
             })
 
-    # Garantir qu'aucun nœud « réponse » majeur ne flotte isolé si un lien logique existe vers un point d'entrée
     connected_nodes = {e["source"] for e in v3_edges} | {e["target"] for e in v3_edges}
     if entree_ids:
         hub = entree_ids[0]
@@ -460,253 +442,224 @@ def build_v3_payload(
                 lbl = "menace" if fam == "evenement" else ("protège" if fam == "mesure" else "s'applique à")
                 v3_edges.append({"source": nid, "target": hub, "type": "CONTEXT_LINK", "label": lbl, "unreviewed": False})
 
-    # --- 2. Vue « Traitement » : 5 colonnes réelles reliées par courbes de Bézier SVG ---
+    # Puces cliquables clés pour le chat (inline, style v2 minimaliste)
+    key_chips = [
+        {
+            "id": vn["id"],
+            "label": vn["label"],
+            "fam": vn["fam"],
+            "color": V3_FAMILIES[vn["fam"]]["color"],
+            "role": vn["role"],
+        }
+        for vn in v3_nodes
+        if vn["role"] == "reponse"
+    ][:6]
+
+    # --- 2. Vue « Traitement » granulaire façon v2 : 5 colonnes reliées mot → concept → règle → graphe → réponse ---
     links: list[dict[str, str]] = []
 
     def _link(de: str, vers: str, cls: str = "", coul: str = "#4a5449") -> None:
         links.append({"de": de, "vers": vers, "cls": cls, "coul": coul})
 
-    # Col 01 : Entrée & Sécurité (Texte, VLM/OCR RAM, Sas anti-injection, Périmètre)
-    words_count = len(re.findall(r"[\w'-]+", user_text or ""))
-    c1: list[dict[str, Any]] = [
-        {
-            "id": "c1_input",
-            "title": "Saisie utilisateur en RAM (R8)",
-            "subtitle": f"{words_count} mots · mode {resp.situation.mode}",
-            "detail": (user_text[:115] + "…") if len(user_text) > 115 else user_text,
-            "status": "garde",
-            "fam": "actif",
-            "reason": "Zéro écriture disque · zéro log",
-        },
-        {
-            "id": "c1_sec",
-            "title": "Sas sécurité & périmètre",
-            "subtitle": "Anti-injection OWASP LLM01 + filtre R2",
-            "detail": "Hors périmètre détecté" if resp.situation.contexte.get("out_of_scope") else "Entrée assainie · périmètre IA × Cyber",
-            "status": "elimine" if resp.situation.contexte.get("out_of_scope") else "garde",
-            "fam": "mesure",
-            "reason": "Hors périmètre (R2)" if resp.situation.contexte.get("out_of_scope") else "Aucune injection bloquante",
-        },
-    ]
+    # Extraire les vrais mots de la saisie utilisateur (hors bloc document joint long)
+    prompt_head = user_text.split("\n\n[Support d'architecture joint")[0].strip()
+    raw_words = re.findall(r"[\wÀ-ÿ'-]+", prompt_head)[:26]
+
+    # Indexer les termes reconnus depuis les entités ancrées + composants + rôle
+    anchor_lookup: list[tuple[str, str, str, str]] = []  # (norm_term, concept_id, label, origin)
+    for ent in resp.situation.entities:
+        if ent.concept_id and ent.anchor_status in ("exact", "approx"):
+            anchor_lookup.append((_norm(ent.text), ent.concept_id, ent.concept_label or ent.text, ent.anchor_status))
+    for ev in gde:
+        lbl = (ev.get("concept_labels") or [ev.get("component", "")])[0]
+        for kw in re.findall(r"[a-z0-9]+", _norm(f"{ev.get('component','')} {lbl}")):
+            if len(kw) >= 3:
+                anchor_lookup.append((kw, ev.get("component", ""), lbl, "ontologie"))
+
+    # Col 01 : Découpage (vrais mots de la question + badge VLM si schéma joint)
+    c1: list[dict[str, Any]] = []
+    c2: list[dict[str, Any]] = []
+    c2_by_target: dict[str, str] = {}  # target_label -> c2 card id
+    kept_tokens = 0
+
     if attached_filename or used_vlm:
         c1.append({
-            "id": "c1_doc",
-            "title": "Lecture multimodale en RAM",
-            "subtitle": "Vision locale VLM + OCR" if used_vlm else "Extraction documentaire en RAM",
-            "detail": attached_filename or "Schéma d'architecture analysé",
+            "id": "j_doc",
+            "kind": "token",
+            "title": f"📎 {attached_filename or 'Schéma joint'}",
             "status": "garde",
             "fam": "actif",
-            "reason": "Flux & boîtes extraits en local" if used_vlm else "Texte extrait en RAM",
+            "subtitle": "VLM + OCR en RAM (R8)" if used_vlm else "Extrait en RAM (R8)",
         })
-
-    # Col 02 : Fiche Système & Ontologie (6 familles typées)
-    c2: list[dict[str, Any]] = []
-    role_lbl = exec_sum.get("role") or role_profile.get("role_label") or fs.get("actor_role") or "À préciser"
-    c2.append({
-        "id": "c2_role",
-        "title": f"Acteur : {role_lbl}",
-        "subtitle": f"Organisation : {fs.get('org_type', 'non précisée')}",
-        "detail": ", ".join((role_profile.get("key_articles") or [])[:5]) or "Profil acteur ontologique",
-        "status": "garde",
-        "fam": "acteur",
-        "reason": "Rôle identifié depuis la fiche système",
-    })
-    _link("c1_input", "c2_role", "", "#89BD57")
-    _link("c1_sec", "c2_role", "", "#4a5449")
-
-    # Composants + preuves Graph-Driven (sensibilité C3/C4, TARGETS/MITIGATES)
-    gde_by_comp = {ev.get("component"): ev for ev in gde}
-    shown_c2_ids: list[str] = ["c2_role"]
-    for comp in (fs.get("components") or [])[:4]:
-        ev = gde_by_comp.get(comp) or {}
-        cid = _safe_dom_id("c2_comp", comp)
-        lbls = ev.get("concept_labels") or [comp]
-        sens = ev.get("sensitivity_level") or ""
-        t_cnt = int(ev.get("targets_count") or 0)
-        m_cnt = int(ev.get("mitigates_count") or 0)
         c2.append({
-            "id": cid,
-            "title": lbls[0],
-            "subtitle": f"Actif · {'Sensibilité ' + sens if sens else 'Ontologie 6 familles'}",
-            "detail": f"{t_cnt} menaces TARGETS · {m_cnt} mesures MITIGATES" if (t_cnt or m_cnt) else "Concept Système IA ancré",
+            "id": "n_doc",
+            "title": "Schéma d'architecture analysé",
+            "origin": "VLM" if used_vlm else "OCR",
+            "subtitle": "Composants & flux lecture/écriture" if used_vlm else "Libellés extraits",
             "status": "garde",
             "fam": "actif",
-            "reason": "Ancré dans l'ontologie typée",
         })
-        shown_c2_ids.append(cid)
-        _link("c1_input", cid, "", "#B6D1A7")
-        if attached_filename or used_vlm:
-            _link("c1_doc", cid, "", "#9882B9")
+        _link("j_doc", "n_doc", "", "#9882B9")
 
-    # Ancres exactes supplémentaires si peu de composants techniques (ex: question réglementaire pure)
-    if len(c2) < 3:
-        for ent in resp.situation.entities[:4]:
-            if ent.anchor_status in ("exact", "approx"):
-                cid = _safe_dom_id("c2_ent", ent.concept_id or ent.text)
-                if any(x["id"] == cid for x in c2):
-                    continue
-                n_ent = nodes_map.get(ent.concept_id or "")
-                fam = FAMILY_TO_V3.get(n_ent.family.value, "socle") if n_ent else "socle"
-                c2.append({
-                    "id": cid,
-                    "title": ent.concept_label or ent.text,
-                    "subtitle": f"{V3_FAMILIES[fam]['label']} · ancrage {ent.anchor_status}",
-                    "detail": f"Terme source : « {ent.text} »",
-                    "status": "garde",
-                    "fam": fam,
-                    "reason": f"Ancrage {ent.anchor_status} (R3)",
-                })
-                shown_c2_ids.append(cid)
-                _link("c1_input", cid, "", V3_FAMILIES[fam]["color"])
-
-    for nc in (resp.coverage.concepts_non_couverts or [])[:2]:
-        cid = _safe_dom_id("c2_nc", str(nc.get("text", "nc")))
-        c2.append({
-            "id": cid,
-            "title": str(nc.get("text", "Terme non couvert")),
-            "subtitle": "Non couvert dans l'ontologie (R3)",
-            "detail": "Signalé en toute transparence",
-            "status": "elimine",
-            "fam": "socle",
-            "reason": "Non ancré (zéro invention)",
+    seen_norm: set[str] = set()
+    for i, w in enumerate(raw_words):
+        nw = _norm(w)
+        is_stop = len(nw) < 3 or nw in STOPWORDS_FR
+        jid = f"j_{i}"
+        c1.append({
+            "id": jid,
+            "kind": "token",
+            "title": w,
+            "status": "vide" if is_stop else "token",
+            "fam": "actif",
         })
-        _link("c1_input", cid, "drop", "#3a4239")
+        if is_stop or nw in seen_norm:
+            continue
+        seen_norm.add(nw)
+        # Chercher une correspondance dans l'ontologie / la fiche système
+        matched = None
+        for term, cid, clbl, orig in anchor_lookup:
+            if nw == term or (len(nw) >= 4 and (nw in term.split() or term in nw)):
+                matched = (cid, clbl, orig)
+                break
+        nid_c2 = f"n_{i}"
+        if matched:
+            kept_tokens += 1
+            cid_ref, clbl, orig = matched
+            c2.append({
+                "id": nid_c2,
+                "title": f"{w} → {clbl}",
+                "origin": orig,
+                "status": "garde",
+                "fam": "actif",
+            })
+            c2_by_target.setdefault(cid_ref, nid_c2)
+            c2_by_target.setdefault(_norm(clbl), nid_c2)
+            _link(jid, nid_c2, "", "#89BD57")
+        elif len(c2) < 12:
+            c2.append({
+                "id": nid_c2,
+                "title": w,
+                "origin": "ignoré",
+                "subtitle": "hors vocabulaire ontologique",
+                "status": "elimine",
+                "fam": "socle",
+            })
+            _link(jid, nid_c2, "drop", "#3a4239")
 
-    # Col 03 : Raisonnement Graph-Driven (0 IA — règles retenues + exclusions explicites + angles morts)
+    if not c2:
+        c2.append({"id": "n_0", "title": "Contexte analysé", "origin": "règles", "status": "garde", "fam": "actif"})
+
+    first_active_c2 = next((x["id"] for x in c2 if x["status"] == "garde"), c2[0]["id"])
+
+    # Col 03 : Correspondance Ontologie & Règles Graph-Driven (dont exclusions explicites !)
     c3: list[dict[str, Any]] = []
-    qual_id = "c3_qual"
-    c3.append({
-        "id": qual_id,
-        "title": rr.get("qualification_label") or exec_sum.get("qualification_hint") or "Qualification indicative",
-        "subtitle": f"Mode {resp.display_mode} · 0 IA générative",
-        "detail": (rr.get("compliance_posture") or "")[:120],
-        "status": "intention",
-        "fam": "pilotage",
-        "reason": "Raisonnement déterministe (R7)",
-    })
-    _link("c2_role", qual_id, "", "#E2EDD0")
+    c3_active: list[str] = []
+    for vn in [x for x in v3_nodes if x["role"] == "entree"][:4]:
+        cid = _safe_dom_id("c3_e", vn["id"])
+        c3.append({
+            "id": cid,
+            "node_id": vn["id"],
+            "title": vn["label"],
+            "subtitle": f"{V3_FAMILIES[vn['fam']]['label']} · point d'entrée",
+            "status": "garde",
+            "fam": vn["fam"],
+            "score": vn["score"] or 1.0,
+            "max_score": 1.0,
+            "reason": vn["reason"] or "Ancré dans l'ontologie",
+        })
+        c3_active.append(cid)
+        src_c2 = c2_by_target.get(vn["id"]) or c2_by_target.get(_norm(vn["label"])) or first_active_c2
+        _link(src_c2, cid, "", V3_FAMILIES[vn["fam"]]["color"])
 
-    c3_active_ids: list[str] = [qual_id]
-    for idx, r in enumerate(rules[:4]):
-        rid = f"c3_rule_{idx}"
+    for idx, r in enumerate(rules[:3]):
+        rid = f"c3_r_{idx}"
         c3.append({
             "id": rid,
-            "title": f"{r.get('article_ref', 'AI Act')} — {(r.get('title_fr') or '').split('—')[-1].strip()[:48]}",
-            "subtitle": r.get("effective_date") or "Applicable",
-            "detail": (r.get("condition_matched") or "")[:90],
+            "node_id": r.get("node_id") or "",
+            "title": f"{r.get('article_ref', 'AI Act')} — {(r.get('title_fr') or '').split('—')[-1].strip()[:40]}",
+            "subtitle": r.get("effective_date") or "Règle Graph-Driven",
             "status": "garde",
             "fam": "socle",
-            "reason": f"Statut : {r.get('compliance_status', 'a_verifier')}",
+            "reason": r.get("condition_matched", "")[:70],
         })
-        c3_active_ids.append(rid)
-        _link("c2_role", rid, "", "#5D9A54")
+        c3_active.append(rid)
+        _link(first_active_c2, rid, "", "#5D9A54")
 
-    for idx, bs in enumerate(blind_spots[:2]):
-        bid = f"c3_bs_{idx}"
-        c3.append({
-            "id": bid,
-            "title": "Angle mort sur contrôle existant",
-            "subtitle": "Détecté par croisement architecture",
-            "detail": bs[:110],
-            "status": "garde",
-            "fam": "evenement",
-            "reason": "Surface exposée malgré contrôle partiel",
-        })
-        c3_active_ids.append(bid)
-        if len(shown_c2_ids) > 1:
-            _link(shown_c2_ids[1], bid, "", "#9882B9")
-
-    for idx, ex in enumerate(excluded[:3]):
-        xid = f"c3_excl_{idx}"
+    for idx, ex in enumerate(excluded[:2]):
+        xid = f"c3_x_{idx}"
         c3.append({
             "id": xid,
-            "title": "Articles volontairement écartés",
-            "subtitle": "Exclusion logique tracée",
-            "detail": ex[:115],
+            "title": "Écarté par règle de rôle",
+            "subtitle": ex[:95],
             "status": "elimine",
             "fam": "socle",
-            "reason": "Écarté du graphe (hors rôle / contexte)",
+            "reason": "Exclu (hors rôle)",
         })
-        _link("c2_role", xid, "drop", "#3a4239")
+        _link(first_active_c2, xid, "drop", "#3a4239")
 
-    # Col 04 : Traversée du Graphe Officiel (4 802 nœuds, 13 référentiels)
+    # Col 04 : Parcours du graphe (1–2 sauts sur les 4 802 nœuds / 13 référentiels)
     c4: list[dict[str, Any]] = []
     c4_ids: list[str] = []
-    max_sc = max((x["score"] for x in v3_nodes if x["role"] == "reponse"), default=1.0) or 1.0
-    for vn in [x for x in v3_nodes if x["role"] == "reponse"][:6]:
+    resp_nodes = [x for x in v3_nodes if x["role"] == "reponse"][:6]
+    max_sc = max((x["score"] for x in resp_nodes), default=1.0) or 1.0
+    for idx, vn in enumerate(resp_nodes):
         tid = _safe_dom_id("c4_n", vn["id"])
         c4.append({
             "id": tid,
             "node_id": vn["id"],
             "title": vn["label"],
             "subtitle": f"{vn['source']} · {vn['trust_label']}",
-            "detail": vn["reason"] or vn["source_ref"],
             "status": "garde",
             "fam": vn["fam"],
             "score": vn["score"],
             "max_score": max_sc,
-            "reason": f"Retenu · {vn['source_ref'] or vn['source']}",
+            "reason": vn["reason"] or vn["source_ref"],
         })
         c4_ids.append(tid)
-        # Relier depuis le raisonnement ou un composant
-        src_link = c3_active_ids[min(1, len(c3_active_ids) - 1)] if vn["fam"] == "socle" else (
-            shown_c2_ids[min(1, len(shown_c2_ids) - 1)] if len(shown_c2_ids) > 1 else qual_id
-        )
-        _link(src_link, tid, "", V3_FAMILIES[vn["fam"]]["color"])
+        parent_c3 = c3_active[idx % len(c3_active)] if c3_active else first_active_c2
+        _link(parent_c3, tid, "", V3_FAMILIES[vn["fam"]]["color"])
 
-    # Col 05 : Réponse & Contrôle Post-LLM (R1/R4/R6/R7)
+    # Col 05 : Réponse & Filet anti-hallucination
     c5: list[dict[str, Any]] = [
         {
-            "id": "c5_llm",
-            "title": "Synthèse IA locale + Filet R1–R7",
-            "subtitle": "Rédaction sur dossier fermé · liste blanche",
-            "detail": "Toute référence absente du graphe est automatiquement purgée avant affichage.",
-            "status": "garde",
-            "fam": "mesure",
-            "reason": "Vérification déterministe post-LLM",
-        },
-        {
             "id": "c5_final",
-            "title": "Réponse livrée au Chat & Artefact",
-            "subtitle": f"{len(v3_nodes)} nœuds · {len(v3_edges)} relations · {len(resp.par_referentiel)} référentiels",
-            "detail": "",
-            "items": [
-                f"[{a.get('priority', 'P1')}] {a.get('title_fr', '')[:62]}"
-                for a in actions[:4]
-            ] or [vn["label"] for vn in v3_nodes if vn["role"] == "reponse"][:4],
+            "title": "Réponse envoyée au chat",
+            "subtitle": f"Artefact : {len(v3_nodes)} nœuds · {len(v3_edges)} relations · {len(resp.par_referentiel)} référentiels",
+            "items": [vn["label"] for vn in resp_nodes[:5]],
             "status": "final",
             "fam": "mesure",
-            "reason": "Prêt pour comité & simulation What-If",
-        },
+            "reason": "Synthèse locale contrôlée sur liste blanche (R1–R7)",
+        }
     ]
     for tid in c4_ids:
-        _link(tid, "c5_llm", "", "#89BD57")
-    _link("c5_llm", "c5_final", "", "#89BD57")
+        _link(tid, "c5_final", "", "#89BD57")
 
     return {
         "families": V3_FAMILIES,
+        "key_chips": key_chips,
+        "excluded_note": excluded[0] if excluded else "",
         "graph": {
             "nodes": v3_nodes,
             "edges": v3_edges,
-            "title": rr.get("qualification_label") or exec_sum.get("qualification_hint") or "Cartographie de la réponse",
+            "title": rr.get("qualification_label") or exec_sum.get("qualification_hint") or "Graphe de la réponse",
         },
         "traitement": {
             "stats": {
-                "mots": words_count,
+                "mots": len(raw_words),
+                "termes": kept_tokens,
                 "ancres": resp.coverage.exact + resp.coverage.approx,
                 "regles": len(rules),
                 "exclusions": len(excluded),
                 "noeuds": len(v3_nodes),
-                "referentiels": len(resp.par_referentiel),
                 "vlm": used_vlm,
-                "mode": resp.display_mode,
             },
             "columns": [
-                {"num": "01", "titre": "Entrée & Sécurité", "desc": "Texte/schéma en RAM (R8), sas anti-injection & périmètre.", "cards": c1},
-                {"num": "02", "titre": "Ontologie (6 familles)", "desc": "Modélisation en Acteur, Actif, Événement, Mesure, Socle, Pilotage.", "cards": c2},
-                {"num": "03", "titre": "Raisonnement (0 IA)", "desc": "Règles Graph-Driven, jalons Omnibus, exclusions tracées & angles morts.", "cards": c3},
-                {"num": "04", "titre": "Traversée 4 802 nœuds", "desc": "Chemins causaux sur 13 référentiels officiels & confiance R4.", "cards": c4},
-                {"num": "05", "titre": "Réponse & Filet R1–R7", "desc": "Synthèse locale contrôlée sur liste blanche + artefact graphe.", "cards": c5},
+                {"num": "01", "titre": "Découpage", "desc": "Mots de la question (mots vides écartés) et schéma en RAM.", "cards": c1},
+                {"num": "02", "titre": "Normalisation", "desc": "Rapprochement vers l'ontologie 6 familles & fiche système.", "cards": c2},
+                {"num": "03", "titre": "Ontologie & Règles", "desc": "Points d'entrée, règles AI Act Omnibus & exclusions de rôle.", "cards": c3},
+                {"num": "04", "titre": "Parcours du graphe", "desc": "1–2 sauts sur 4 802 nœuds (13 référentiels) & confiance R4.", "cards": c4},
+                {"num": "05", "titre": "Réponse", "desc": "Synthèse locale contrôlée (liste blanche R1–R7) + graphe.", "cards": c5},
             ],
             "links": links,
         },

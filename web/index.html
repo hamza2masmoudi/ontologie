@@ -1,43 +1,39 @@
 <!doctype html>
 <html lang="fr">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cartographe v3 — Ontologie IA × Cyber</title>
-  <link rel="stylesheet" href="/static/style.css?v=v3-20261208">
+  <title>Cartographe v3 — Ontologie sécurité de l'IA</title>
+  <link rel="stylesheet" href="/static/style.css?v=v3-clean-20261208">
   <script src="/static/vendor/cytoscape.min.js"></script>
 </head>
+
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="titre" id="brand-reset" role="button" tabindex="0" title="Nouvelle analyse">Cartographe</span>
-      <span class="tag">v3 · 6 familles · 13 référentiels</span>
-      <span class="tag tag-r7">Aide à l'analyse, pas un avis juridique</span>
+      <span class="titre" id="brand-reset" role="button" tabindex="0" title="Nouvelle conversation">Cartographe</span>
+      <span class="tag">v3 · ontologie</span>
     </div>
 
-    <nav class="tabs" role="tablist" aria-label="Vues principales">
+    <nav class="tabs" role="tablist" aria-label="Vues">
       <button type="button" class="tab active" data-vue="chat" role="tab" aria-selected="true">Chat</button>
       <button type="button" class="tab" data-vue="traitement" role="tab" aria-selected="false">Traitement</button>
     </nav>
 
     <div class="spacer">
-      <button type="button" id="btn-new-chat" class="top-link" hidden>Nouvelle analyse</button>
-      <a href="/flux" class="top-link" target="_blank" rel="noopener">Flux explicatif</a>
-      <a href="/methode" class="top-link" target="_blank" rel="noopener">Méthodologie</a>
-      <span id="badge-llm" class="badge-llm">Moteur local…</span>
+      <button type="button" id="btn-new-chat" class="lien-btn" hidden>Nouvelle</button>
+      <span id="badge-llm" class="badge-llm">Règles locales</span>
     </div>
   </header>
 
-  <!-- VUE 1 : CHAT (+ artefact graphe ontologique en split-screen à droite) -->
+  <!-- VUE 1 : CHAT (+ artefact graphe à droite quand ouvert) -->
   <main id="vue-chat" class="vue vue-chat">
     <section class="chat">
       <div id="messages" class="messages">
         <div class="accueil" id="accueil">
-          <h1>Interroger l'ontologie IA × Cyber</h1>
-          <p>
-            Décrivez votre architecture ou joignez un schéma (.png, .pdf, .pptx) : le moteur déterministe croise
-            <strong>4 802 nœuds officiels</strong>, génère le graphe ontologique à droite et trace chaque étape dans <strong>Traitement</strong>.
-          </p>
+          <h1>Interroger l'ontologie</h1>
+          <p>Pose une question ou joins un schéma : la réponse arrive dans le chat, avec son graphe de connaissances et son traitement étape par étape.</p>
         </div>
       </div>
 
@@ -46,34 +42,31 @@
 
         <div id="attached-doc-pill" class="attached-pill" hidden>
           <span id="attached-doc-label"></span>
-          <button type="button" id="btn-remove-doc" class="pill-x" aria-label="Retirer le document">&times;</button>
+          <button type="button" id="btn-remove-doc" class="pill-x" aria-label="Retirer">&times;</button>
         </div>
         <div id="input-error" class="input-error" hidden></div>
 
         <form id="composer" class="composer">
           <input type="file" id="doc-file-input" accept=".pptx,.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp,.svg,.drawio,.xml,.txt,.md,.yaml,.yml,.json" hidden>
-          <button type="button" id="btn-attach-doc" class="attach-btn" title="Joindre un schéma ou document (.png, .jpg, .pdf, .pptx, .svg, .drawio) — lu en RAM (VLM + OCR)">+</button>
-          <textarea id="saisie" rows="1" placeholder="Décrivez votre système IA, posez une question, ou simulez un changement (« Et si on passe en lecture seule ? »)…"></textarea>
+          <button type="button" id="btn-attach-doc" class="attach-btn" title="Joindre un schéma ou document (.png, .jpg, .pdf, .pptx) — lu en RAM (VLM + OCR)">+</button>
+          <textarea id="saisie" rows="1" placeholder="Pose une question sur l'ontologie ou décris ton architecture…"></textarea>
           <button type="submit" id="envoyer" class="send-btn" aria-label="Envoyer" disabled>↑</button>
         </form>
-        <div class="composer-foot">
-          <span>Local &amp; RAM uniquement (R8) · zéro saisie enregistrée</span>
-          <span id="composer-mode-hint">Entrée pour envoyer · Shift+Entrée nouvelle ligne</span>
-        </div>
+        <div class="composer-note">Aide à l'analyse, pas un avis juridique · Local &amp; mémoire vive uniquement</div>
       </div>
     </section>
 
     <aside id="artefact" class="artefact" hidden>
       <div class="art-head">
         <div class="art-titres">
-          <div class="art-kicker">Artefact · graphe ontologique (6 familles)</div>
+          <div class="art-kicker">Artefact · graphe de connaissances</div>
           <h2 id="art-titre">Graphe</h2>
           <div id="art-sous" class="art-sous"></div>
         </div>
         <div class="art-actions">
           <div class="seg" role="group" aria-label="Mode du graphe">
             <button type="button" class="seg-btn active" data-mode="reponse">Réponse</button>
-            <button type="button" class="seg-btn" data-mode="complet">Ontologie (123)</button>
+            <button type="button" class="seg-btn" data-mode="complet">Ontologie complète</button>
           </div>
           <button type="button" id="art-fermer" class="icone-btn" aria-label="Fermer l'artefact">&times;</button>
         </div>
@@ -86,28 +79,26 @@
         <div id="fiche" class="fiche" hidden></div>
       </div>
 
-      <div class="art-pied">
-        Cliquez sur un nœud pour ouvrir sa fiche (propriétés typées, source officielle &amp; résumé en français clair).
-      </div>
+      <div class="art-pied">Clique sur un nœud pour voir ses propriétés, sa source officielle et ses relations.</div>
     </aside>
   </main>
 
-  <!-- VUE 2 : TRAITEMENT (5 colonnes + courbes de Bézier SVG interactives au survol) -->
+  <!-- VUE 2 : TRAITEMENT (5 colonnes + courbes de Bézier SVG) -->
   <main id="vue-traitement" class="vue vue-traitement" hidden>
     <div class="tr-head">
       <div>
-        <h1 class="tr-titre">Traitement de la requête</h1>
-        <select id="historique" aria-label="Choisir une analyse de la session"></select>
+        <h1 class="tr-titre">Traitement de la question</h1>
+        <select id="historique" aria-label="Historique"></select>
       </div>
       <div id="tr-stats" class="tr-stats"></div>
     </div>
 
     <div class="tr-regles">
-      <span><b>01 Entrée</b> RAM uniquement (R8) · VLM local + OCR · sas anti-injection LLM01</span>
-      <span><b>02 Ontologie</b> 6 familles typées (Acteur, Actif, Événement, Mesure, Socle, Pilotage) · couverture R3</span>
-      <span><b>03 Raisonnement (0 IA)</b> Graph-Driven : dates Omnibus 2026/1744, Art. 99, exclusions de rôle tracées</span>
-      <span><b>04 Traversée</b> 4 802 nœuds · 6 560+ liens · 13 référentiels · confiance R4</span>
-      <span><b>05 Contrôle final</b> synthèse locale Qwen3.5 + liste blanche anti-hallucination (R1/R4/R6/R7)</span>
+      <span><b>Découpage</b> mots utiles extraits + schéma VLM/OCR en RAM</span>
+      <span><b>Ontologie</b> 6 familles typées (Acteur, Actif, Événement, Mesure, Socle, Pilotage)</span>
+      <span><b>Règles (0 IA)</b> Graph-Driven : dates Omnibus 2026/1744, Art. 99, exclusions de rôle tracées</span>
+      <span><b>Parcours</b> 4 802 nœuds · 6 560+ liens · 13 référentiels</span>
+      <span><b>Contrôle final</b> synthèse locale + liste blanche anti-hallucination (R1–R7)</span>
     </div>
 
     <div class="schema-scroll">
@@ -115,6 +106,7 @@
     </div>
   </main>
 
-  <script src="/static/app.js?v=v3-20261208"></script>
+  <script src="/static/app.js?v=v3-clean-20261208"></script>
 </body>
+
 </html>
