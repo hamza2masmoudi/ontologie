@@ -205,6 +205,14 @@ async def flux_page():
     raise HTTPException(status_code=404, detail="Page flux introuvable")
 
 
+@app.get("/comprendre", response_class=HTMLResponse, include_in_schema=False)
+async def comprendre_page():
+    page_file = settings.web_path.parent / "docs" / "comprendre_cartographe.html"
+    if page_file.exists():
+        return FileResponse(page_file)
+    raise HTTPException(status_code=404, detail="Page comprendre introuvable")
+
+
 @app.get("/v1/health", response_model=HealthResponse, tags=["System"])
 async def health(repo: GraphRepo = Depends(get_repo_dep), llm: LLMClient = Depends(get_llm_dep)):
     repo_ok = await repo.health_check()

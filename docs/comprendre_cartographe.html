@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cartographe — Comprendre la mécanique (de la démo à l'ontologie)</title>
+  <style>
+    :root {
+      --green-900: #046201;
+      --green-700: #307E2A;
+      --green-500: #5D9A54;
+      --green-400: #89BD57;
+      --green-200: #B6D1A7;
+      --green-100: #E2EDD0;
+      --violet-900: #6A4F9B;
+      --violet-700: #8168AA;
+      --violet-500: #9882B9;
+      --violet-300: #C7B5D8;
+      --violet-100: #DECEE7;
+      --amber: #E5A93C;
+      --ko: #E8743B;
+
+      --bg: #0A0D0A;
+      --surface: #111611;
+      --surface-2: #181E18;
+      --surface-3: #212821;
+      --line: #2A3229;
+      --line-2: #394338;
+      --ink: #FFFFFF;
+      --ink-2: #D4DBD3;
+      --ink-3: #99A398;
+      --ink-4: #687267;
+      --slab: "Roboto Slab", "Iowan Old Style", Georgia, serif;
+      --font: "Ubuntu", -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+      --mono: "Ubuntu Mono", "SF Mono", ui-monospace, Menlo, monospace;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.6 var(--font);
+      -webkit-font-smoothing: antialiased;
+      padding-left: 6px;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      width: 6px;
+      background: var(--green-900);
+      z-index: 40;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--green-400); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ---------- Topbar ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 12px 24px;
+      background: rgba(10, 13, 10, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title {
+      font-family: var(--slab); font-weight: 700; font-size: 18px;
+      padding-bottom: 2px; border-bottom: 2px solid var(--green-900);
+    }
+    .pill {
+      font-size: 11px; color: var(--ink-3);
+      border: 1px solid var(--line-2); border-radius: 99px; padding: 2px 10px;
+    }
+    .pill-green { color: var(--green-400); border-color: var(--green-700); }
+    .pill-violet { color: var(--violet-300); border-color: var(--violet-700); background: color-mix(in srgb, var(--violet-900) 22%, transparent); }
+
+    .stepper {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px;
+    }
+    .step-btn {
+      border: 0; background: transparent; color: var(--ink-3);
+      padding: 5px 12px; border-radius: 7px; font-size: 12.5px; transition: all .15s;
+    }
+    .step-btn:hover { color: var(--ink); }
+    .step-btn.active { background: var(--green-900); color: #fff; font-weight: 600; }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2);
+      border-radius: 8px; padding: 5px 12px; font-size: 12.5px; transition: all .15s;
+    }
+    .btn:hover { border-color: var(--green-500); color: var(--ink); }
+    .btn-primary {
+      background: var(--green-900); border-color: var(--green-700); color: #fff; font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--green-700); }
+
+    /* ---------- Conteneur principal ---------- */
+    .wrap {
+      max-width: 1180px; margin: 0 auto; padding: 28px 24px 72px;
+      display: flex; flex-direction: column; gap: 28px;
+    }
+
+    /* Mode Présentation (1 étape à la fois) vs Vue complète */
+    body.mode-slides .chapter { display: none; }
+    body.mode-slides .chapter.active { display: block; animation: fadeUp .25s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ---------- Chapitres ---------- */
+    .chapter {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 26px 28px 28px;
+      position: relative;
+    }
+    .ch-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+    }
+    .ch-kicker {
+      font-family: var(--mono); font-size: 11.5px; color: var(--green-400);
+      text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px;
+    }
+    .ch-title {
+      font-family: var(--slab); font-size: 25px; font-weight: 700; margin: 0 0 6px; line-height: 1.25;
+    }
+    .ch-lead { color: var(--ink-2); margin: 0; max-width: 780px; font-size: 15px; }
+
+    .callout {
+      background: color-mix(in srgb, var(--violet-900) 16%, var(--surface-2));
+      border: 1px solid var(--violet-700); border-left: 4px solid var(--violet-500);
+      border-radius: 12px; padding: 13px 16px; margin: 14px 0;
+    }
+    .callout.green {
+      background: color-mix(in srgb, var(--green-900) 18%, var(--surface-2));
+      border-color: var(--green-700); border-left-color: var(--green-400);
+    }
+    .callout-label {
+      font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--violet-300); margin-bottom: 4px; font-weight: 700;
+    }
+    .callout.green .callout-label { color: var(--green-400); }
+    .callout p { margin: 0; color: var(--ink); font-size: 14.5px; }
+
+    /* Grilles */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 13px;
+      padding: 16px 18px;
+    }
+    .card h3 { font-family: var(--slab); font-size: 16px; margin: 0 0 8px; color: var(--ink); }
+    .card p { margin: 0; color: var(--ink-2); font-size: 13.8px; }
+
+    /* ---------- Couche 1 : Démo & Fil conducteur ---------- */
+    .story-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px;
+    }
+    @media (max-width: 900px) { .story-strip { grid-template-columns: 1fr; } }
+    .story-step {
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+      padding: 14px 15px; position: relative; transition: border-color .15s;
+    }
+    .story-step:hover { border-color: var(--green-500); }
+    .story-num {
+      font-family: var(--mono); font-size: 11px; color: var(--green-400); margin-bottom: 4px;
+    }
+    .story-step b { display: block; font-family: var(--slab); font-size: 15px; margin-bottom: 5px; }
+    .story-step span { font-size: 13px; color: var(--ink-3); }
+
+    .demo-preview {
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; margin-top: 16px;
+    }
+    @media (max-width: 860px) { .demo-preview { grid-template-columns: 1fr; } }
+    .bubble-q {
+      align-self: flex-end; background: var(--surface-3); border-radius: 14px 14px 4px 14px;
+      padding: 10px 14px; font-size: 14px; color: var(--ink); margin-bottom: 12px;
+      border: 1px solid var(--line-2);
+    }
+    .bubble-a {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+      font-size: 13.8px; color: var(--ink-2);
+    }
+    .bubble-a strong { color: var(--ink); }
+    .mini-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+      padding: 2px 9px; border-radius: 99px;
+      background: color-mix(in srgb, var(--c) 15%, transparent);
+      border: 1px solid color-mix(in srgb, var(--c) 42%, transparent);
+      color: var(--ink);
+    }
+    .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+
+    /* ---------- Couche 2 : Schéma de pensée animé ---------- */
+    .thought-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .thought-flow {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+    }
+    @media (max-width: 960px) { .thought-flow { grid-template-columns: 1fr; } }
+    .t-col {
+      background: var(--bg); border: 1.5px solid var(--line); border-radius: 13px;
+      padding: 13px 13px 15px; transition: all .22s ease; opacity: .55;
+    }
+    .t-col.active {
+      opacity: 1; border-color: var(--green-400);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--green-400) 40%, transparent);
+      background: color-mix(in srgb, var(--green-900) 10%, var(--surface-2));
+    }
+    .t-col.done { opacity: .95; border-color: var(--line-2); }
+    .t-num { font-family: var(--mono); font-size: 11px; color: var(--green-400); }
+    .t-col h4 { font-family: var(--slab); font-size: 14px; margin: 3px 0 6px; }
+    .t-col p { font-size: 12.2px; color: var(--ink-3); margin: 0 0 10px; line-height: 1.4; }
+    .tok-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tok {
+      font-family: var(--mono); font-size: 11.5px; padding: 2px 7px; border-radius: 6px;
+      background: var(--surface-3); color: var(--ink); border: 1px solid var(--line-2);
+    }
+    .tok.drop { color: var(--ink-4); text-decoration: line-through; background: transparent; border-color: transparent; }
+    .tok.intent { color: var(--violet-100); border-color: var(--violet-500); background: color-mix(in srgb, var(--violet-900) 28%, transparent); }
+    .tok.ok { color: var(--green-100); border-color: var(--green-500); background: color-mix(in srgb, var(--green-900) 28%, transparent); }
+    .tok.excl { color: var(--ko); border: 1px dashed var(--line-2); background: transparent; }
+
+    .no-ai-badge {
+      display: inline-block; font-family: var(--mono); font-size: 10px; padding: 1px 6px;
+      border-radius: 4px; margin-bottom: 6px;
+      background: color-mix(in srgb, var(--green-900) 25%, transparent);
+      color: var(--green-400); border: 1px solid var(--green-700);
+    }
+    .ai-badge {
+      display: inline-block; font-family: var(--mono); font-size: 10px; padding: 1px 6px;
+      border-radius: 4px; margin-bottom: 6px;
+      background: color-mix(in srgb, var(--violet-900) 25%, transparent);
+      color: var(--violet-300); border: 1px solid var(--violet-700);
+    }
+
+    /* ---------- Couche 3 : L'Ontologie expliquée simplement ---------- */
+    .analogy-box {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: stretch;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 880px) { .analogy-box { grid-template-columns: 1fr; } }
+
+    .seg {
+      display: inline-flex; background: var(--surface-3); border: 1px solid var(--line);
+      border-radius: 9px; padding: 3px; gap: 3px;
+    }
+    .seg-btn {
+      border: 0; background: transparent; color: var(--ink-3); padding: 5px 13px;
+      border-radius: 7px; font-size: 12.5px; font-weight: 500;
+    }
+    .seg-btn.active { background: var(--green-900); color: #fff; }
+
+    .fam-grid {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 14px 0;
+    }
+    @media (max-width: 960px) { .fam-grid { grid-template-columns: repeat(2, 1fr); } }
+    .fam-card {
+      text-align: left; background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px;
+      padding: 12px; transition: all .15s;
+    }
+    .fam-card:hover { border-color: var(--c); }
+    .fam-card.active {
+      border-color: var(--c);
+      background: color-mix(in srgb, var(--c) 12%, var(--surface-2));
+    }
+    .fam-top { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+    .fam-card b { font-size: 13px; color: var(--ink); }
+    .fam-card small { display: block; font-size: 11.5px; color: var(--ink-3); line-height: 1.35; }
+
+    .fam-detail {
+      background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 12px;
+      padding: 16px 18px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px;
+    }
+    @media (max-width: 860px) { .fam-detail { grid-template-columns: 1fr; } }
+    .rel-chain {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+      background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+      font-size: 13px;
+    }
+    .rel-arrow { font-family: var(--mono); font-size: 11.5px; color: var(--green-400); }
+
+    .build-steps {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px;
+    }
+    @media (max-width: 860px) { .build-steps { grid-template-columns: 1fr; } }
+    .build-step {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 15px;
+    }
+    .build-step .b-num { font-family: var(--mono); font-size: 11px; color: var(--green-400); margin-bottom: 4px; }
+    .build-step b { display: block; font-family: var(--slab); font-size: 15px; margin-bottom: 6px; }
+    .build-step p { font-size: 13px; color: var(--ink-2); margin: 0; }
+
+    /* ---------- Couche 4 : Vectorisation (rappel!) & RAG ---------- */
+    .gps-box {
+      display: grid; grid-template-columns: 1fr 1.05fr; gap: 18px; margin-top: 14px; align-items: stretch;
+    }
+    @media (max-width: 880px) { .gps-box { grid-template-columns: 1fr; } }
+    .gps-canvas {
+      background: var(--bg); border: 1px solid var(--line-2); border-radius: 13px;
+      padding: 14px; position: relative; min-height: 245px;
+    }
+    .gps-canvas svg { width: 100%; height: 225px; display: block; }
+    .phrase-btns { display: flex; flex-direction: column; gap: 8px; }
+    .phrase-btn {
+      text-align: left; background: var(--surface-2); border: 1.5px solid var(--line);
+      border-radius: 10px; padding: 10px 13px; transition: all .15s;
+    }
+    .phrase-btn:hover { border-color: var(--green-500); }
+    .phrase-btn.active { border-color: var(--green-400); background: color-mix(in srgb, var(--green-900) 18%, var(--surface-2)); }
+    .phrase-btn b { display: block; font-size: 13.5px; color: var(--ink); }
+    .phrase-btn small { font-size: 12px; color: var(--ink-3); }
+
+    .rag-compare {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px;
+    }
+    @media (max-width: 860px) { .rag-compare { grid-template-columns: 1fr; } }
+    .rag-col {
+      background: var(--bg); border: 1.5px solid var(--line); border-radius: 13px; padding: 18px;
+    }
+    .rag-col.bad { border-color: color-mix(in srgb, var(--ko) 45%, var(--line)); }
+    .rag-col.good {
+      border-color: var(--green-500);
+      background: color-mix(in srgb, var(--green-900) 10%, var(--bg));
+    }
+    .rag-col h3 { font-family: var(--slab); font-size: 16px; margin: 0 0 10px; }
+    .rag-col ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; color: var(--ink-2); }
+    .rag-col li strong { color: var(--ink); }
+
+    /* ---------- Couche 5 : Mémo 4 mots + Footer navigation ---------- */
+    .memo-card {
+      background: var(--bg); border: 1px solid var(--line-2); border-radius: 13px;
+      padding: 16px; border-top: 3px solid var(--c, var(--green-400));
+    }
+    .memo-card .m-tag { font-family: var(--mono); font-size: 11px; color: var(--c, var(--green-400)); text-transform: uppercase; }
+    .memo-card h3 { font-family: var(--slab); font-size: 16px; margin: 5px 0 6px; }
+    .memo-card p { font-size: 13.2px; color: var(--ink-2); margin: 0; }
+
+    .slide-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-top: 16px; margin-top: 18px; border-top: 1px solid var(--line);
+    }
+    .footer-note {
+      text-align: center; font-size: 12px; color: var(--ink-4); margin-top: 8px;
+    }
+  </style>
+</head>
+
+<body class="mode-slides">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">Cartographe</span>
+      <span class="pill pill-green">Comprendre en 5 étapes</span>
+    </div>
+
+    <nav class="stepper" aria-label="Étapes de présentation">
+      <button type="button" class="step-btn active" data-step="0">1. La démo</button>
+      <button type="button" class="step-btn" data-step="1">2. Schéma de pensée</button>
+      <button type="button" class="step-btn" data-step="2">3. C'est quoi une ontologie ?</button>
+      <button type="button" class="step-btn" data-step="3">4. Vectorisation &amp; RAG</button>
+      <button type="button" class="step-btn" data-step="4">5. Les 4 mots à retenir</button>
+    </nav>
+
+    <div class="top-actions">
+      <button type="button" id="toggle-mode" class="btn">Vue complète</button>
+      <a href="/" class="btn btn-primary">Ouvrir la démo ↗</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ==================== ÉTAPE 1 : LA DÉMO (À L'ENDROIT) ==================== -->
+    <section class="chapter active" data-chapter="0">
+      <div class="ch-head">
+        <div>
+          <div class="ch-kicker">Étape 01 · Partir du concret (ce que voit l'utilisateur)</div>
+          <h1 class="ch-title">J'interroge un assistant sur mes risques cyber &amp; IA — et j'obtiens une réponse prouvée</h1>
+          <p class="ch-lead">
+            Avant de parler de technique, on part du besoin métier : une équipe pose une question simple (ou dépose un schéma d'architecture) et reçoit un avis structuré, relié aux textes officiels — sans boîte noire.
+          </p>
+        </div>
+        <span class="pill pill-violet">Histoire « à l'endroit »</span>
+      </div>
+
+      <div class="demo-preview">
+        <div class="card">
+          <h3>Ce que fait l'utilisateur en 5 secondes</h3>
+          <div class="bubble-q">« Qu'est-ce que je risque si je mets des données RH dans une conversation ChatGPT ? »</div>
+          <div class="bubble-a">
+            <strong>Réponse claire, ancrée sur les textes :</strong><br>
+            Fuite de données personnelles et confidentielles vers un service tiers (<strong>OWASP LLM02</strong>), obligation de maîtrise et de sensibilisation des équipes déjà en vigueur (<strong>AI Act Art. 4</strong>), et cadrage RGPD à traiter en complément.
+            <div class="mini-chips">
+              <span class="chip" style="--c:#9882B9">LLM02 · Divulgation de données</span>
+              <span class="chip" style="--c:#5D9A54">Art. 4 · Maîtrise de l'IA</span>
+              <span class="chip" style="--c:#89BD57">Parade · Charte + filtre DLP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <h3>La promesse : démystifier l'IA</h3>
+            <p style="margin-bottom:10px;">
+              Face à une réponse d'IA générative classique, on ne sait jamais si elle <strong>sait</strong> ou si elle <strong>invente</strong>.
+            </p>
+            <p>
+              Ici, on peut ouvrir le capot immédiatement : derrière chaque réponse, il y a un <strong>cheminement visible</strong>, une <strong>carte structurée des connaissances</strong> (l'ontologie) et un <strong>contrôle final</strong>.
+            </p>
+          </div>
+          <div class="callout green" style="margin:14px 0 0;">
+            <div class="callout-label">Rappel express · 1re notion clé</div>
+            <p>
+              Pour relier vos mots de tous les jours aux textes techniques, l'outil utilise la <strong>vectorisation</strong> : une façon de traduire le sens d'une phrase en <em>coordonnées GPS</em>. On va y revenir deux fois pour que ça devienne limpide.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="story-strip">
+        <div class="story-step">
+          <div class="story-num">COUCHE 1 · SURFACE</div>
+          <b>La démo</b>
+          <span>Je pose ma question, j'ai ma réponse et son graphe cliquable.</span>
+        </div>
+        <div class="story-step">
+          <div class="story-num">COUCHE 2 · CHEMINEMENT</div>
+          <b>Le schéma de pensée</b>
+          <span>On ouvre l'onglet « Traitement » : voilà comment la réponse s'est construite.</span>
+        </div>
+        <div class="story-step">
+          <div class="story-num">COUCHE 3 · FONDATIONS</div>
+          <b>L'ontologie</b>
+          <span>La carte structurée qui rend ce raisonnement possible (expliquée sans jargon).</span>
+        </div>
+        <div class="story-step">
+          <div class="story-num">COUCHE 4 · MOTEUR</div>
+          <b>Vectorisation &amp; RAG</b>
+          <span>Pourquoi « juste mettre des PDF dans un RAG » ne suffit pas.</span>
+        </div>
+      </div>
+
+      <div class="slide-nav">
+        <span class="pill">Navigation : flèches ← / → du clavier</span>
+        <button type="button" class="btn btn-primary" data-goto="1">Ouvrir le capot : le schéma de pensée →</button>
+      </div>
+    </section>
+
+    <!-- ==================== ÉTAPE 2 : LE SCHÉMA DE PENSÉE ==================== -->
+    <section class="chapter" data-chapter="1">
+      <div class="ch-head">
+        <div>
+          <div class="ch-kicker">Étape 02 · Derrière la réponse (ce qui démystifie l'IA)</div>
+          <h2 class="ch-title">Derrière une réponse, il y a tout un schéma de pensée en 5 étapes</h2>
+          <p class="ch-lead">
+            Avant même qu'un modèle de langage n'écrive une seule phrase, l'outil décompose la question, écarte le bruit, applique des règles logiques sans IA et ne garde que des faits prouvés.
+          </p>
+        </div>
+        <div class="thought-bar" style="margin:0;">
+          <button type="button" id="btn-anim-flow" class="btn btn-primary">▶ Animer le trajet pas à pas</button>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:0;">
+        <div class="callout-label">Exemple suivi de bout en bout</div>
+        <p>« Qu'est-ce que je <strong>risque</strong> si je mets des <strong>données RH</strong> dans une conversation <strong>ChatGPT</strong> ? »</p>
+      </div>
+
+      <div class="thought-flow" id="thought-flow">
+        <div class="t-col active" data-tstep="0">
+          <span class="no-ai-badge">0 IA · Déterministe</span>
+          <div class="t-num">01 · DÉCOUPAGE</div>
+          <h4>On trie les mots</h4>
+          <p>Les mots purement grammaticaux sont barrés. Seuls les signaux porteurs passent.</p>
+          <div class="tok-list">
+            <span class="tok drop">Qu'est-ce</span>
+            <span class="tok drop">que</span>
+            <span class="tok drop">je</span>
+            <span class="tok intent">risque</span>
+            <span class="tok drop">si</span>
+            <span class="tok drop">mets</span>
+            <span class="tok ok">données</span>
+            <span class="tok ok">RH</span>
+            <span class="tok drop">dans</span>
+            <span class="tok ok">ChatGPT</span>
+          </div>
+        </div>
+
+        <div class="t-col" data-tstep="1">
+          <span class="no-ai-badge">0 IA · Carte + GPS</span>
+          <div class="t-num">02 · NORMALISATION</div>
+          <h4>On relie au vocabulaire métier</h4>
+          <p>Chaque mot gardé pointe vers une brique précise et identifie votre intention.</p>
+          <div class="tok-list">
+            <span class="tok intent">« risque » → Intention : Menaces</span>
+            <span class="tok ok">« ChatGPT » → Modèle génératif tiers</span>
+            <span class="tok ok">« données RH » → Données sensibles</span>
+          </div>
+        </div>
+
+        <div class="t-col" data-tstep="2">
+          <span class="no-ai-badge">0 IA · Règles exactes</span>
+          <div class="t-num">03 · RAISONNEMENT</div>
+          <h4>On garde &amp; on écarte</h4>
+          <p>Les articles qui ne vous concernent pas sont écartés explicitement — zéro mélange de rôles.</p>
+          <div class="tok-list">
+            <span class="tok ok">✓ Art. 4 (Maîtrise IA · en vigueur)</span>
+            <span class="tok excl">✕ Art. 50(2) écarté (pas d'audio/vidéo)</span>
+            <span class="tok excl">✕ Art. 53–55 écartés (pas fournisseur GPAI)</span>
+          </div>
+        </div>
+
+        <div class="t-col" data-tstep="3">
+          <span class="no-ai-badge">0 IA · Traversée graphe</span>
+          <div class="t-num">04 · SCÉNARIOS &amp; PARADES</div>
+          <h4>On suit les routes prouvées</h4>
+          <p>L'outil suit les liens entre votre actif, les menaces connues et les parades priorisées.</p>
+          <div class="tok-list">
+            <span class="tok intent">OWASP LLM02 · Exfiltration</span>
+            <span class="tok intent">MITRE AML.T0085 · Collecte</span>
+            <span class="tok ok">[P0] Charte + filtrage DLP</span>
+          </div>
+        </div>
+
+        <div class="t-col" data-tstep="4">
+          <span class="ai-badge">IA locale · Sous contrôle</span>
+          <div class="t-num">05 · RÉDACTION &amp; FILET</div>
+          <h4>L'IA rédige, le filet contrôle</h4>
+          <p>Le modèle local met en forme en français clair. Une liste blanche purge toute référence absente de la carte.</p>
+          <div class="tok-list">
+            <span class="tok ok">Liste blanche : Art. 4 · LLM02 · AML.T0085</span>
+            <span class="tok ok">Réponse + Graphe livrés</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout green" style="margin-top:16px;">
+        <div class="callout-label">Transition vers la couche suivante</div>
+        <p>
+          <strong>Question naturelle à ce stade :</strong> comment l'outil sait-il que <em>ChatGPT</em> est un <em>Modèle génératif</em>, que <em>LLM02</em> menace cet actif et que <em>Art. 53</em> ne s'applique pas ici ? <strong>Parce qu'il s'appuie sur une ontologie.</strong> Mais concrètement, c'est quoi une ontologie ?
+        </p>
+      </div>
+
+      <div class="slide-nav">
+        <button type="button" class="btn" data-goto="0">← 1. La démo</button>
+        <button type="button" class="btn btn-primary" data-goto="2">Descendre d'une couche : c'est quoi une ontologie ? →</button>
+      </div>
+    </section>
+
+    <!-- ==================== ÉTAPE 3 : C'EST QUOI UNE ONTOLOGIE ? ==================== -->
+    <section class="chapter" data-chapter="2">
+      <div class="ch-head">
+        <div>
+          <div class="ch-kicker">Étape 03 · Démystifier le mot « ontologie » (sans jargon)</div>
+          <h2 class="ch-title">Une ontologie, c'est le plan de métro officiel de votre domaine</h2>
+          <p class="ch-lead">
+            Le mot « ontologie » fait savant, mais l'idée est très simple : pour qu'une machine raisonne juste, on lui donne d'abord <strong>une carte rangée par catégories</strong> et <strong>les règles de circulation entre elles</strong>.
+          </p>
+        </div>
+        <div class="seg" role="group" aria-label="Angle d'explication">
+          <button type="button" class="seg-btn active" data-onto-tab="marche">Comment ça marche</button>
+          <button type="button" class="seg-btn" data-onto-tab="construit">Comment ça se construit</button>
+        </div>
+      </div>
+
+      <div class="analogy-box">
+        <div class="card">
+          <h3>En une phrase simple (sans mot compliqué)</h3>
+          <p style="font-size:15px; color:var(--ink); margin-bottom:10px;">
+            Une ontologie = <strong>des boîtes bien nommées</strong> (les <em>stations</em>) + <strong>des flèches qui disent qui fait quoi à qui</strong> (les <em>lignes</em>).
+          </p>
+          <p>
+            Dans un dossier Word ou PDF classique, tout est du texte plat : l'ordinateur ne sait pas la différence entre un <em>Déployeur</em>, une <em>Menace</em> et une <em>Sanction</em>. Dans notre ontologie, chaque élément connaît son <strong>rôle exact</strong> et ses <strong>voisins légitimes</strong>.
+          </p>
+        </div>
+        <div class="card" style="border-color:var(--green-700); background:color-mix(in srgb, var(--green-900) 12%, var(--surface-2));">
+          <h3>Dans Cartographe, concrètement</h3>
+          <p style="margin-bottom:8px;">Toute la sécurité et la conformité IA tiennent dans <strong>6 grandes familles visuelles</strong> :</p>
+          <p style="font-family:var(--mono); font-size:12.5px; color:var(--green-200);">
+            4 802 éléments officiels · 6 560+ liens prouvés · 12 référentiels (AI Act + Omnibus, OWASP, MITRE ATLAS, D3FEND, NIST…)
+          </p>
+        </div>
+      </div>
+
+      <!-- Onglet A : Comment ça marche (6 familles cliquables) -->
+      <div id="onto-marche">
+        <p style="font-size:13px; color:var(--ink-3); margin:0 0 6px;">Clique sur une des 6 familles pour voir un exemple concret et comment elle se relie aux autres :</p>
+        <div class="fam-grid" id="fam-grid"></div>
+        <div class="fam-detail" id="fam-detail"></div>
+      </div>
+
+      <!-- Onglet B : Comment ça se construit (3 étapes) -->
+      <div id="onto-construit" hidden>
+        <div class="build-steps">
+          <div class="build-step">
+            <div class="b-num">CONSTRUCTION · 01</div>
+            <b>On part uniquement des sources officielles</b>
+            <p>Texte consolidé AI Act + Digital Omnibus 2026/1744, catalogues OWASP LLM &amp; Agentic, MITRE ATLAS, MITRE D3FEND, NIST AI RMF &amp; 800-53. Chaque fiche garde son lien et son numéro d'article exact.</p>
+          </div>
+          <div class="build-step">
+            <div class="b-num">CONSTRUCTION · 02</div>
+            <b>On range chaque brique dans nos 6 familles</b>
+            <p>On ne jette pas les textes en vrac : un article devient un <em>Socle</em>, une échéance devient un <em>Pilotage</em>, un serveur MCP devient un <em>Actif (sensibilité C4)</em>, un rôle devient un <em>Acteur</em>.</p>
+          </div>
+          <div class="build-step">
+            <div class="b-num">CONSTRUCTION · 03</div>
+            <b>On trace les liens prouvés (les rails)</b>
+            <p>On relie explicitement : <em>telle menace</em> <strong>menace</strong> <em>tel actif</em>, <em>telle parade</em> <strong>atténue</strong> <em>telle menace</em>, <em>tel article</em> <strong>s'impose à</strong> <em>tel acteur</em>. Quand une loi change de date, on met à jour un seul nœud de la carte.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-nav">
+        <button type="button" class="btn" data-goto="1">← 2. Schéma de pensée</button>
+        <button type="button" class="btn btn-primary" data-goto="3">Comprendre la vectorisation &amp; le RAG →</button>
+      </div>
+    </section>
+
+    <!-- ==================== ÉTAPE 4 : VECTORISATION (RAPPEL) & RAG ==================== -->
+    <section class="chapter" data-chapter="3">
+      <div class="ch-head">
+        <div>
+          <div class="ch-kicker">Étape 04 · Répétition pédagogique (pour ancrer les concepts)</div>
+          <h2 class="ch-title">Je te rappelle la « vectorisation » — et pourquoi un RAG seul ne suffit pas</h2>
+          <p class="ch-lead">
+            Quand on entend « vectorisation » ou « RAG » pour la première fois, ça semble abstrait. En le revoyant une 2<sup>e</sup> fois avec un visuel concret, tout devient évident.
+          </p>
+        </div>
+        <span class="pill pill-green">2e rappel · Apprentissage par répétition</span>
+      </div>
+
+      <div class="callout green" style="margin-top:0;">
+        <div class="callout-label">Rappel en 10 secondes · C'est quoi la vectorisation ?</div>
+        <p>
+          <strong>Vectoriser un texte</strong>, c'est transformer son <em>sens</em> en <strong>coordonnées GPS</strong> sur une carte invisible. Deux phrases qui veulent dire la même chose — même avec des mots différents — atterrissent <strong>côte à côte</strong>. Un sujet hors-jeu atterrit à l'autre bout de la carte.
+        </p>
+      </div>
+
+      <div class="gps-box">
+        <div class="phrase-btns" id="gps-btns">
+          <button type="button" class="phrase-btn active" data-gps="0">
+            <b>1. « Données RH dans ChatGPT »</b>
+            <small>Mots courants, aucun jargon cyber.</small>
+          </button>
+          <button type="button" class="phrase-btn" data-gps="1">
+            <b>2. « Exfiltration de fiches de paie vers un LLM tiers »</b>
+            <small>Mots complètement différents… mais même sens → mêmes coordonnées GPS !</small>
+          </button>
+          <button type="button" class="phrase-btn" data-gps="2">
+            <b>3. « Recette de crêpes bretonnes »</b>
+            <small>Hors périmètre → coordonnées très éloignées, rejeté net.</small>
+          </button>
+          <div class="card" id="gps-explain" style="margin-top:4px; font-size:13px;"></div>
+        </div>
+
+        <div class="gps-canvas">
+          <div style="font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-bottom:4px;">CARTE GPS DU SENS (VECTORISATION SIMPLIFIÉE)</div>
+          <svg id="gps-svg" viewBox="0 0 460 220" aria-label="Carte GPS du sens"></svg>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:18px;">
+        <div class="callout-label">Et donc, un RAG, ce n'est pas juste « je mets des PDF dans un outil »</div>
+        <p>
+          Un <strong>RAG</strong> (<em>Retrieval-Augmented Generation</em>), c'est une IA qui va d'abord chercher des morceaux dans vos documents grâce à cette <strong>vectorisation (GPS)</strong> avant de répondre. C'est utile pour trouver vite — <strong>mais sans ontologie ni règles, ça reste aveugle</strong>.
+        </p>
+      </div>
+
+      <div class="rag-compare">
+        <div class="rag-col bad">
+          <h3 style="color:var(--ko);">RAG classique (PDF + vectorisation seule)</h3>
+          <ul>
+            <li>Découpe des PDF en paragraphes et cherche les plus « proches » par statistiques.</li>
+            <li><strong>Aveugle aux rôles :</strong> peut mélanger des obligations de <em>Fournisseur</em> dans une réponse pour un <em>Déployeur</em>.</li>
+            <li><strong>Aveugle aux angles morts :</strong> si vous dites « on a déjà du SSO », un RAG simple ne détecte pas que le SSO ne cloisonne pas les documents internes.</li>
+            <li><strong>Boîte noire :</strong> difficile de prouver pourquoi tel article a été retenu ou écarté.</li>
+          </ul>
+        </div>
+        <div class="rag-col good">
+          <h3 style="color:var(--green-400);">Cartographe (Vectorisation + Ontologie + Règles 0 IA)</h3>
+          <ul>
+            <li><strong>La vectorisation (GPS)</strong> aide à repérer rapidement les bons points d'entrée, même avec des synonymes.</li>
+            <li><strong>L'ontologie (carte routière)</strong> impose les vraies relations : quel rôle vous avez, quels actifs sont exposés, quelles parades atténuent quoi.</li>
+            <li><strong>Le moteur déterministe (0 IA)</strong> calcule les dates Omnibus, détecte les angles morts (SSO, seuil 10 000 €) et écarte explicitement les articles hors rôle.</li>
+            <li><strong>Le modèle local (Qwen3.5)</strong> ne fait que rédiger — sous liste blanche stricte.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="slide-nav">
+        <button type="button" class="btn" data-goto="2">← 3. C'est quoi une ontologie ?</button>
+        <button type="button" class="btn btn-primary" data-goto="4">Synthèse : les 4 mots à retenir →</button>
+      </div>
+    </section>
+
+    <!-- ==================== ÉTAPE 5 : LES 4 MOTS À RETENIR ==================== -->
+    <section class="chapter" data-chapter="4">
+      <div class="ch-head">
+        <div>
+          <div class="ch-kicker">Étape 05 · Ce que tout le monde retient en sortant de la salle</div>
+          <h2 class="ch-title">4 idées simples pour résumer toute l'architecture</h2>
+          <p class="ch-lead">
+            Pas besoin d'être spécialiste IA pour comprendre comment l'outil fonctionne : il suffit de retenir ces 4 briques, puis de rebasculer sur la démo en direct.
+          </p>
+        </div>
+        <a href="/" class="btn btn-primary">Rebasculer sur la démo ↗</a>
+      </div>
+
+      <div class="grid-4">
+        <div class="memo-card" style="--c:#89BD57;">
+          <div class="m-tag">01 · Le cheminement</div>
+          <h3>Schéma de pensée visible</h3>
+          <p>Chaque réponse est traçable dans l'onglet <strong>Traitement</strong> : mots gardés, mots barrés, règles appliquées et articles écartés.</p>
+        </div>
+        <div class="memo-card" style="--c:#B6D1A7;">
+          <div class="m-tag">02 · La carte métier</div>
+          <h3>Ontologie (6 familles)</h3>
+          <p>Un plan de métro officiel de la sécurité IA : <strong>4 802 éléments</strong> rangés par famille et <strong>6 560+ liens prouvés</strong> entre eux.</p>
+        </div>
+        <div class="memo-card" style="--c:#9882B9;">
+          <div class="m-tag">03 · Le GPS du sens</div>
+          <h3>Vectorisation + RAG</h3>
+          <p>La vectorisation rapproche les phrases de même sens, mais c'est l'ontologie qui évite les confusions d'un RAG « PDF seuls ».</p>
+        </div>
+        <div class="memo-card" style="--c:#5D9A54;">
+          <div class="m-tag">04 · La confiance</div>
+          <h3>IA locale sous contrôle</h3>
+          <p>Tout tourne en local et en mémoire vive (zéro fuite cloud). Le modèle rédige, la carte décide et la liste blanche contrôle.</p>
+        </div>
+      </div>
+
+      <div class="callout green" style="margin-top:20px;">
+        <div class="callout-label">Prêt pour la démonstration en direct</div>
+        <p>
+          Tu peux maintenant rebasculer sur <a href="/"><strong>Cartographe V3 (Chat + Graphe + Traitement)</strong></a> ou ouvrir la <a href="/flux"><strong>vue technique complète (/flux)</strong></a> pour les profils RSSI / Architectes.
+        </p>
+      </div>
+
+      <div class="slide-nav">
+        <button type="button" class="btn" data-goto="3">← 4. Vectorisation &amp; RAG</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn" data-goto="0">↺ Revenir au début</button>
+          <a href="/" class="btn btn-primary">Lancer la démo en direct ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">Cartographe · Aide à l'analyse, pas un avis juridique · Local &amp; mémoire vive uniquement</div>
+  </main>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const $$ = s => [...document.querySelectorAll(s)];
+
+    /* ---------- Navigation par étapes / vue complète ---------- */
+    let currentStep = 0;
+    const totalSteps = 5;
+
+    function goToStep(idx) {
+      currentStep = Math.max(0, Math.min(totalSteps - 1, idx));
+      $$('.step-btn').forEach(b => b.classList.toggle('active', +b.dataset.step === currentStep));
+      $$('.chapter').forEach(ch => ch.classList.toggle('active', +ch.dataset.chapter === currentStep));
+      if (!document.body.classList.contains('mode-slides')) {
+        $(`.chapter[data-chapter="${currentStep}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    $$('.step-btn').forEach(b => b.addEventListener('click', () => goToStep(+b.dataset.step)));
+    $$('[data-goto]').forEach(b => b.addEventListener('click', () => goToStep(+b.dataset.goto)));
+
+    $('#toggle-mode').addEventListener('click', () => {
+      const isSlides = document.body.classList.toggle('mode-slides');
+      $('#toggle-mode').textContent = isSlides ? 'Vue complète' : 'Mode présentation';
+      if (isSlides) goToStep(currentStep);
+    });
+
+    window.addEventListener('keydown', e => {
+      if (!document.body.classList.contains('mode-slides')) return;
+      if (e.key === 'ArrowRight') goToStep(currentStep + 1);
+      if (e.key === 'ArrowLeft') goToStep(currentStep - 1);
+    });
+
+    /* ---------- Étape 2 : Animation du schéma de pensée ---------- */
+    let flowTimer = null;
+    function runFlowAnimation() {
+      if (flowTimer) clearInterval(flowTimer);
+      const cols = $$('#thought-flow .t-col');
+      let k = 0;
+      const paint = () => {
+        cols.forEach((c, i) => {
+          c.classList.toggle('active', i === k);
+          c.classList.toggle('done', i < k);
+        });
+      };
+      paint();
+      flowTimer = setInterval(() => {
+        k++;
+        if (k >= cols.length) {
+          clearInterval(flowTimer);
+          flowTimer = null;
+          cols.forEach(c => { c.classList.add('done'); c.classList.remove('active'); });
+          cols[cols.length - 1].classList.add('active');
+          return;
+        }
+        paint();
+      }, 1150);
+    }
+    $('#btn-anim-flow').addEventListener('click', runFlowAnimation);
+    $$('#thought-flow .t-col').forEach(col => col.addEventListener('click', () => {
+      if (flowTimer) { clearInterval(flowTimer); flowTimer = null; }
+      const target = +col.dataset.tstep;
+      $$('#thought-flow .t-col').forEach((c, i) => {
+        c.classList.toggle('active', i === target);
+        c.classList.toggle('done', i < target);
+      });
+    }));
+
+    /* ---------- Étape 3 : Les 6 familles interactives de l'ontologie ---------- */
+    const FAMILIES = [
+      {
+        key: 'acteur', label: 'Acteur', hint: 'Qui agit ou porte la responsabilité', color: '#CCCCCC', forme: 'ellipse',
+        exemple: 'Déployeur (une banque qui utilise un outil IA), Fournisseur (celui qui le fabrique), DPO, RSSI.',
+        pourquoi: "Une loi ne s'applique jamais « dans le vide » : elle dépend de votre rôle exact. Un Déployeur n'a pas les mêmes obligations qu'un Fournisseur.",
+        chain: ['AI Act Art. 4', 'impose à', 'Déployeur', 'exploite', 'Assistant RAG'],
+      },
+      {
+        key: 'actif', label: 'Actif', hint: 'Ce que vous utilisez ou protégez', color: '#B6D1A7', forme: 'hexagon',
+        exemple: 'Base documentaire RAG (sensibilité C3), Serveur MCP en écriture (C4), Agent autonome, Données RH.',
+        pourquoi: "Permet de distinguer un simple chatbot d'un agent connecté en écriture à votre ERP — le niveau de risque n'a rien à voir.",
+        chain: ['Serveur MCP (C4)', '← menace', 'Injection indirecte (ASI01)', '← atténue', 'Moindre privilège'],
+      },
+      {
+        key: 'evenement', label: 'Événement redouté', hint: 'Ce qui peut mal tourner', color: '#9882B9', forme: 'triangle',
+        exemple: "Fuite de données RH (OWASP LLM02), détournement d'un agent via un email piégé (ASI01), angle mort sur le SSO.",
+        pourquoi: "Relié directement à vos briques réelles : l'outil ne cite pas une liste générique de risques, mais ceux qui menacent votre architecture.",
+        chain: ['Exfiltration RAG (LLM02)', 'menace', 'Index vectoriel (C3)', '← atténue', 'Cloisonnement ACL'],
+      },
+      {
+        key: 'mesure', label: 'Mesure', hint: 'Comment vous protéger concrètement', color: '#89BD57', forme: 'round-rectangle',
+        exemple: 'Cloisonnement ACL par utilisateur, liste blanche d’actions MCP, filtrage DLP, journalisation des appels.',
+        pourquoi: "Chaque mesure est reliée aux menaces précises qu'elle réduit — ce qui permet de prioriser P0 / P1 / P2.",
+        chain: ['Contrôle ACL (AML.M0022)', 'atténue', 'Exfiltration (LLM02)', 'protège', 'Base RAG (C3)'],
+      },
+      {
+        key: 'socle', label: 'Socle', hint: 'Les lois & textes officiels', color: '#5D9A54', forme: 'cut-rectangle',
+        exemple: 'AI Act Art. 4 (formation), Art. 26 (déployeur haut risque), Art. 50 (transparence), ISO 42001.',
+        pourquoi: "Chaque article porte ses conditions d'application : l'outil sait aussi prouver quels articles NE s'appliquent PAS à vous.",
+        chain: ['Art. 26 (AI Act)', 'impose à', 'Déployeur Haut Risque', 'échéance', '2 déc. 2027 (Omnibus)'],
+      },
+      {
+        key: 'pilotage', label: 'Pilotage', hint: 'Échéances, sanctions & gouvernance', color: '#E2EDD0', forme: 'diamond',
+        exemple: 'Échéance Omnibus (2 déc. 2027), plafond d’amende Art. 99 (jusqu’à 35 M€ / 7 % CA), qualification indicative.',
+        pourquoi: "Donne aux décideurs les jalons calendaires et les ordres de grandeur financiers pour arbitrer.",
+        chain: ['Pratique interdite (Art. 5)', 'sanctionné par', 'Art. 99(3) · 35 M€ / 7 %', 'en vigueur', '2 fév. 2025'],
+      },
+    ];
+
+    function svgShape(forme, c, s = 14) {
+      const m = {
+        'round-rectangle': `<rect x="1.5" y="2.5" width="9" height="7" rx="2.5" fill="${c}"/>`,
+        'ellipse': `<circle cx="6" cy="6" r="4.5" fill="${c}"/>`,
+        'diamond': `<polygon points="6,1 11,6 6,11 1,6" fill="${c}"/>`,
+        'triangle': `<polygon points="6,1.5 11,10.5 1,10.5" fill="${c}"/>`,
+        'cut-rectangle': `<polygon points="3.2,1.5 8.8,1.5 10.8,3.5 10.8,8.5 8.8,10.5 3.2,10.5 1.2,8.5 1.2,3.5" fill="${c}"/>`,
+        'hexagon': `<polygon points="3.5,1.5 8.5,1.5 11,6 8.5,10.5 3.5,10.5 1,6" fill="${c}"/>`,
+      }[forme];
+      return `<svg width="${s}" height="${s}" viewBox="0 0 12 12" aria-hidden="true">${m}</svg>`;
+    }
+
+    function renderFamilies(activeKey = 'acteur') {
+      $('#fam-grid').innerHTML = FAMILIES.map(f => `
+        <button type="button" class="fam-card ${f.key === activeKey ? 'active' : ''}" data-fam="${f.key}" style="--c:${f.color}">
+          <div class="fam-top">${svgShape(f.forme, f.color, 14)} <b>${f.label}</b></div>
+          <small>${f.hint}</small>
+        </button>
+      `).join('');
+      const f = FAMILIES.find(x => x.key === activeKey) || FAMILIES[0];
+      $('#fam-detail').innerHTML = `
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+            ${svgShape(f.forme, f.color, 16)}
+            <strong style="font-family:var(--slab); font-size:17px;">Famille « ${f.label} »</strong>
+          </div>
+          <p style="margin:0 0 8px; font-size:13.8px; color:var(--ink-2);"><strong>Exemples concrets :</strong> ${f.exemple}</p>
+          <p style="margin:0; font-size:13.5px; color:var(--ink-3);"><strong>À quoi ça sert :</strong> ${f.pourquoi}</p>
+        </div>
+        <div style="display:flex; flex-direction:column; justify-content:center; gap:8px;">
+          <div style="font-family:var(--mono); font-size:11px; color:var(--ink-3); text-transform:uppercase;">Exemple de route dans l'ontologie</div>
+          <div class="rel-chain">
+            <span class="tok ok">${f.chain[0]}</span>
+            <span class="rel-arrow">— ${f.chain[1]} →</span>
+            <span class="tok">${f.chain[2]}</span>
+            <span class="rel-arrow">— ${f.chain[3]} →</span>
+            <span class="tok intent">${f.chain[4]}</span>
+          </div>
+        </div>
+      `;
+      $$('#fam-grid .fam-card').forEach(b => b.addEventListener('click', () => renderFamilies(b.dataset.fam)));
+    }
+    renderFamilies('acteur');
+
+    $$('[data-onto-tab]').forEach(b => b.addEventListener('click', () => {
+      $$('[data-onto-tab]').forEach(x => x.classList.toggle('active', x === b));
+      const mode = b.dataset.ontoTab;
+      $('#onto-marche').hidden = mode !== 'marche';
+      $('#onto-construit').hidden = mode !== 'construit';
+    }));
+
+    /* ---------- Étape 4 : Radar interactif GPS du sens (Vectorisation) ---------- */
+    const GPS_SCENARIOS = [
+      {
+        x: 132, y: 74, label: 'Votre question (RH + ChatGPT)', color: '#89BD57',
+        explain: '<strong>Position GPS : zone « Fuite de données IA ».</strong> Même sans aucun terme technique, ses coordonnées tombent juste à côté de <em>OWASP LLM02 (Divulgation de données)</em> et <em>AI Act Art. 4</em>.',
+        links: [[132, 74, 178, 56], [132, 74, 152, 118]],
+      },
+      {
+        x: 158, y: 86, label: '« Exfiltration de fiches de paie »', color: '#9882B9',
+        explain: '<strong>Même zone GPS !</strong> Pourtant il n’y a presque aucun mot en commun avec la phrase n° 1. C’est toute la force de la <strong>vectorisation</strong> : elle comprend la proximité de sens, pas seulement les mots identiques.',
+        links: [[158, 86, 178, 56], [158, 86, 132, 74]],
+      },
+      {
+        x: 382, y: 174, label: '« Recette de crêpes bretonnes »', color: '#E8743B',
+        explain: '<strong>À l’autre bout de la carte :</strong> aucune proximité avec les zones IA / Cyber. Combiné au filtre de périmètre (R2), l’outil répond proprement qu’il ne traite pas ce sujet au lieu d’inventer.',
+        links: [],
+      },
+    ];
+
+    function renderGps(idx = 0) {
+      const sc = GPS_SCENARIOS[idx];
+      $$('#gps-btns .phrase-btn').forEach(b => b.classList.toggle('active', +b.dataset.gps === idx));
+      $('#gps-explain').innerHTML = sc.explain;
+      $('#gps-svg').innerHTML = `
+        <!-- Zones sémantiques -->
+        <circle cx="156" cy="84" r="68" fill="rgba(137,189,87,0.10)" stroke="#307E2A" stroke-dasharray="4 4"/>
+        <text x="84" y="26" fill="#89BD57" font-size="10.5" font-family="monospace">Zone : Fuite de données &amp; LLM</text>
+        <circle cx="335" cy="70" r="46" fill="rgba(152,130,185,0.09)" stroke="#6A4F9B" stroke-dasharray="4 4"/>
+        <text x="285" y="24" fill="#C7B5D8" font-size="10.5" font-family="monospace">Zone : Agents &amp; MCP</text>
+        <circle cx="382" cy="174" r="34" fill="rgba(232,116,59,0.09)" stroke="#6b3b24" stroke-dasharray="4 4"/>
+        <text x="330" y="214" fill="#E8743B" font-size="10" font-family="monospace">Zone : Hors périmètre</text>
+
+        <!-- Points fixes de l'ontologie -->
+        <circle cx="178" cy="56" r="5" fill="#9882B9"/><text x="187" y="60" fill="#D4DBD3" font-size="10.5">OWASP LLM02 (Fuite)</text>
+        <circle cx="152" cy="118" r="5" fill="#5D9A54"/><text x="161" y="122" fill="#D4DBD3" font-size="10.5">AI Act Art. 4</text>
+        <circle cx="335" cy="70" r="5" fill="#B6D1A7"/><text x="296" y="92" fill="#99A398" font-size="10">Serveur MCP / ASI01</text>
+
+        <!-- Liens de proximité -->
+        ${sc.links.map(([x1, y1, x2, y2]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${sc.color}" stroke-width="2" stroke-dasharray="4 3"/>`).join('')}
+
+        <!-- Point actif -->
+        <circle cx="${sc.x}" cy="${sc.y}" r="12" fill="${sc.color}" opacity="0.22"/>
+        <circle cx="${sc.x}" cy="${sc.y}" r="6.5" fill="${sc.color}" stroke="#FFFFFF" stroke-width="2"/>
+        <text x="${Math.min(sc.x + 12, 265)}" y="${sc.y - 10}" fill="#FFFFFF" font-size="11.5" font-weight="700">${sc.label}</text>
+      `;
+    }
+    $$('#gps-btns .phrase-btn').forEach(b => b.addEventListener('click', () => renderGps(+b.dataset.gps)));
+    renderGps(0);
+  </script>
+</body>
+</html>
