@@ -516,6 +516,64 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
     return f
 
 
+# Table unifiée de traçage (miroir exact des règles de extract_fact_sheet) :
+# permet à la vue Traitement de savoir EXACTEMENT quels mots/expressions de n'importe quel
+# prompt ont déclenché le moteur, sans liste manuelle figée par exemple.
+_TRACE_PATTERNS: list[tuple[str, str, str]] = [
+    # 1. Rôle acteur, organisation, juridiction & requalification Art. 25
+    ("role", "deployer", r"\b(déployeur|deployeur|déplo[iy]\w*|deplo[iy]\w*|achèt\w*|achet\w*|souscri\w*|utilis\w*|exploitant|deployer|deploying)\b"),
+    ("role", "provider", r"\b(fournisseur|éditeur|editeur|développ\w*|developp\w*|conçoi\w*|concev\w*|entraîn\w*|entrain\w*|construi\w*|provider|vendor|building|developing)\b"),
+    ("role", "importer", r"\b(importateur|importons|importer|eu\s+importer)\b"),
+    ("role", "distributor", r"\b(distributeur|revend\w*|distribuer|filiales?|proposons|distributor|resell\w*)\b"),
+    ("role", "art25", r"\b(marque\s+blanche|propre\s+marque|sous\s+notre\s+(?:nom|marque)|marque|white-?label|rebrand\w*)\b"),
+    ("role", "org", r"\b(banque|bancaire|assurance|assureur|mutuelle|fintech|hôpital|hopital|clinique|santé|médical\w*|ministère|mairie|collectivité|administration|entreprise|société|groupe|dsi|drh|soc|équipes?|collaborateurs?|développeurs?|clients?|salariés?|employés?|candidats?)\b"),
+    ("role", "jurisdiction", r"\b(france|française?|europe|européen\w*|union\s+européenne|américain\w*|hors\s+ue|non-?eu|international\w*)\b"),
+    # 2. Origine modèle & Shadow AI
+    ("comp:llm", "model_origin", r"\b(open-?weights?|auto-?hébergé\w*|on-?premise|self-?hosted|fine-?tun\w*|ré-?entraîn\w*|from\s+scratch|grand\s+public|tiers|ollama|vllm)\b"),
+    ("signal", "shadow_ai", r"\b(shadow\s*ai|copie\w*-?colle\w*|colle\w*|sans\s+gouvernance|sans\s+cadre|non\s+autorisé\w*|unauthorized\s+ai)\b"),
+    # 3. Composants techniques (exactement les 14 règles de extract_fact_sheet)
+    ("comp:llm", "llm", r"\b(llm|gpt\S*|chatgpt|copilot|llama|mistral|claude|qwen|gemini|ia\s+générative|gen\s*ai|generative\s+ai|génératif|gpai|modèle\s+de\s+langage|language\s+model|ia|assistant)\b"),
+    ("comp:chatbot", "chatbot", r"\b(chatbot|bot\s+conversationnel|conversation\w*|chat)\b"),
+    ("comp:rag_vector_db", "rag_vector_db", r"\b(rag|base\s+vectorielle|index\s+vectoriel|vector\w*|faiss|embedding\w*|base\s+documentaire|documentaire|qdrant|pinecone|pgvector|index|corpus)\b"),
+    ("comp:agent_autonomous", "agent_autonomous", r"\b(agent\w*|agentique|agentic|autonome\w*|orchestrateur)\b"),
+    ("comp:multi_agent", "multi_agent", r"\b(multi-?agents?|a2a|mémoire\s+persistante|swarm)\b"),
+    ("comp:mcp_tools", "mcp_tools", r"\b(mcp|serveur\s+mcp|serveur|tool\s*use|function\s+calling|erp|api|connecteur\w*|outil\w*|en\s+écriture|écriture)\b"),
+    ("comp:mlops_pipeline", "mlops_pipeline", r"\b(mlops|ci\/cd|kubeflow|mlflow|registre\s+de\s+modèles?|pipeline|feature\s+store|safetensors|huggingface|pickle|artefact\w*)\b"),
+    ("comp:inference_api", "inference_api", r"\b(inférence|model\s+serving|endpoint\w*|triton)\b"),
+    ("comp:edge_iot", "edge_iot", r"\b(edge\s*ai|embarqué\w*|iot|vision\s+par\s+ordinateur|chariots?\s+autonomes?|robots?|véhicule\w*|drone\w*|dispositif\s+médical|jouets?)\b"),
+    ("comp:third_party_saas", "third_party_saas", r"\b(saas|crm|sirh|ai-?bom|fournisseur\s+tiers|éditeur\s+américain)\b"),
+    ("comp:predictive_scoring", "predictive_scoring", r"\b(scoring|notation|pré-?sélection|classement|prédictif|crédit|credit\s+score|cv\s+screening)\b"),
+    ("comp:biometrics", "biometrics", r"\b(biométri\w*|reconnaissance\s+faciale|empreintes?)\b"),
+    ("comp:media_generation", "media_generation", r"\b(deepfakes?|synthétique\w*|voix\s+clon\w*|synthèse\s+vocale)\b"),
+    ("comp:siem_soc", "siem_soc", r"\b(soc|siem|edr|xdr|cti|playbooks?|confinement|alertes?|trier|triage|enrichir|postes?)\b"),
+    # 4. Données sensibles & entrées non fiables
+    ("data", "sensitive_data", r"\b(données?\s+personnelles?|données?|contrats?|confidentiel\w*|code\s+source|code|source|rh|hr|drh|cv|cvs|recrutement\w*|ressources\s+humaines|embauche|virements?|paiements?|remboursements?|factures?|e-?mails?|courriels?|logs?|journaux|dossiers?\s+patients?|patients?|secrets?|pii|historiques?)\b"),
+    # 5. Capacités d'action & Annexe III / Art. 5 / Art. 6(3)
+    ("action", "capability", r"\b(déclencher|automatiquement|confinement|isol\w*|remédiation|décision\s+automatisée|octroi\s+de\s+crédit|solvabilité|triage\s+médical|urgences?|infrastructure\s+critique|énergie|transport|police|justice|asile|migration|émotions?|subliminal|scraping\s+facial|lecture\s+seule|read-?only|préparatoire)\b"),
+    # 6. Contrôles existants & manquants
+    ("ctrl", "control", r"\b(sso|oidc|saml|mfa|authentification|validation\s+humaine|validation|humaine?|supervision|seuil|10\s*000\s*€?|cloisonnement|acl|rbac|waf|pare-?feu|firewall|dlp|chiffrement|chiffré\w*|kms|tls|sandbox\w*|air-?gap\w*|rate\s*limit\w*|quota|journalisation|traçabilité)\b"),
+    # 7. Référentiels & réglementations demandés
+    ("fw", "framework", r"\b(ai\s*act|act|iso\s*(?:\/iec\s*)?42001|42001|iso\s*(?:\/iec\s*)?27001|27001|iso\s*(?:\/iec\s*)?27090|27090|iso|d3fend|nist|800-?53|csf|owasp|atlas|mitre|rgpd|gdpr|cnil|aipd|dpia|dora|nis\s*2|annexe\s*iii|annexe\s*i|mdr|ebios)\b"),
+]
+
+
+def trace_fact_sheet_matches(text: str) -> list[dict[str, object]]:
+    """Retourne les vrais spans (start, end, bucket, code, text) captés par les règles de facts.py sur le texte normalisé."""
+    clean = (text or "").split("[Support d'architecture joint")[0].strip()
+    low = _norm_ascii(clean.lower())
+    hits: list[dict[str, object]] = []
+    for bucket, code, pat in _TRACE_PATTERNS:
+        for m in re.finditer(_norm_ascii(pat), low):
+            hits.append({
+                "start": m.start(),
+                "end": m.end(),
+                "bucket": bucket,
+                "code": code,
+                "matched": m.group(0),
+            })
+    return hits
+
+
 async def extract_fact_sheet_semantic(
     text: str,
     llm_client: LLMClient | None = None,
