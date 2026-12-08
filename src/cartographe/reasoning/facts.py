@@ -231,7 +231,7 @@ def extract_fact_sheet(text: str) -> SystemFactSheet:
         f.model_origin = "fine_tuned"
     elif _has_affirmative(low, r"\b(open-?weights?|llama|mistral|qwen|auto-?hébergé|on-?premise|self-?hosted|ollama|vllm)\b"):
         f.model_origin = "open_weights_self_hosted"
-    elif f.actor_role == "deployer" or _has_affirmative(low, r"\b(basé\s+sur\s+un\s+llm|api\s+llm|gpt-?4\w*|chatgpt|copilot|openai|claude|gemini|bedrock|azure\s+openai|saas)\b"):
+    elif _has_affirmative(low, r"\b(basé\s+sur\s+un\s+llm|api\s+llm|gpt-?4\w*|chatgpt|copilot|openai|claude|gemini|bedrock|azure\s+openai|saas|fournisseur\s+tiers|éditeur\s+(?:tiers|américain))\b"):
         f.model_origin = "third_party_api"
 
     # Requalification Art. 25 par modification substantielle (fine-tuning d'un SaaS/modèle tiers)

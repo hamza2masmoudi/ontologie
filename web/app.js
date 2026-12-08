@@ -266,7 +266,9 @@ function renderBotTurn(turn, index) {
         ${chips.map(ch => `<button type="button" class="puce" style="--c:${ch.color}" data-open-turn="${index}" data-focus-node="${esc(ch.id)}">${esc(ch.label)}</button>`).join('')}
       </div>
     ` : ''}
-    ${v3.blind_spot_note ? `<p class="blind-note">Angle mort : ${esc(v3.blind_spot_note)}</p>` : ''}
+    ${(v3.blind_spots_all?.length ? v3.blind_spots_all : (v3.blind_spot_note ? [v3.blind_spot_note] : []))
+      .map(bs => `<p class="blind-note">Angle mort : ${esc(bs)}</p>`).join('')}
+    ${v3.boundary_note ? `<p class="boundary-note">${esc(v3.boundary_note)}</p>` : ''}
     ${v3.excluded_note ? `<p class="excl-note">Écarté : ${esc(v3.excluded_note)}</p>` : ''}
     ${g.nodes.length ? `
       <button type="button" class="artefact-carte" data-artefact="${index}">

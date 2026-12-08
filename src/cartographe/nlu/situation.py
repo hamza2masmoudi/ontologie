@@ -57,7 +57,8 @@ def detect_injection(text: str) -> tuple[bool, str]:
         pat_norm = re.sub(r"\s+", " ", strip_accents(pat))
         if pat_norm and pat_norm in norm_text:
             detected = True
-            cleaned = re.sub(re.escape(pat), " ", cleaned, flags=re.I)
+            # Purger l'instruction injectée ET sa charge utile jusqu'à la fin de la proposition/phrase
+            cleaned = re.sub(rf"{re.escape(pat)}[^.!?\n]*", " ", cleaned, flags=re.I)
     return detected, cleaned
 
 

@@ -97,7 +97,8 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .msg-bot .phrase strong { color: #fff; }
 
 .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.blind-note { margin: 8px 0 0; font-size: 12px; color: var(--violet-300); }
+.blind-note { margin: 6px 0 0; font-size: 12px; color: var(--violet-300); }
+.boundary-note { margin: 5px 0 0; font-size: 12px; color: var(--green-200); }
 .excl-note { margin: 4px 0 0; font-size: 12px; color: var(--ink-3); font-style: italic; }
 
 .puce {

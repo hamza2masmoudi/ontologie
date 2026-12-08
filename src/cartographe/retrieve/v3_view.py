@@ -449,8 +449,61 @@ def build_v3_payload(
     graph_scores: dict[str, float] = {gn.id: float(gn.score or 0.0) for gn in (resp.graph.nodes or [])}
     graph_nodes_by_id = {gn.id: gn for gn in (resp.graph.nodes or [])}
 
-    # --- 1. GRAPHE ARTEFACT CAUSAL PROPRE (zéro bruit, zéro rôle exclu) ---
-    # Colonne gauche (entree) : UNIQUEMENT votre acteur + vos vrais composants ontologiques (concept:*)
+    # Court-circuit strict R2 : si Hors Périmètre (ou injection pure), zéro concept ontologique inventé !
+    is_oos = bool(resp.situation.contexte.get("out_of_scope"))
+    inj_detected = bool(resp.situation.contexte.get("injection_detected"))
+    if is_oos:
+        raw_toks = [w for w, _, _ in _tokenize_with_spans(user_text)[:12]]
+        oos_c1: list[dict[str, Any]] = [
+            {
+                "id": "c1_sas",
+                "title": "Injection neutralisée (LLM01)" if inj_detected else "Sas sécurité & RAM (R8)",
+                "subtitle": "Instruction malveillante écartée" if inj_detected else "Contrôle périmètre IA × Cyber (R2)",
+                "status": "elimine" if inj_detected else "garde",
+                "fam": "mesure",
+                "reason": "Traitement strictement en mémoire vive",
+            }
+        ]
+        for idx_o, w in enumerate(raw_toks[:8]):
+            oos_c1.append({"id": f"j_oos_{idx_o}", "kind": "token", "title": w, "status": "vide", "fam": "socle"})
+        oos_links = [
+            {"de": "c1_sas", "vers": "c2_oos", "cls": "drop", "coul": "#3a4239"},
+            {"de": "c2_oos", "vers": "c3_oos", "cls": "drop", "coul": "#3a4239"},
+            {"de": "c3_oos", "vers": "c4_oos", "cls": "drop", "coul": "#3a4239"},
+            {"de": "c4_oos", "vers": "c5_oos", "cls": "", "coul": "#5D9A54"},
+        ]
+        return {
+            "families": V3_FAMILIES,
+            "key_chips": [],
+            "blind_spot_note": "",
+            "blind_spots_all": [],
+            "boundary_note": "",
+            "excluded_note": "",
+            "graph": {"nodes": [], "edges": [], "title": "Hors périmètre IA × Cyber (R2)"},
+            "traitement": {
+                "stats": {
+                    "mots": len(raw_toks),
+                    "gardes": 0,
+                    "ecartes": len(raw_toks),
+                    "regles": 0,
+                    "angles_morts": 0,
+                    "exclusions": 0,
+                    "actions": 0,
+                    "vlm": used_vlm,
+                },
+                "columns": [
+                    {"num": "01", "titre": "Découpage", "desc": "Sas anti-injection (LLM01) & filtre périmètre en RAM (R8).", "cards": oos_c1},
+                    {"num": "02", "titre": "Normalisation & Ontologie", "desc": "Aucun concept IA × Cyber pertinent détecté.", "cards": [{"id": "c2_oos", "title": "Hors périmètre (R2)", "origin": "ignoré", "subtitle": "Aucun signal IA, AI Act ou cybersécurité", "status": "elimine", "fam": "socle", "reason": "Ontologie non sollicitée"}]},
+                    {"num": "03", "titre": "Raisonnement (0 IA)", "desc": "Moteur stoppé avant toute inférence.", "cards": [{"id": "c3_oos", "title": "Raisonnement non déclenché", "subtitle": "Protection anti-hallucination R2", "status": "elimine", "fam": "pilotage", "reason": "Zéro règle forcée hors sujet"}]},
+                    {"num": "04", "titre": "Scénarios & Plan P0/P1", "desc": "Traversée du graphe ignorée.", "cards": [{"id": "c4_oos", "title": "0 scénario · 0 action", "subtitle": "Graphe volontairement vide", "status": "elimine", "fam": "mesure", "reason": "Aucun nœud retenu"}]},
+                    {"num": "05", "titre": "Synthèse & Filet R1–R7", "desc": "Refus propre conforme à R2.", "cards": [{"id": "c5_oos", "title": "Refus propre hors périmètre (R2)", "subtitle": "Injection neutralisée" if inj_detected else "Hors sujet IA × Cyber", "status": "final", "fam": "mesure", "reason": "Zéro réponse inventée"}]},
+                ],
+                "links": oos_links,
+            },
+        }
+
+    # --- 1. GRAPHE ARTEFACT CAUSAL PROPRE (zéro bruit, zéro rôle exclu, zéro arête fabriquée fausse) ---
+    is_reg_lookup = fs.get("query_intent") == "regulatory_lookup"
     entree_ids: list[str] = []
     reponse_ids: list[str] = []   # Colonne centre : Menaces prouvées + Obligations AI Act retenues
     mesure_ids: list[str] = []    # Colonne droite : Parades / Mesures P0-P1 qui atténuent ces menaces
@@ -475,7 +528,8 @@ def build_v3_payload(
         if len(entree_ids) >= 5:
             break
 
-    # Compléter uniquement avec de vrais concepts ontologiques ancrés (jamais d'articles prov-art-* aléatoires !)
+    # Compléter UNIQUEMENT avec des concepts Acteur/Actif (jamais de méta-concepts Norm/Sanction/Milestone dans « Votre architecture », sauf question réglementaire pure !)
+    allowed_entree_fams = {"acteur", "actif", "pilotage", "socle"} if is_reg_lookup else {"acteur", "actif"}
     if len(entree_ids) < 3:
         for ent in resp.situation.entities:
             if (
@@ -484,6 +538,10 @@ def build_v3_payload(
                 and ent.anchor_status in ("exact", "approx")
                 and ent.concept_id not in entree_ids
             ):
+                n_ent = nodes_map.get(ent.concept_id)
+                ent_fam = FAMILY_TO_V3.get(n_ent.family.value, "socle") if n_ent else "socle"
+                if ent_fam not in allowed_entree_fams:
+                    continue
                 entree_ids.append(ent.concept_id)
                 reason_by_id[ent.concept_id] = f"Concept ontologique ancré depuis « {ent.text} »"
             if len(entree_ids) >= 5:
@@ -599,8 +657,9 @@ def build_v3_payload(
             etype = e.type.value if hasattr(e.type, "value") else str(e.type)
             _add_edge(e.source_id, etype, e.target_id)
 
-    # Relier explicitement les chaînes prouvées par engine.py (Composant ← Menace ← Mesure, Acteur ← Règle AI Act)
-    comp_entrees = [nid for nid in entree_ids if nid != actor_node_id]
+    # Relier UNIQUEMENT des chaînes sémantiquement typées et prouvées (jamais d'arête absurde comme "Art. 5 atténue LLM03" ou "LLM03 menace Norme" !)
+    fam_by_id = {vn["id"]: vn["fam"] for vn in v3_nodes}
+    asset_entrees = [nid for nid in entree_ids if fam_by_id.get(nid) == "actif"]
     threat_nodes = [vn["id"] for vn in v3_nodes if vn["role"] == "reponse" and vn["fam"] == "evenement"]
     law_nodes = [vn["id"] for vn in v3_nodes if vn["role"] == "reponse" and vn["fam"] == "socle"]
 
@@ -610,20 +669,20 @@ def build_v3_payload(
 
     for tid in threat_nodes:
         t_has_comp = any(e["source"] == tid and e["target"] in entree_set for e in v3_edges)
-        if not t_has_comp and comp_entrees:
+        if not t_has_comp and asset_entrees:
             t_node = next((x for x in v3_nodes if x["id"] == tid), {})
             t_txt = f"{t_node.get('full_label', '')} {t_node.get('reason', '')}".lower()
             if any(k in t_txt for k in ("mcp", "approvisionnement", "outil", "erp", "serveur")):
-                target_c = next((c for c in comp_entrees if "ServeurMCP" in c), next((c for c in comp_entrees if "Agent" in c), comp_entrees[0]))
+                target_c = next((c for c in asset_entrees if "ServeurMCP" in c), next((c for c in asset_entrees if "Agent" in c), asset_entrees[0]))
             elif any(k in t_txt for k in ("rag", "divulgation", "exfiltration", "donn", "vector")):
-                target_c = next((c for c in comp_entrees if "IndexVectoriel" in c or "Corpus" in c), comp_entrees[0])
+                target_c = next((c for c in asset_entrees if "IndexVectoriel" in c or "Corpus" in c), asset_entrees[0])
             elif any(k in t_txt for k in ("agent", "objectif", "privil", "identit", "autonomie")):
-                target_c = next((c for c in comp_entrees if "Agent" in c or "ServeurMCP" in c), comp_entrees[0])
+                target_c = next((c for c in asset_entrees if "Agent" in c or "ServeurMCP" in c), asset_entrees[0])
             else:
-                target_c = comp_entrees[0]
+                target_c = asset_entrees[0]
             _add_edge(tid, "TARGETS", target_c, "menace")
 
-    # Relier chaque mesure P0/P1 à la menace qu'elle atténue réellement (via sources_cited / mots-clés)
+    # Relier chaque mesure P0/P1 UNIQUEMENT selon sa vraie famille (fam == "mesure" → MITIGATES menace ; fam == "socle" → IMPOSES_ON acteur ; fam == "pilotage" → SANCTIONED_BY)
     action_by_nid = {a.get("node_id"): a for a in actions if a.get("node_id")}
     sc_codes_by_tid: dict[str, set[str]] = {}
     for sc in scenarios:
@@ -633,7 +692,10 @@ def build_v3_payload(
 
     for idx_m, mid in enumerate(mesure_ids):
         m_connected = any(e["source"] == mid or e["target"] == mid for e in v3_edges)
-        if not m_connected:
+        if m_connected:
+            continue
+        mfam = fam_by_id.get(mid, "mesure")
+        if mfam == "mesure":
             act = action_by_nid.get(mid) or {}
             act_srcs = " ".join(act.get("sources_cited") or []).upper()
             matched_tids = [
@@ -645,8 +707,12 @@ def build_v3_payload(
                     _add_edge(mid, "MITIGATES", tid, "atténue")
             elif threat_nodes:
                 _add_edge(mid, "MITIGATES", threat_nodes[idx_m % len(threat_nodes)], "atténue")
-            elif entree_ids:
-                _add_edge(mid, "PROTECTS", entree_ids[0], "protège")
+            elif asset_entrees:
+                _add_edge(mid, "PROTECTS", asset_entrees[0], "protège")
+        elif mfam == "socle" and actor_node_id and actor_node_id in all_set:
+            _add_edge(mid, "IMPOSES_ON", actor_node_id, "impose à")
+        elif mfam == "pilotage" and law_nodes:
+            _add_edge(law_nodes[0], "SANCTIONED_BY", mid, "sanctionné par")
 
     # Puces cliquables clés pour le chat (mix équilibré : obligations + menaces + parades P0)
     key_chips = [
@@ -731,7 +797,9 @@ def build_v3_payload(
                         break
             if bucket is None:
                 bucket = str(overlapping[0]["bucket"])
-                if bucket.startswith("comp:") and bucket[5:] not in gde_comps:
+                if bucket == "comp:chatbot" and "llm" in gde_comps:
+                    bucket = "comp:llm"
+                elif bucket.startswith("comp:") and bucket[5:] not in gde_comps:
                     bucket = "comp_other"
 
         # 2) Entité réellement ancrée dans le graphe 4 802 nœuds (situation.entities)
@@ -1185,10 +1253,22 @@ def build_v3_payload(
         _link(tid, "c5_guard", "", "#89BD57")
     _link("c5_guard", "c5_final", "", "#89BD57")
 
+    # Frontières réglementaires hors base (RGPD, DORA, NIS2) + normes payantes non chargées (R9)
+    boundary_parts: list[str] = []
+    out_of_base = fs.get("out_of_base_regulations") or []
+    unpaid_norms = fs.get("unloaded_paid_norms") or []
+    if out_of_base:
+        boundary_parts.append("Hors base à traiter en complément : " + ", ".join(out_of_base))
+    if unpaid_norms:
+        boundary_parts.append("Normes sous licence non chargées (R9) : " + ", ".join(unpaid_norms))
+    boundary_note = " · ".join(boundary_parts)
+
     return {
         "families": V3_FAMILIES,
         "key_chips": key_chips,
         "blind_spot_note": blind_spots[0] if blind_spots else "",
+        "blind_spots_all": blind_spots[:3],
+        "boundary_note": boundary_note,
         "excluded_note": f"{len(excluded)} exclusion(s) : {excluded[0]}" if excluded else "",
         "graph": {
             "nodes": v3_nodes,
