@@ -24,6 +24,7 @@ from cartographe.llm.client import LLMClient
 from cartographe.models import (
     AnalyzeRequest,
     AnalyzeResponse,
+    AnalyzeV3Request,
     BriefResponse,
     DiffRequest,
     DiffResponse,
@@ -58,6 +59,7 @@ from cartographe.retrieve.pipeline import (
     summarize_node_plain_french,
     verify_prose_grounding,
 )
+from cartographe.retrieve.v3_view import build_ontology_graph, build_v3_payload
 
 _repo: GraphRepo | None = None
 _llm: LLMClient | None = None
@@ -428,6 +430,77 @@ async def extract_doc_endpoint(
         truncated=doc.truncated,
         used_vlm=doc.used_vlm,
     )
+
+
+@app.get("/v1/ontology-graph", tags=["V3"])
+async def ontology_graph_endpoint(
+    repo: GraphRepo = Depends(get_repo_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Retourne les 123 concepts typés de l'ontologie (6 familles VONA + arêtes SUBCLASS_OF) pour Cytoscape."""
+    return build_ontology_graph(repo)
+
+
+@app.post("/v1/analyze-v3", tags=["V3"])
+async def analyze_v3_endpoint(
+    request: AnalyzeV3Request,
+    repo: GraphRepo = Depends(get_repo_dep),
+    llm: LLMClient = Depends(get_llm_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Analyse rapide V3 : exécute le moteur Graph-Driven + renvoie l'artefact graphe VONA et la trace 5 colonnes."""
+    base_req = AnalyzeRequest(
+        text=request.text,
+        options=request.options.model_copy(update={"include_brief": False}),
+    )
+    ckey = _req_cache_key(base_req, include_brief_flag=False)
+    resp = _lru_get(_analyze_cache, ckey)
+    if resp is None:
+        resp = await analyze_text(base_req, repo, llm_client=llm)
+        _lru_put(_analyze_cache, ckey, resp)
+    v3 = build_v3_payload(
+        user_text=request.text,
+        resp=resp,
+        repo=repo,
+        used_vlm=request.used_vlm,
+        attached_filename=request.attached_filename,
+    )
+    return {"analysis": resp.model_dump(mode="json"), "v3": v3}
+
+
+@app.post("/v1/refine-v3", tags=["V3"])
+async def refine_v3_endpoint(
+    request: RefineRequest,
+    repo: GraphRepo = Depends(get_repo_dep),
+    llm: LLMClient = Depends(get_llm_dep),
+    _auth=Depends(verify_api_key),
+):
+    """Recalcul What-If en direct pour l'UI V3 : renvoie le delta Avant/Après + le nouvel artefact graphe & traitement."""
+    res = await refine_analysis_live(
+        base_text=request.base_text,
+        refinement=request.refinement,
+        options=request.options,
+        repo=repo,
+        llm_client=llm,
+        force_recalculate=request.force_recalculate,
+        current_fact_sheet=request.current_fact_sheet,
+    )
+    v3 = None
+    if res.get("analysis") is not None:
+        updated_req = AnalyzeRequest(
+            text=res["updated_text"],
+            options=request.options.model_copy(update={"include_brief": False}),
+        )
+        ckey = _req_cache_key(updated_req, include_brief_flag=False)
+        _lru_put(_analyze_cache, ckey, res["analysis"])
+        v3 = build_v3_payload(
+            user_text=res["updated_text"],
+            resp=res["analysis"],
+            repo=repo,
+        )
+    out = RefineResponse(**res).model_dump(mode="json")
+    out["v3"] = v3
+    return out
 
 
 @app.post("/v1/refine", response_model=RefineResponse, tags=["Analysis"])

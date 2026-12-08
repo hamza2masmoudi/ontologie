@@ -568,6 +568,11 @@ class AnalyzeResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class AnalyzeV3Request(AnalyzeRequest):
+    used_vlm: bool = False
+    attached_filename: Optional[str] = None
+
+
 class DocExtractRequest(BaseModel):
     filename: str = Field(..., min_length=1, max_length=255)
     content_base64: str = Field(..., min_length=4, max_length=24_000_000)
@@ -677,3 +682,4 @@ class HealthResponse(BaseModel):
 # Forward references
 AnalyzeOptions.model_rebuild()
 AnalyzeResponse.model_rebuild()
+AnalyzeV3Request.model_rebuild()

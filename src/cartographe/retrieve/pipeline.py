@@ -443,7 +443,7 @@ async def analyze_text(
         situation = situation.model_copy(update={"inconnues": inconnues})
         situation.contexte["qualification_hint"] = reasoning.qualification_code
 
-    anchors, coverage = await anchor_entities(request.text, situation, repo, llm_client=None)
+    anchors, coverage = await anchor_entities(safe_text, situation, repo, llm_client=None)
 
     # Repli LLM d'extraction uniquement si la saisie est dans le périmètre mais sans aucun ancrage exact
     if (
@@ -453,10 +453,10 @@ async def analyze_text(
         and not situation.contexte.get("role_detecte")
     ):
         situation, warnings = await extract_situation(request.text, llm_client=llm_client)
-        anchors, coverage = await anchor_entities(request.text, situation, repo, llm_client=llm_client)
+        anchors, coverage = await anchor_entities(safe_text, situation, repo, llm_client=llm_client)
 
     traversal = await traverse_graph(
-        text=request.text,
+        text=safe_text,
         anchors=anchors,
         situation=situation,
         repo=repo,

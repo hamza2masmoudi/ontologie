@@ -308,3 +308,61 @@ def test_vlm_diagram_extraction_and_ocr_fallback(monkeypatch):
         used_vlm=True,
     )
     assert d.used_vlm is True
+
+
+def test_v3_unified_endpoints_ontology_analyze_and_refine():
+    """V3 unifiée : /v1/ontology-graph, /v1/analyze-v3 (graphe 6 familles + trace 5 colonnes) et /v1/refine-v3."""
+    from fastapi.testclient import TestClient
+    from cartographe.api.main import app
+
+    with TestClient(app) as client:
+        # 1. Vue Ontologie complète (123 concepts typés)
+        ro = client.get("/v1/ontology-graph")
+        assert ro.status_code == 200
+        onto = ro.json()
+        assert set(onto["families"].keys()) == {"socle", "evenement", "mesure", "acteur", "actif", "pilotage"}
+        assert len(onto["nodes"]) >= 120
+        assert len(onto["edges"]) >= 80
+        assert any(n["props"] for n in onto["nodes"])
+
+        # 2. Analyse V3 (Chat + Artefact graphe + Traitement 5 colonnes)
+        prompt = (
+            "Nous sommes une banque française (déployeur). Nous déployons un assistant IA interne "
+            "avec RAG pgvector sans ACL et un agent autonome relié via serveur MCP en écriture à notre ERP."
+        )
+        ra = client.post(
+            "/v1/analyze-v3",
+            json={"text": prompt, "options": {"include_brief": False}, "used_vlm": True, "attached_filename": "archi.png"},
+        )
+        assert ra.status_code == 200, ra.text
+        payload = ra.json()
+        assert "analysis" in payload and "v3" in payload
+        v3 = payload["v3"]
+        assert len(v3["graph"]["nodes"]) >= 5
+        assert len(v3["graph"]["edges"]) >= 3
+        assert len(v3["traitement"]["columns"]) == 5
+        assert len(v3["traitement"]["links"]) >= 5
+        assert v3["traitement"]["stats"]["vlm"] is True
+
+        # 3. Simulation What-If V3 en direct
+        rr = client.post(
+            "/v1/refine-v3",
+            json={
+                "base_text": prompt,
+                "refinement": "Et si on passe en lecture seule sans serveur MCP et avec cloisonnement ACL dans le RAG ?",
+                "current_fact_sheet": payload["analysis"]["reasoning_report"]["fact_sheet"],
+                "options": {"include_brief": False},
+            },
+        )
+        assert rr.status_code == 200, rr.text
+        ref = rr.json()
+        assert ref["is_architecture_update"] is True
+        assert ref["v3"] is not None
+        assert len(ref["v3"]["traitement"]["columns"]) == 5
+
+        # 4. Page racine / sert bien l'UI V3 (zéro CDN externe)
+        home = client.get("/")
+        assert home.status_code == 200
+        assert "Cartographe v3" in home.text
+        assert "cdnjs.cloudflare.com" not in home.text
+        assert "fonts.googleapis.com" not in home.text
