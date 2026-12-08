@@ -97,7 +97,8 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .msg-bot .phrase strong { color: #fff; }
 
 .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.excl-note { margin: 8px 0 0; font-size: 12px; color: var(--ink-3); font-style: italic; }
+.blind-note { margin: 8px 0 0; font-size: 12px; color: var(--violet-300); }
+.excl-note { margin: 4px 0 0; font-size: 12px; color: var(--ink-3); font-style: italic; }
 
 .puce {
   display: inline-flex; align-items: center; gap: 5px;
@@ -270,9 +271,11 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .barre { height: 3px; background: var(--surface-3); border-radius: 2px; margin: 5px 0 3px; overflow: hidden; }
 .barre i { display: block; height: 100%; background: var(--c); }
 .carte.elimine { opacity: .45; background: transparent; border-style: dashed; }
+.carte.intention { border: 1px dashed var(--violet-500); border-left: 3px solid var(--violet-500); background: color-mix(in srgb, var(--violet-900) 18%, var(--surface-2)); }
 .carte .raison { font-size: 11px; margin-top: 2px; }
 .carte.elimine .raison { color: var(--ko); }
 .carte.garde .raison { color: var(--ok); }
+.carte.intention .raison { color: var(--violet-300); }
 .carte.jeton { font-family: var(--mono); font-size: 13px; color: var(--ink); padding: 4px 10px; }
 .carte.jeton.vide { color: var(--ink-4); text-decoration: line-through; background: transparent; border-color: transparent; padding: 1px 10px; }
 .origine { font-size: 10px; border-radius: 4px; padding: 0 5px; background: var(--surface-3); color: var(--green-400); margin-left: 4px; }

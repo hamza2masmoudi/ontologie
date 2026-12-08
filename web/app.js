@@ -15,9 +15,9 @@ const FAMILIES = {
 };
 
 const LIBELLES_ROLE = {
-  entree: "Point d'entrée",
-  reponse: 'Réponse',
-  contexte: 'Contexte',
+  entree: 'Votre architecture',
+  reponse: 'Obligation / Menace',
+  contexte: 'Parade / Mesure',
   hors: 'Hors de cette réponse',
 };
 
@@ -266,6 +266,7 @@ function renderBotTurn(turn, index) {
         ${chips.map(ch => `<button type="button" class="puce" style="--c:${ch.color}" data-open-turn="${index}" data-focus-node="${esc(ch.id)}">${esc(ch.label)}</button>`).join('')}
       </div>
     ` : ''}
+    ${v3.blind_spot_note ? `<p class="blind-note">Angle mort : ${esc(v3.blind_spot_note)}</p>` : ''}
     ${v3.excluded_note ? `<p class="excl-note">Écarté : ${esc(v3.excluded_note)}</p>` : ''}
     ${g.nodes.length ? `
       <button type="button" class="artefact-carte" data-artefact="${index}">
@@ -508,7 +509,7 @@ async function dessinerGraphe() {
           'border-width': 0, 'text-outline-color': '#111611', 'text-outline-width': 2,
         },
       },
-      { selector: 'node.contexte', style: { width: 16, height: 16, 'background-opacity': 0.5, 'font-size': 10, color: '#999999' } },
+      { selector: 'node.contexte', style: { width: 24, height: 24, 'background-opacity': 0.9, 'font-size': 11, color: '#E2EDD0' } },
       { selector: 'node.reponse', style: { width: 34, height: 34, 'font-weight': 700, 'font-size': 12, color: '#FFFFFF' } },
       { selector: 'node.entree', style: { width: 28, height: 28, 'border-width': 3, 'border-color': '#FFFFFF', 'font-weight': 700, color: '#FFFFFF' } },
       { selector: 'node.pale', style: { opacity: 0.15 } },
@@ -659,7 +660,7 @@ document.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', (
   dessinerGraphe();
 }));
 
-/* ---------------- Vue Traitement (exact v2 : jetons + normalisation + Bézier) ---------------- */
+/* ---------------- Vue Traitement (moteur Graph-Driven sur 5 colonnes Bézier) ---------------- */
 let currentLinks = [];
 
 function majHistorique() {
@@ -675,21 +676,25 @@ function renderCard(card) {
     return `<div class="carte jeton ${isVide ? 'vide' : ''}" id="${esc(card.id)}" data-k="${esc(card.id)}">${esc(card.title)}${card.subtitle ? `<div class="sous">${esc(card.subtitle)}</div>` : ''}</div>`;
   }
   const f = FAMILIES[card.fam] || FAMILIES.socle;
-  const cls = card.status === 'elimine' ? 'elimine' : (card.status === 'final' ? 'reponse-finale' : 'garde');
-  const clickable = card.node_id ? `clickable" data-jump-node="${esc(card.node_id)}` : '';
+  const cls = card.status === 'elimine'
+    ? 'elimine'
+    : (card.status === 'final' ? 'reponse-finale' : (card.status === 'intention' ? 'intention' : 'garde'));
+  const clickableCls = card.node_id ? 'clickable' : '';
+  const jumpAttr = card.node_id ? ` data-jump-node="${esc(card.node_id)}"` : '';
   const origHtml = card.origin ? `<span class="origine o-${esc(card.origin)}">${esc(card.origin)}</span>` : '';
   const scoreHtml = card.score
     ? `<div class="barre"><i style="width:${Math.min(100, Math.round((card.score / (card.max_score || 1)) * 100))}%"></i></div><div class="score">score ${esc(card.score)}</div>`
     : '';
   const itemsHtml = card.items?.length ? `<ul>${card.items.map(it => `<li>${esc(it)}</li>`).join('')}</ul>` : '';
+  const icon = card.status === 'elimine' ? '✕' : (card.status === 'intention' ? '◆' : '✓');
 
   return `
-    <div class="carte ${card.origin ? '' : 'c-noeud'} ${cls} ${clickable}" id="${esc(card.id)}" data-k="${esc(card.id)}" style="--c:${f.color}">
+    <div class="carte ${card.origin ? '' : 'c-noeud'} ${cls} ${clickableCls}"${jumpAttr} id="${esc(card.id)}" data-k="${esc(card.id)}" style="--c:${f.color}">
       <div><b>${esc(card.title)}</b>${origHtml}</div>
       ${card.subtitle ? `<div class="sous">${esc(card.subtitle)}</div>` : ''}
       ${scoreHtml}
       ${itemsHtml}
-      ${card.reason ? `<div class="raison">${card.status === 'elimine' ? '✕' : '✓'} ${esc(card.reason)}</div>` : ''}
+      ${card.reason ? `<div class="raison">${icon} ${esc(card.reason)}</div>` : ''}
     </div>
   `;
 }
@@ -703,10 +708,14 @@ function dessinerSchema() {
   }
   majHistorique();
   const tr = turn.v3.traitement;
-  const st = tr.stats;
+  const st = tr.stats || {};
   $('#tr-stats').innerHTML = [
-    [st.mots, 'mots'], [st.termes, 'termes'], [st.ancres, 'ancres'],
-    [st.regles, 'règles'], [st.exclusions, 'exclusions'], [st.noeuds, 'nœuds'],
+    [st.composants ?? 0, 'composants'],
+    [st.regles ?? 0, 'règles AI Act'],
+    [st.angles_morts ?? 0, 'angles morts'],
+    [st.exclusions ?? 0, 'exclusions'],
+    [st.scenarios ?? 0, 'scénarios'],
+    [st.actions ?? 0, 'actions P0/P1'],
   ].map(([n, l]) => `<span class="stat"><b>${n}</b>${l}</span>`).join('')
     + (st.vlm ? '<span class="stat"><b>VLM</b>RAM</span>' : '');
 
