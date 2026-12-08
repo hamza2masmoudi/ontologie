@@ -802,7 +802,7 @@ function buildDeterministicOverview(analysis) {
             critical: r.severity === 'alerte_critique',
         })),
         risques: scenarios.slice(0, 3).map(sc => {
-            const firstSn = (sc.source_nodes || [{}])[0];
+            const firstSn = (sc.source_nodes || [])[0] || {};
             const codes = sc.framework_codes || [];
             return {
                 point: cleanSc(sc.title || ''),
