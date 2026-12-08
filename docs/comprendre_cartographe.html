@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cartographe — Comprendre la mécanique (de la démo à l'ontologie)</title>
+  <title>Cartographe — Comprendre en schémas animés</title>
   <style>
     :root {
       --green-900: #046201;
@@ -17,20 +17,18 @@
       --violet-700: #8168AA;
       --violet-500: #9882B9;
       --violet-300: #C7B5D8;
-      --violet-100: #DECEE7;
-      --amber: #E5A93C;
       --ko: #E8743B;
 
       --bg: #0A0D0A;
       --surface: #111611;
-      --surface-2: #181E18;
-      --surface-3: #212821;
-      --line: #2A3229;
-      --line-2: #394338;
+      --surface-2: #171D17;
+      --surface-3: #202820;
+      --line: #283127;
+      --line-2: #394438;
       --ink: #FFFFFF;
       --ink-2: #D4DBD3;
-      --ink-3: #99A398;
-      --ink-4: #687267;
+      --ink-3: #8F9A8E;
+      --ink-4: #5C665B;
       --slab: "Roboto Slab", "Iowan Old Style", Georgia, serif;
       --font: "Ubuntu", -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
       --mono: "Ubuntu Mono", "SF Mono", ui-monospace, Menlo, monospace;
@@ -40,48 +38,29 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
     body {
-      background: var(--bg);
-      color: var(--ink);
-      font: 15px/1.6 var(--font);
-      -webkit-font-smoothing: antialiased;
-      padding-left: 6px;
+      background: var(--bg); color: var(--ink);
+      font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased;
+      padding-left: 6px; overflow-x: hidden;
     }
     body::before {
-      content: "";
-      position: fixed;
-      left: 0; top: 0; bottom: 0;
-      width: 6px;
-      background: var(--green-900);
-      z-index: 40;
+      content: ""; position: fixed; left: 0; top: 0; bottom: 0; width: 6px;
+      background: var(--green-900); z-index: 40;
     }
     button { font: inherit; color: inherit; cursor: pointer; }
-    a { color: var(--green-400); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    a { color: inherit; text-decoration: none; }
 
-    /* ---------- Topbar ---------- */
+    /* ---------- Topbar minimaliste ---------- */
     .topbar {
       position: sticky; top: 0; z-index: 30;
-      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-      padding: 12px 24px;
-      background: rgba(10, 13, 10, 0.94);
-      backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 10px 22px; background: rgba(10, 13, 10, 0.94); backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--line);
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-title {
-      font-family: var(--slab); font-weight: 700; font-size: 18px;
-      padding-bottom: 2px; border-bottom: 2px solid var(--green-900);
-    }
-    .pill {
-      font-size: 11px; color: var(--ink-3);
-      border: 1px solid var(--line-2); border-radius: 99px; padding: 2px 10px;
-    }
-    .pill-green { color: var(--green-400); border-color: var(--green-700); }
-    .pill-violet { color: var(--violet-300); border-color: var(--violet-700); background: color-mix(in srgb, var(--violet-900) 22%, transparent); }
-
+    .brand-title { font-family: var(--slab); font-weight: 700; font-size: 17px; border-bottom: 2px solid var(--green-900); }
     .stepper {
-      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
-      background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px;
+      display: flex; gap: 3px; background: var(--surface-2); border: 1px solid var(--line);
+      border-radius: 10px; padding: 3px; flex-wrap: wrap;
     }
     .step-btn {
       border: 0; background: transparent; color: var(--ink-3);
@@ -89,278 +68,122 @@
     }
     .step-btn:hover { color: var(--ink); }
     .step-btn.active { background: var(--green-900); color: #fff; font-weight: 600; }
-
-    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
     .btn {
       border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2);
       border-radius: 8px; padding: 5px 12px; font-size: 12.5px; transition: all .15s;
     }
-    .btn:hover { border-color: var(--green-500); color: var(--ink); }
-    .btn-primary {
-      background: var(--green-900); border-color: var(--green-700); color: #fff; font-weight: 600;
-    }
+    .btn:hover { border-color: var(--green-400); color: #fff; }
+    .btn-primary { background: var(--green-900); border-color: var(--green-700); color: #fff; font-weight: 600; }
     .btn-primary:hover { background: var(--green-700); }
 
-    /* ---------- Conteneur principal ---------- */
-    .wrap {
-      max-width: 1180px; margin: 0 auto; padding: 28px 24px 72px;
-      display: flex; flex-direction: column; gap: 28px;
+    /* ---------- Scène principale (1 slide = 1 grand schéma) ---------- */
+    .stage-wrap {
+      max-width: 1220px; margin: 0 auto; padding: 20px 22px 48px;
+      display: flex; flex-direction: column; gap: 22px;
     }
+    body.mode-slides .slide { display: none; }
+    body.mode-slides .slide.active { display: flex; animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
-    /* Mode Présentation (1 étape à la fois) vs Vue complète */
-    body.mode-slides .chapter { display: none; }
-    body.mode-slides .chapter.active { display: block; animation: fadeUp .25s ease; }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
+    .slide {
+      flex-direction: column; gap: 14px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+      padding: 20px 24px 20px;
     }
-
-    /* ---------- Chapitres ---------- */
-    .chapter {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 26px 28px 28px;
-      position: relative;
-    }
-    .ch-head {
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-      margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
-    }
-    .ch-kicker {
-      font-family: var(--mono); font-size: 11.5px; color: var(--green-400);
-      text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px;
-    }
-    .ch-title {
-      font-family: var(--slab); font-size: 25px; font-weight: 700; margin: 0 0 6px; line-height: 1.25;
-    }
-    .ch-lead { color: var(--ink-2); margin: 0; max-width: 780px; font-size: 15px; }
-
-    .callout {
-      background: color-mix(in srgb, var(--violet-900) 16%, var(--surface-2));
-      border: 1px solid var(--violet-700); border-left: 4px solid var(--violet-500);
-      border-radius: 12px; padding: 13px 16px; margin: 14px 0;
-    }
-    .callout.green {
-      background: color-mix(in srgb, var(--green-900) 18%, var(--surface-2));
-      border-color: var(--green-700); border-left-color: var(--green-400);
-    }
-    .callout-label {
-      font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
-      color: var(--violet-300); margin-bottom: 4px; font-weight: 700;
-    }
-    .callout.green .callout-label { color: var(--green-400); }
-    .callout p { margin: 0; color: var(--ink); font-size: 14.5px; }
-
-    /* Grilles */
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-    @media (max-width: 900px) {
-      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--surface-2); border: 1px solid var(--line); border-radius: 13px;
-      padding: 16px 18px;
-    }
-    .card h3 { font-family: var(--slab); font-size: 16px; margin: 0 0 8px; color: var(--ink); }
-    .card p { margin: 0; color: var(--ink-2); font-size: 13.8px; }
-
-    /* ---------- Couche 1 : Démo & Fil conducteur ---------- */
-    .story-strip {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px;
-    }
-    @media (max-width: 900px) { .story-strip { grid-template-columns: 1fr; } }
-    .story-step {
-      background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
-      padding: 14px 15px; position: relative; transition: border-color .15s;
-    }
-    .story-step:hover { border-color: var(--green-500); }
-    .story-num {
-      font-family: var(--mono); font-size: 11px; color: var(--green-400); margin-bottom: 4px;
-    }
-    .story-step b { display: block; font-family: var(--slab); font-size: 15px; margin-bottom: 5px; }
-    .story-step span { font-size: 13px; color: var(--ink-3); }
-
-    .demo-preview {
-      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; margin-top: 16px;
-    }
-    @media (max-width: 860px) { .demo-preview { grid-template-columns: 1fr; } }
-    .bubble-q {
-      align-self: flex-end; background: var(--surface-3); border-radius: 14px 14px 4px 14px;
-      padding: 10px 14px; font-size: 14px; color: var(--ink); margin-bottom: 12px;
-      border: 1px solid var(--line-2);
-    }
-    .bubble-a {
-      background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
-      font-size: 13.8px; color: var(--ink-2);
-    }
-    .bubble-a strong { color: var(--ink); }
-    .mini-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .chip {
-      display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
-      padding: 2px 9px; border-radius: 99px;
-      background: color-mix(in srgb, var(--c) 15%, transparent);
-      border: 1px solid color-mix(in srgb, var(--c) 42%, transparent);
-      color: var(--ink);
-    }
-    .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
-
-    /* ---------- Couche 2 : Schéma de pensée animé ---------- */
-    .thought-bar {
+    .s-head {
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      margin-bottom: 16px;
     }
-    .thought-flow {
-      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
-    }
-    @media (max-width: 960px) { .thought-flow { grid-template-columns: 1fr; } }
-    .t-col {
-      background: var(--bg); border: 1.5px solid var(--line); border-radius: 13px;
-      padding: 13px 13px 15px; transition: all .22s ease; opacity: .55;
-    }
-    .t-col.active {
-      opacity: 1; border-color: var(--green-400);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--green-400) 40%, transparent);
-      background: color-mix(in srgb, var(--green-900) 10%, var(--surface-2));
-    }
-    .t-col.done { opacity: .95; border-color: var(--line-2); }
-    .t-num { font-family: var(--mono); font-size: 11px; color: var(--green-400); }
-    .t-col h4 { font-family: var(--slab); font-size: 14px; margin: 3px 0 6px; }
-    .t-col p { font-size: 12.2px; color: var(--ink-3); margin: 0 0 10px; line-height: 1.4; }
-    .tok-list { display: flex; flex-wrap: wrap; gap: 5px; }
-    .tok {
-      font-family: var(--mono); font-size: 11.5px; padding: 2px 7px; border-radius: 6px;
-      background: var(--surface-3); color: var(--ink); border: 1px solid var(--line-2);
-    }
-    .tok.drop { color: var(--ink-4); text-decoration: line-through; background: transparent; border-color: transparent; }
-    .tok.intent { color: var(--violet-100); border-color: var(--violet-500); background: color-mix(in srgb, var(--violet-900) 28%, transparent); }
-    .tok.ok { color: var(--green-100); border-color: var(--green-500); background: color-mix(in srgb, var(--green-900) 28%, transparent); }
-    .tok.excl { color: var(--ko); border: 1px dashed var(--line-2); background: transparent; }
-
-    .no-ai-badge {
-      display: inline-block; font-family: var(--mono); font-size: 10px; padding: 1px 6px;
-      border-radius: 4px; margin-bottom: 6px;
-      background: color-mix(in srgb, var(--green-900) 25%, transparent);
-      color: var(--green-400); border: 1px solid var(--green-700);
-    }
-    .ai-badge {
-      display: inline-block; font-family: var(--mono); font-size: 10px; padding: 1px 6px;
-      border-radius: 4px; margin-bottom: 6px;
-      background: color-mix(in srgb, var(--violet-900) 25%, transparent);
-      color: var(--violet-300); border: 1px solid var(--violet-700);
-    }
-
-    /* ---------- Couche 3 : L'Ontologie expliquée simplement ---------- */
-    .analogy-box {
-      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: stretch;
-      margin-bottom: 18px;
-    }
-    @media (max-width: 880px) { .analogy-box { grid-template-columns: 1fr; } }
+    .s-kicker { font-family: var(--mono); font-size: 11px; color: var(--green-400); text-transform: uppercase; letter-spacing: .08em; }
+    .s-title { font-family: var(--slab); font-size: 24px; font-weight: 700; margin: 2px 0 0; line-height: 1.2; }
+    .s-sub { font-size: 13.5px; color: var(--ink-3); margin: 3px 0 0; }
 
     .seg {
       display: inline-flex; background: var(--surface-3); border: 1px solid var(--line);
       border-radius: 9px; padding: 3px; gap: 3px;
     }
-    .seg-btn {
-      border: 0; background: transparent; color: var(--ink-3); padding: 5px 13px;
-      border-radius: 7px; font-size: 12.5px; font-weight: 500;
-    }
-    .seg-btn.active { background: var(--green-900); color: #fff; }
+    .seg-btn { border: 0; background: transparent; color: var(--ink-3); padding: 5px 13px; border-radius: 7px; font-size: 12.5px; }
+    .seg-btn.active { background: var(--green-900); color: #fff; font-weight: 600; }
 
-    .fam-grid {
-      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 14px 0;
+    /* ---------- Conteneurs SVG vivants ---------- */
+    .viz-box {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px; position: relative; overflow: hidden;
     }
-    @media (max-width: 960px) { .fam-grid { grid-template-columns: repeat(2, 1fr); } }
-    .fam-card {
-      text-align: left; background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px;
-      padding: 12px; transition: all .15s;
-    }
-    .fam-card:hover { border-color: var(--c); }
-    .fam-card.active {
-      border-color: var(--c);
-      background: color-mix(in srgb, var(--c) 12%, var(--surface-2));
-    }
-    .fam-top { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
-    .fam-card b { font-size: 13px; color: var(--ink); }
-    .fam-card small { display: block; font-size: 11.5px; color: var(--ink-3); line-height: 1.35; }
+    .viz-box svg { width: 100%; height: auto; display: block; }
 
-    .fam-detail {
-      background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 12px;
-      padding: 16px 18px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px;
-    }
-    @media (max-width: 860px) { .fam-detail { grid-template-columns: 1fr; } }
-    .rel-chain {
-      display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
-      background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
-      font-size: 13px;
-    }
-    .rel-arrow { font-family: var(--mono); font-size: 11.5px; color: var(--green-400); }
+    /* Animations SVG partagées */
+    .flow-dash { stroke-dasharray: 7 5; animation: dashMove 1.1s linear infinite; }
+    .flow-dash-slow { stroke-dasharray: 6 6; animation: dashMove 2.2s linear infinite; }
+    .flow-dash-rev { stroke-dasharray: 6 5; animation: dashMoveRev 1.4s linear infinite; }
+    @keyframes dashMove { to { stroke-dashoffset: -24; } }
+    @keyframes dashMoveRev { to { stroke-dashoffset: 22; } }
 
-    .build-steps {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px;
+    .pulse-ring { transform-box: fill-box; transform-origin: center; animation: pulseRing 2.2s ease-out infinite; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.7; }
+      100% { transform: scale(1.75); opacity: 0; }
     }
-    @media (max-width: 860px) { .build-steps { grid-template-columns: 1fr; } }
-    .build-step {
-      background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 15px;
-    }
-    .build-step .b-num { font-family: var(--mono); font-size: 11px; color: var(--green-400); margin-bottom: 4px; }
-    .build-step b { display: block; font-family: var(--slab); font-size: 15px; margin-bottom: 6px; }
-    .build-step p { font-size: 13px; color: var(--ink-2); margin: 0; }
+    .float-y { animation: floatY 3.4s ease-in-out infinite; }
+    @keyframes floatY { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
 
-    /* ---------- Couche 4 : Vectorisation (rappel!) & RAG ---------- */
-    .gps-box {
-      display: grid; grid-template-columns: 1fr 1.05fr; gap: 18px; margin-top: 14px; align-items: stretch;
+    /* Caption ultra-courte (1 seule ligne sous le schéma) */
+    .caption-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px;
+      padding: 10px 14px; font-size: 13.5px; color: var(--ink-2);
     }
-    @media (max-width: 880px) { .gps-box { grid-template-columns: 1fr; } }
-    .gps-canvas {
-      background: var(--bg); border: 1px solid var(--line-2); border-radius: 13px;
-      padding: 14px; position: relative; min-height: 245px;
+    .caption-bar strong { color: #fff; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 11px;
+      padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line-2); color: var(--ink-2);
     }
-    .gps-canvas svg { width: 100%; height: 225px; display: block; }
-    .phrase-btns { display: flex; flex-direction: column; gap: 8px; }
-    .phrase-btn {
-      text-align: left; background: var(--surface-2); border: 1.5px solid var(--line);
-      border-radius: 10px; padding: 10px 13px; transition: all .15s;
-    }
-    .phrase-btn:hover { border-color: var(--green-500); }
-    .phrase-btn.active { border-color: var(--green-400); background: color-mix(in srgb, var(--green-900) 18%, var(--surface-2)); }
-    .phrase-btn b { display: block; font-size: 13.5px; color: var(--ink); }
-    .phrase-btn small { font-size: 12px; color: var(--ink-3); }
+    .badge.g { color: var(--green-400); border-color: var(--green-700); background: color-mix(in srgb, var(--green-900) 20%, transparent); }
+    .badge.v { color: var(--violet-300); border-color: var(--violet-700); background: color-mix(in srgb, var(--violet-900) 22%, transparent); }
+    .badge.ko { color: var(--ko); border-color: #6b3b24; background: rgba(232, 116, 59, 0.12); }
 
-    .rag-compare {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px;
+    /* Pill selector (familles / phrases GPS) */
+    .pill-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .chip-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 99px;
+      padding: 5px 12px; font-size: 12.5px; color: var(--ink-2); transition: all .15s;
     }
-    @media (max-width: 860px) { .rag-compare { grid-template-columns: 1fr; } }
-    .rag-col {
-      background: var(--bg); border: 1.5px solid var(--line); border-radius: 13px; padding: 18px;
+    .chip-btn:hover { border-color: var(--c, var(--green-400)); color: #fff; }
+    .chip-btn.active {
+      border-color: var(--c, var(--green-400)); color: #fff; font-weight: 600;
+      background: color-mix(in srgb, var(--c, var(--green-400)) 18%, var(--surface-2));
     }
-    .rag-col.bad { border-color: color-mix(in srgb, var(--ko) 45%, var(--line)); }
-    .rag-col.good {
-      border-color: var(--green-500);
-      background: color-mix(in srgb, var(--green-900) 10%, var(--bg));
-    }
-    .rag-col h3 { font-family: var(--slab); font-size: 16px; margin: 0 0 10px; }
-    .rag-col ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; color: var(--ink-2); }
-    .rag-col li strong { color: var(--ink); }
 
-    /* ---------- Couche 5 : Mémo 4 mots + Footer navigation ---------- */
-    .memo-card {
-      background: var(--bg); border: 1px solid var(--line-2); border-radius: 13px;
-      padding: 16px; border-top: 3px solid var(--c, var(--green-400));
-    }
-    .memo-card .m-tag { font-family: var(--mono); font-size: 11px; color: var(--c, var(--green-400)); text-transform: uppercase; }
-    .memo-card h3 { font-family: var(--slab); font-size: 16px; margin: 5px 0 6px; }
-    .memo-card p { font-size: 13.2px; color: var(--ink-2); margin: 0; }
+    /* Slide 4 : 2 colonnes schémas */
+    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 860px) { .split-2 { grid-template-columns: 1fr; } }
 
-    .slide-nav {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding-top: 16px; margin-top: 18px; border-top: 1px solid var(--line);
+    /* Slide 5 : 4 grandes tuiles icônes */
+    .memo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 900px) { .memo-grid { grid-template-columns: repeat(2, 1fr); } }
+    .memo-tile {
+      background: var(--bg); border: 1.5px solid var(--line); border-radius: 14px;
+      padding: 18px 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
+      transition: transform .18s, border-color .18s;
     }
-    .footer-note {
-      text-align: center; font-size: 12px; color: var(--ink-4); margin-top: 8px;
+    .memo-tile:hover { transform: translateY(-3px); border-color: var(--c); }
+    .memo-tile svg { width: 84px; height: 84px; }
+    .memo-tile b { font-family: var(--slab); font-size: 16px; color: #fff; }
+    .memo-tile span { font-size: 12.5px; color: var(--ink-3); }
+
+    /* Navigation bas de slide */
+    .s-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 8px; border-top: 1px solid var(--line);
     }
+    .foot { text-align: center; font-size: 11px; color: var(--ink-4); }
+
+    /* Transitions SVG interactives */
+    #gps-mover { transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+    .metro-node, .metro-edge { transition: opacity 0.25s ease; }
+    .metro-dim { opacity: 0.14 !important; }
+    .pipe-node { cursor: pointer; transition: opacity 0.25s ease; }
   </style>
 </head>
 
@@ -368,610 +191,803 @@
   <header class="topbar">
     <div class="brand">
       <span class="brand-title">Cartographe</span>
-      <span class="pill pill-green">Comprendre en 5 étapes</span>
+      <span class="badge g">Visuel · 5 écrans</span>
     </div>
 
-    <nav class="stepper" aria-label="Étapes de présentation">
-      <button type="button" class="step-btn active" data-step="0">1. La démo</button>
+    <nav class="stepper" aria-label="Étapes">
+      <button type="button" class="step-btn active" data-step="0">1. Démo</button>
       <button type="button" class="step-btn" data-step="1">2. Schéma de pensée</button>
-      <button type="button" class="step-btn" data-step="2">3. C'est quoi une ontologie ?</button>
-      <button type="button" class="step-btn" data-step="3">4. Vectorisation &amp; RAG</button>
-      <button type="button" class="step-btn" data-step="4">5. Les 4 mots à retenir</button>
+      <button type="button" class="step-btn" data-step="2">3. Ontologie ?</button>
+      <button type="button" class="step-btn" data-step="3">4. GPS &amp; RAG</button>
+      <button type="button" class="step-btn" data-step="4">5. Mémo</button>
     </nav>
 
     <div class="top-actions">
-      <button type="button" id="toggle-mode" class="btn">Vue complète</button>
-      <a href="/" class="btn btn-primary">Ouvrir la démo ↗</a>
+      <button type="button" id="toggle-mode" class="btn">Tout voir</button>
+      <a href="/" class="btn btn-primary">Démo live ↗</a>
     </div>
   </header>
 
-  <main class="wrap">
-    <!-- ==================== ÉTAPE 1 : LA DÉMO (À L'ENDROIT) ==================== -->
-    <section class="chapter active" data-chapter="0">
-      <div class="ch-head">
+  <main class="stage-wrap">
+
+    <!-- ==================== ÉCRAN 1 : LA DÉMO (SCHÉMA ANIMÉ) ==================== -->
+    <section class="slide active" data-slide="0">
+      <div class="s-head">
         <div>
-          <div class="ch-kicker">Étape 01 · Partir du concret (ce que voit l'utilisateur)</div>
-          <h1 class="ch-title">J'interroge un assistant sur mes risques cyber &amp; IA — et j'obtiens une réponse prouvée</h1>
-          <p class="ch-lead">
-            Avant de parler de technique, on part du besoin métier : une équipe pose une question simple (ou dépose un schéma d'architecture) et reçoit un avis structuré, relié aux textes officiels — sans boîte noire.
-          </p>
+          <div class="s-kicker">01 · Point de départ (ce que voit l'utilisateur)</div>
+          <h1 class="s-title">Une question simple → une réponse prouvée + sa carte</h1>
         </div>
-        <span class="pill pill-violet">Histoire « à l'endroit »</span>
+        <span class="badge v">Zéro boîte noire</span>
       </div>
 
-      <div class="demo-preview">
-        <div class="card">
-          <h3>Ce que fait l'utilisateur en 5 secondes</h3>
-          <div class="bubble-q">« Qu'est-ce que je risque si je mets des données RH dans une conversation ChatGPT ? »</div>
-          <div class="bubble-a">
-            <strong>Réponse claire, ancrée sur les textes :</strong><br>
-            Fuite de données personnelles et confidentielles vers un service tiers (<strong>OWASP LLM02</strong>), obligation de maîtrise et de sensibilisation des équipes déjà en vigueur (<strong>AI Act Art. 4</strong>), et cadrage RGPD à traiter en complément.
-            <div class="mini-chips">
-              <span class="chip" style="--c:#9882B9">LLM02 · Divulgation de données</span>
-              <span class="chip" style="--c:#5D9A54">Art. 4 · Maîtrise de l'IA</span>
-              <span class="chip" style="--c:#89BD57">Parade · Charte + filtre DLP</span>
-            </div>
-          </div>
-        </div>
+      <div class="viz-box">
+        <svg viewBox="0 0 1120 340" aria-label="Flux visuel de la démo">
+          <defs>
+            <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57"/>
+            </marker>
+            <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#9882B9"/>
+            </marker>
+            <radialGradient id="glowG" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#89BD57" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="#89BD57" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
 
-        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
-          <div>
-            <h3>La promesse : démystifier l'IA</h3>
-            <p style="margin-bottom:10px;">
-              Face à une réponse d'IA générative classique, on ne sait jamais si elle <strong>sait</strong> ou si elle <strong>invente</strong>.
-            </p>
-            <p>
-              Ici, on peut ouvrir le capot immédiatement : derrière chaque réponse, il y a un <strong>cheminement visible</strong>, une <strong>carte structurée des connaissances</strong> (l'ontologie) et un <strong>contrôle final</strong>.
-            </p>
-          </div>
-          <div class="callout green" style="margin:14px 0 0;">
-            <div class="callout-label">Rappel express · 1re notion clé</div>
-            <p>
-              Pour relier vos mots de tous les jours aux textes techniques, l'outil utilise la <strong>vectorisation</strong> : une façon de traduire le sens d'une phrase en <em>coordonnées GPS</em>. On va y revenir deux fois pour que ça devienne limpide.
-            </p>
-          </div>
-        </div>
+          <!-- Zone 1 : Question -->
+          <rect x="24" y="96" width="250" height="148" rx="18" fill="#171D17" stroke="#394438" stroke-width="1.6"/>
+          <text x="48" y="128" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">VOTRE QUESTION</text>
+          <text x="48" y="160" fill="#FFFFFF" font-size="16" font-weight="700">« Données RH</text>
+          <text x="48" y="184" fill="#FFFFFF" font-size="16" font-weight="700">dans ChatGPT ? »</text>
+          <rect x="48" y="204" width="160" height="24" rx="12" fill="#202820" stroke="#394438"/>
+          <text x="64" y="220" fill="#B6D1A7" font-size="11.5">+ ou schéma joint (RAM)</text>
+
+          <!-- Tuyau 1 -> Centre -->
+          <path id="p1a" d="M274,170 L422,170" fill="none" stroke="#89BD57" stroke-width="2.5" class="flow-dash" marker-end="url(#arrG)"/>
+          <circle r="5.5" fill="#89BD57">
+            <animateMotion dur="2.1s" repeatCount="indefinite" path="M274,170 L422,170"/>
+          </circle>
+
+          <!-- Zone 2 : Cœur Cartographe (transparent, pas boîte noire) -->
+          <circle cx="535" cy="170" r="108" fill="url(#glowG)"/>
+          <circle cx="535" cy="170" r="88" fill="#111611" stroke="#307E2A" stroke-width="2" class="flow-dash-slow"/>
+          <circle cx="535" cy="170" r="66" fill="#171D17" stroke="#89BD57" stroke-width="2"/>
+          <circle cx="535" cy="170" r="66" fill="none" stroke="#89BD57" stroke-width="1.5" class="pulse-ring"/>
+          <text x="535" y="158" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="700">Cartographe</text>
+          <text x="535" y="179" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="11">GPS + ONTOLOGIE</text>
+          <text x="535" y="196" text-anchor="middle" fill="#99A398" font-family="monospace" font-size="10.5">+ RÈGLES 0 IA</text>
+
+          <!-- Badge 1er rappel Vectorisation -->
+          <g class="float-y">
+            <rect x="415" y="18" width="240" height="40" rx="20" fill="#181E18" stroke="#6A4F9B" stroke-width="1.5"/>
+            <circle cx="437" cy="38" r="6" fill="#9882B9"/>
+            <text x="452" y="34" fill="#C7B5D8" font-family="monospace" font-size="10.5" font-weight="700">1er REPÈRE · VECTORISATION</text>
+            <text x="452" y="49" fill="#FFFFFF" font-size="11.5">Traduit vos mots en « GPS du sens »</text>
+          </g>
+
+          <!-- Tuyaux Centre -> 2 sorties (Réponse + Graphe) -->
+          <path d="M625,146 C695,146 695,95 758,95" fill="none" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#arrG)"/>
+          <path d="M625,194 C695,194 695,245 758,245" fill="none" stroke="#9882B9" stroke-width="2.4" class="flow-dash" marker-end="url(#arrV)"/>
+          <circle r="4.8" fill="#89BD57">
+            <animateMotion dur="2.2s" begin="0.5s" repeatCount="indefinite" path="M625,146 C695,146 695,95 758,95"/>
+          </circle>
+          <circle r="4.8" fill="#9882B9">
+            <animateMotion dur="2.2s" begin="0.8s" repeatCount="indefinite" path="M625,194 C695,194 695,245 758,245"/>
+          </circle>
+
+          <!-- Sortie Haut : Réponse claire -->
+          <rect x="765" y="34" width="330" height="122" rx="16" fill="#171D17" stroke="#5D9A54" stroke-width="1.6"/>
+          <text x="786" y="60" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">1 · RÉPONSE CLAIRE &amp; PROUVÉE</text>
+          <text x="786" y="84" fill="#FFFFFF" font-size="13.5" font-weight="600">Risque de fuite RH · Art. 4 en vigueur</text>
+          <rect x="786" y="98" width="90" height="24" rx="12" fill="rgba(152,130,185,0.2)" stroke="#9882B9"/>
+          <text x="801" y="114" fill="#FFFFFF" font-size="11.5">LLM02</text>
+          <rect x="884" y="98" width="84" height="24" rx="12" fill="rgba(93,154,84,0.22)" stroke="#5D9A54"/>
+          <text x="899" y="114" fill="#FFFFFF" font-size="11.5">Art. 4</text>
+          <rect x="976" y="98" width="98" height="24" rx="12" fill="rgba(137,189,87,0.2)" stroke="#89BD57"/>
+          <text x="990" y="114" fill="#FFFFFF" font-size="11.5">Charte + DLP</text>
+          <text x="786" y="142" fill="#8F9A8E" font-size="11">✓ Contrôlé par liste blanche</text>
+
+          <!-- Sortie Bas : Mini-Graphe vivant -->
+          <rect x="765" y="180" width="330" height="132" rx="16" fill="#171D17" stroke="#6A4F9B" stroke-width="1.6"/>
+          <text x="786" y="206" fill="#C7B5D8" font-family="monospace" font-size="11" font-weight="700">2 · GRAPHE + CHEMINEMENT VISIBLE</text>
+          <!-- Mini graphe interne -->
+          <line x1="820" y1="262" x2="926" y2="246" stroke="#9882B9" stroke-width="2" class="flow-dash"/>
+          <line x1="926" y1="246" x2="1038" y2="262" stroke="#89BD57" stroke-width="2" class="flow-dash"/>
+          <polygon points="820,247 833,254 833,270 820,277 807,270 807,254" fill="#B6D1A7"/>
+          <text x="820" y="296" text-anchor="middle" fill="#D4DBD3" font-size="11">ChatGPT</text>
+          <polygon points="926,230 940,256 912,256" fill="#9882B9"/>
+          <text x="926" y="274" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">LLM02</text>
+          <rect x="1024" y="250" width="28" height="22" rx="6" fill="#89BD57"/>
+          <text x="1038" y="292" text-anchor="middle" fill="#D4DBD3" font-size="11">DLP</text>
+        </svg>
       </div>
 
-      <div class="story-strip">
-        <div class="story-step">
-          <div class="story-num">COUCHE 1 · SURFACE</div>
-          <b>La démo</b>
-          <span>Je pose ma question, j'ai ma réponse et son graphe cliquable.</span>
-        </div>
-        <div class="story-step">
-          <div class="story-num">COUCHE 2 · CHEMINEMENT</div>
-          <b>Le schéma de pensée</b>
-          <span>On ouvre l'onglet « Traitement » : voilà comment la réponse s'est construite.</span>
-        </div>
-        <div class="story-step">
-          <div class="story-num">COUCHE 3 · FONDATIONS</div>
-          <b>L'ontologie</b>
-          <span>La carte structurée qui rend ce raisonnement possible (expliquée sans jargon).</span>
-        </div>
-        <div class="story-step">
-          <div class="story-num">COUCHE 4 · MOTEUR</div>
-          <b>Vectorisation &amp; RAG</b>
-          <span>Pourquoi « juste mettre des PDF dans un RAG » ne suffit pas.</span>
-        </div>
-      </div>
-
-      <div class="slide-nav">
-        <span class="pill">Navigation : flèches ← / → du clavier</span>
-        <button type="button" class="btn btn-primary" data-goto="1">Ouvrir le capot : le schéma de pensée →</button>
+      <div class="caption-bar">
+        <span><strong>On ouvre le capot ?</strong> Derrière cette réponse, rien n'est magique — regardons le <strong>schéma de pensée</strong>.</span>
+        <button type="button" class="btn btn-primary" data-goto="1">Voir la mécanique →</button>
       </div>
     </section>
 
-    <!-- ==================== ÉTAPE 2 : LE SCHÉMA DE PENSÉE ==================== -->
-    <section class="chapter" data-chapter="1">
-      <div class="ch-head">
+    <!-- ==================== ÉCRAN 2 : SCHÉMA DE PENSÉE ANIMÉ ==================== -->
+    <section class="slide" data-slide="1">
+      <div class="s-head">
         <div>
-          <div class="ch-kicker">Étape 02 · Derrière la réponse (ce qui démystifie l'IA)</div>
-          <h2 class="ch-title">Derrière une réponse, il y a tout un schéma de pensée en 5 étapes</h2>
-          <p class="ch-lead">
-            Avant même qu'un modèle de langage n'écrive une seule phrase, l'outil décompose la question, écarte le bruit, applique des règles logiques sans IA et ne garde que des faits prouvés.
-          </p>
+          <div class="s-kicker">02 · Derrière la réponse (ce qui démystifie l'IA)</div>
+          <h2 class="s-title">Le schéma de pensée en 5 stations</h2>
         </div>
-        <div class="thought-bar" style="margin:0;">
-          <button type="button" id="btn-anim-flow" class="btn btn-primary">▶ Animer le trajet pas à pas</button>
-        </div>
-      </div>
-
-      <div class="callout" style="margin-top:0;">
-        <div class="callout-label">Exemple suivi de bout en bout</div>
-        <p>« Qu'est-ce que je <strong>risque</strong> si je mets des <strong>données RH</strong> dans une conversation <strong>ChatGPT</strong> ? »</p>
-      </div>
-
-      <div class="thought-flow" id="thought-flow">
-        <div class="t-col active" data-tstep="0">
-          <span class="no-ai-badge">0 IA · Déterministe</span>
-          <div class="t-num">01 · DÉCOUPAGE</div>
-          <h4>On trie les mots</h4>
-          <p>Les mots purement grammaticaux sont barrés. Seuls les signaux porteurs passent.</p>
-          <div class="tok-list">
-            <span class="tok drop">Qu'est-ce</span>
-            <span class="tok drop">que</span>
-            <span class="tok drop">je</span>
-            <span class="tok intent">risque</span>
-            <span class="tok drop">si</span>
-            <span class="tok drop">mets</span>
-            <span class="tok ok">données</span>
-            <span class="tok ok">RH</span>
-            <span class="tok drop">dans</span>
-            <span class="tok ok">ChatGPT</span>
-          </div>
-        </div>
-
-        <div class="t-col" data-tstep="1">
-          <span class="no-ai-badge">0 IA · Carte + GPS</span>
-          <div class="t-num">02 · NORMALISATION</div>
-          <h4>On relie au vocabulaire métier</h4>
-          <p>Chaque mot gardé pointe vers une brique précise et identifie votre intention.</p>
-          <div class="tok-list">
-            <span class="tok intent">« risque » → Intention : Menaces</span>
-            <span class="tok ok">« ChatGPT » → Modèle génératif tiers</span>
-            <span class="tok ok">« données RH » → Données sensibles</span>
-          </div>
-        </div>
-
-        <div class="t-col" data-tstep="2">
-          <span class="no-ai-badge">0 IA · Règles exactes</span>
-          <div class="t-num">03 · RAISONNEMENT</div>
-          <h4>On garde &amp; on écarte</h4>
-          <p>Les articles qui ne vous concernent pas sont écartés explicitement — zéro mélange de rôles.</p>
-          <div class="tok-list">
-            <span class="tok ok">✓ Art. 4 (Maîtrise IA · en vigueur)</span>
-            <span class="tok excl">✕ Art. 50(2) écarté (pas d'audio/vidéo)</span>
-            <span class="tok excl">✕ Art. 53–55 écartés (pas fournisseur GPAI)</span>
-          </div>
-        </div>
-
-        <div class="t-col" data-tstep="3">
-          <span class="no-ai-badge">0 IA · Traversée graphe</span>
-          <div class="t-num">04 · SCÉNARIOS &amp; PARADES</div>
-          <h4>On suit les routes prouvées</h4>
-          <p>L'outil suit les liens entre votre actif, les menaces connues et les parades priorisées.</p>
-          <div class="tok-list">
-            <span class="tok intent">OWASP LLM02 · Exfiltration</span>
-            <span class="tok intent">MITRE AML.T0085 · Collecte</span>
-            <span class="tok ok">[P0] Charte + filtrage DLP</span>
-          </div>
-        </div>
-
-        <div class="t-col" data-tstep="4">
-          <span class="ai-badge">IA locale · Sous contrôle</span>
-          <div class="t-num">05 · RÉDACTION &amp; FILET</div>
-          <h4>L'IA rédige, le filet contrôle</h4>
-          <p>Le modèle local met en forme en français clair. Une liste blanche purge toute référence absente de la carte.</p>
-          <div class="tok-list">
-            <span class="tok ok">Liste blanche : Art. 4 · LLM02 · AML.T0085</span>
-            <span class="tok ok">Réponse + Graphe livrés</span>
-          </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="badge g">Stations 1–4 : 0 IA</span>
+          <span class="badge v">Station 5 : IA contrôlée</span>
+          <button type="button" id="btn-replay-pipe" class="btn btn-primary">▶ Animer</button>
         </div>
       </div>
 
-      <div class="callout green" style="margin-top:16px;">
-        <div class="callout-label">Transition vers la couche suivante</div>
-        <p>
-          <strong>Question naturelle à ce stade :</strong> comment l'outil sait-il que <em>ChatGPT</em> est un <em>Modèle génératif</em>, que <em>LLM02</em> menace cet actif et que <em>Art. 53</em> ne s'applique pas ici ? <strong>Parce qu'il s'appuie sur une ontologie.</strong> Mais concrètement, c'est quoi une ontologie ?
-        </p>
+      <div class="viz-box">
+        <svg id="pipe-svg" viewBox="0 0 1120 355" aria-label="Pipeline animé en 5 stations">
+          <defs>
+            <marker id="pArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57"/>
+            </marker>
+            <marker id="pArrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#9882B9"/>
+            </marker>
+            <marker id="pArrDrop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#E8743B"/>
+            </marker>
+          </defs>
+
+          <!-- Connecteurs entre les 5 stations -->
+          <path d="M214,165 L246,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)"/>
+          <path d="M432,165 L464,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)"/>
+          <path d="M652,165 L684,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)"/>
+          <path d="M874,165 L906,165" stroke="#9882B9" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrV)"/>
+
+          <!-- Rail de déviation (exclusions) sous station 3 -->
+          <path d="M558,245 L558,288 L628,288" fill="none" stroke="#E8743B" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#pArrDrop)"/>
+          <rect x="634" y="268" width="234" height="40" rx="10" fill="rgba(232,116,59,0.08)" stroke="#6b3b24" stroke-dasharray="4 3"/>
+          <text x="648" y="285" fill="#E8743B" font-family="monospace" font-size="10.5" font-weight="700">✕ ÉCARTÉS LOGIQUEMENT</text>
+          <text x="648" y="300" fill="#99A398" font-size="11">Art. 50(2) · Art. 53–55 (hors rôle)</text>
+
+          <!-- STATION 1 : DÉCOUPAGE -->
+          <g class="pipe-node" data-pstep="0">
+            <rect x="20" y="54" width="192" height="218" rx="14" fill="#171D17" stroke="#394438" stroke-width="2"/>
+            <text x="36" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">01 · DÉCOUPAGE</text>
+            <text x="36" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Filtre les mots</text>
+            <!-- Mots barrés -->
+            <text x="38" y="132" fill="#5C665B" font-family="monospace" font-size="12" text-decoration="line-through">Qu'est-ce  que  je</text>
+            <text x="38" y="152" fill="#5C665B" font-family="monospace" font-size="12" text-decoration="line-through">si  mets  des  dans</text>
+            <!-- Mots gardés -->
+            <rect x="36" y="168" width="74" height="24" rx="6" fill="rgba(152,130,185,0.22)" stroke="#9882B9"/>
+            <text x="51" y="184" fill="#FFFFFF" font-family="monospace" font-size="12">risque</text>
+            <rect x="118" y="168" width="76" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57"/>
+            <text x="128" y="184" fill="#FFFFFF" font-family="monospace" font-size="12">données</text>
+            <rect x="36" y="200" width="44" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57"/>
+            <text x="49" y="216" fill="#FFFFFF" font-family="monospace" font-size="12">RH</text>
+            <rect x="88" y="200" width="88" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57"/>
+            <text x="103" y="216" fill="#FFFFFF" font-family="monospace" font-size="12">ChatGPT</text>
+            <text x="36" y="254" fill="#8F9A8E" font-size="11">Mots vides barrés</text>
+          </g>
+
+          <!-- STATION 2 : NORMALISATION -->
+          <g class="pipe-node" data-pstep="1">
+            <rect x="250" y="54" width="180" height="218" rx="14" fill="#171D17" stroke="#394438" stroke-width="2"/>
+            <text x="266" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">02 · ANCRAGE</text>
+            <text x="266" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Sens &amp; Intention</text>
+            <rect x="264" y="118" width="152" height="36" rx="8" fill="rgba(152,130,185,0.16)" stroke="#9882B9" stroke-dasharray="3 2"/>
+            <text x="274" y="133" fill="#C7B5D8" font-family="monospace" font-size="10">INTENTION</text>
+            <text x="274" y="147" fill="#FFFFFF" font-size="12" font-weight="600">◆ Menaces / Risques</text>
+
+            <rect x="264" y="164" width="152" height="34" rx="8" fill="#202820" stroke="#B6D1A7"/>
+            <text x="274" y="185" fill="#FFFFFF" font-size="12">⬡ Modèle tiers</text>
+
+            <rect x="264" y="206" width="152" height="34" rx="8" fill="#202820" stroke="#B6D1A7"/>
+            <text x="274" y="227" fill="#FFFFFF" font-size="12">⬡ Données RH</text>
+            <text x="266" y="258" fill="#8F9A8E" font-size="11">Relié à l'ontologie</text>
+          </g>
+
+          <!-- STATION 3 : RÈGLES (0 IA) -->
+          <g class="pipe-node" data-pstep="2">
+            <rect x="468" y="54" width="182" height="190" rx="14" fill="#171D17" stroke="#394438" stroke-width="2"/>
+            <text x="484" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">03 · AIGUILLAGE</text>
+            <text x="484" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Règles (0 IA)</text>
+            <!-- Aiguillage visuel -->
+            <rect x="482" y="118" width="154" height="38" rx="8" fill="rgba(93,154,84,0.22)" stroke="#5D9A54"/>
+            <text x="492" y="134" fill="#89BD57" font-family="monospace" font-size="10.5">✓ RETENU</text>
+            <text x="492" y="149" fill="#FFFFFF" font-size="12" font-weight="600">AI Act · Art. 4</text>
+
+            <rect x="482" y="168" width="154" height="38" rx="8" fill="rgba(152,130,185,0.16)" stroke="#9882B9"/>
+            <text x="492" y="184" fill="#C7B5D8" font-family="monospace" font-size="10.5">⚠ CONTRÔLES</text>
+            <text x="492" y="199" fill="#FFFFFF" font-size="12">Angles morts testés</text>
+            <text x="484" y="228" fill="#8F9A8E" font-size="11">Tri strict par rôle ↓</text>
+          </g>
+
+          <!-- STATION 4 : PARCOURS GRAPHE -->
+          <g class="pipe-node" data-pstep="3">
+            <rect x="688" y="54" width="184" height="190" rx="14" fill="#171D17" stroke="#394438" stroke-width="2"/>
+            <text x="704" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">04 · ROUTES</text>
+            <text x="704" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Menaces → Parades</text>
+            <!-- Mini graphe -->
+            <line x1="726" y1="168" x2="778" y2="142" stroke="#9882B9" stroke-width="2"/>
+            <line x1="778" y1="142" x2="834" y2="168" stroke="#89BD57" stroke-width="2"/>
+            <polygon points="726,156 737,162 737,174 726,180 715,174 715,162" fill="#B6D1A7"/>
+            <polygon points="778,128 791,152 765,152" fill="#9882B9"/>
+            <rect x="822" y="158" width="24" height="20" rx="5" fill="#89BD57"/>
+            <text x="726" y="196" text-anchor="middle" fill="#D4DBD3" font-size="10">Actif</text>
+            <text x="778" y="122" text-anchor="middle" fill="#C7B5D8" font-size="10.5" font-weight="700">LLM02</text>
+            <text x="834" y="196" text-anchor="middle" fill="#89BD57" font-size="10" font-weight="700">P0</text>
+            <text x="704" y="226" fill="#8F9A8E" font-size="11">4 802 nœuds · 12 sources</text>
+          </g>
+
+          <!-- STATION 5 : RÉDACTION + FILET -->
+          <g class="pipe-node" data-pstep="4">
+            <rect x="910" y="54" width="190" height="218" rx="14" fill="#171D17" stroke="#6A4F9B" stroke-width="2"/>
+            <text x="926" y="80" fill="#C7B5D8" font-family="monospace" font-size="11" font-weight="700">05 · IA + FILET</text>
+            <text x="926" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Rédige &amp; Contrôle</text>
+            <rect x="924" y="120" width="162" height="44" rx="9" fill="rgba(152,130,185,0.18)" stroke="#9882B9"/>
+            <text x="936" y="138" fill="#FFFFFF" font-size="12.5" font-weight="600">LLM local (Qwen3.5)</text>
+            <text x="936" y="154" fill="#C7B5D8" font-size="11">Met en forme en français</text>
+
+            <rect x="924" y="178" width="162" height="52" rx="9" fill="rgba(4,98,1,0.3)" stroke="#89BD57"/>
+            <text x="936" y="196" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">✓ LISTE BLANCHE</text>
+            <text x="936" y="212" fill="#FFFFFF" font-size="11.5">Purge toute citation</text>
+            <text x="936" y="224" fill="#FFFFFF" font-size="11.5">absente de la carte</text>
+            <text x="926" y="256" fill="#89BD57" font-size="11" font-weight="600">Réponse livrée ✓</text>
+          </g>
+
+          <!-- Particule voyageuse animée -->
+          <circle id="pipe-ball" cx="116" cy="36" r="8" fill="#89BD57" stroke="#FFFFFF" stroke-width="2" style="transition: cx 0.55s cubic-bezier(.22,1,.36,1), fill 0.3s;"/>
+          <line x1="116" y1="36" x2="1005" y2="36" stroke="#283127" stroke-width="2" stroke-dasharray="4 4"/>
+        </svg>
       </div>
 
-      <div class="slide-nav">
-        <button type="button" class="btn" data-goto="0">← 1. La démo</button>
-        <button type="button" class="btn btn-primary" data-goto="2">Descendre d'une couche : c'est quoi une ontologie ? →</button>
+      <div class="caption-bar">
+        <span id="pipe-caption"><strong>Station 1 · Découpage :</strong> les mots vides disparaissent, seuls les mots porteurs continuent.</span>
+        <button type="button" class="btn btn-primary" data-goto="2">OK… mais c'est quoi une « ontologie » ? →</button>
       </div>
     </section>
 
-    <!-- ==================== ÉTAPE 3 : C'EST QUOI UNE ONTOLOGIE ? ==================== -->
-    <section class="chapter" data-chapter="2">
-      <div class="ch-head">
+    <!-- ==================== ÉCRAN 3 : C'EST QUOI UNE ONTOLOGIE ? (PLAN DE MÉTRO) ==================== -->
+    <section class="slide" data-slide="2">
+      <div class="s-head">
         <div>
-          <div class="ch-kicker">Étape 03 · Démystifier le mot « ontologie » (sans jargon)</div>
-          <h2 class="ch-title">Une ontologie, c'est le plan de métro officiel de votre domaine</h2>
-          <p class="ch-lead">
-            Le mot « ontologie » fait savant, mais l'idée est très simple : pour qu'une machine raisonne juste, on lui donne d'abord <strong>une carte rangée par catégories</strong> et <strong>les règles de circulation entre elles</strong>.
-          </p>
+          <div class="s-kicker">03 · Le mot clé démystifié (sans jargon)</div>
+          <h2 class="s-title">Une ontologie = le plan de métro officiel du métier</h2>
+          <p class="s-sub">Des <strong>stations typées</strong> (6 formes) reliées par des <strong>rails exacts</strong> — pas un dossier de PDF en vrac.</p>
         </div>
-        <div class="seg" role="group" aria-label="Angle d'explication">
-          <button type="button" class="seg-btn active" data-onto-tab="marche">Comment ça marche</button>
-          <button type="button" class="seg-btn" data-onto-tab="construit">Comment ça se construit</button>
+        <div class="seg">
+          <button type="button" class="seg-btn active" data-onto="marche">Comment ça marche</button>
+          <button type="button" class="seg-btn" data-onto="construit">Comment ça se construit</button>
         </div>
       </div>
 
-      <div class="analogy-box">
-        <div class="card">
-          <h3>En une phrase simple (sans mot compliqué)</h3>
-          <p style="font-size:15px; color:var(--ink); margin-bottom:10px;">
-            Une ontologie = <strong>des boîtes bien nommées</strong> (les <em>stations</em>) + <strong>des flèches qui disent qui fait quoi à qui</strong> (les <em>lignes</em>).
-          </p>
-          <p>
-            Dans un dossier Word ou PDF classique, tout est du texte plat : l'ordinateur ne sait pas la différence entre un <em>Déployeur</em>, une <em>Menace</em> et une <em>Sanction</em>. Dans notre ontologie, chaque élément connaît son <strong>rôle exact</strong> et ses <strong>voisins légitimes</strong>.
-          </p>
+      <!-- VUE A : PLAN DE MÉTRO INTERACTIF (COMMENT ÇA MARCHE) -->
+      <div id="view-onto-marche" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="pill-row" id="fam-pills"></div>
+
+        <div class="viz-box">
+          <svg id="metro-svg" viewBox="0 0 1120 330" aria-label="Plan de métro interactif de l'ontologie">
+            <defs>
+              <marker id="mArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57"/>
+              </marker>
+              <marker id="mArrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,1 L9,5 L0,9 Z" fill="#9882B9"/>
+              </marker>
+              <marker id="mArrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,1 L9,5 L0,9 Z" fill="#5D9A54"/>
+              </marker>
+              <marker id="mArrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,1 L9,5 L0,9 Z" fill="#E2EDD0"/>
+              </marker>
+            </defs>
+
+            <!-- Lignes (rails) avec impulsions lumineuses -->
+            <g class="metro-edge" data-fams="socle,acteur">
+              <path d="M180,82 C255,82 255,152 330,152" fill="none" stroke="#5D9A54" stroke-width="3" class="flow-dash-slow" marker-end="url(#mArrS)"/>
+              <rect x="206" y="96" width="76" height="20" rx="10" fill="#111611" stroke="#307E2A"/>
+              <text x="244" y="110" text-anchor="middle" fill="#89BD57" font-size="10.5">impose à</text>
+              <circle r="4" fill="#5D9A54"><animateMotion dur="2.6s" repeatCount="indefinite" path="M180,82 C255,82 255,152 330,152"/></circle>
+            </g>
+
+            <g class="metro-edge" data-fams="socle,pilotage">
+              <path d="M180,248 L330,248" fill="none" stroke="#E2EDD0" stroke-width="2.6" class="flow-dash-slow" marker-end="url(#mArrP)"/>
+              <rect x="210" y="236" width="88" height="20" rx="10" fill="#111611" stroke="#5C665B"/>
+              <text x="254" y="250" text-anchor="middle" fill="#E2EDD0" font-size="10.5">sanctionné par</text>
+              <circle r="3.8" fill="#E2EDD0"><animateMotion dur="2.8s" repeatCount="indefinite" path="M180,248 L330,248"/></circle>
+            </g>
+
+            <g class="metro-edge" data-fams="acteur,actif">
+              <path d="M405,152 L538,152" fill="none" stroke="#CCCCCC" stroke-width="2.6" class="flow-dash-slow"/>
+              <rect x="436" y="140" width="66" height="20" rx="10" fill="#111611" stroke="#5C665B"/>
+              <text x="469" y="154" text-anchor="middle" fill="#CCCCCC" font-size="10.5">exploite</text>
+            </g>
+
+            <g class="metro-edge" data-fams="evenement,actif">
+              <path d="M744,96 C680,96 660,144 610,148" fill="none" stroke="#9882B9" stroke-width="3" class="flow-dash" marker-end="url(#mArrV)"/>
+              <rect x="646" y="98" width="64" height="20" rx="10" fill="#111611" stroke="#6A4F9B"/>
+              <text x="678" y="112" text-anchor="middle" fill="#C7B5D8" font-size="10.5">menace</text>
+              <circle r="4.5" fill="#9882B9"><animateMotion dur="2s" repeatCount="indefinite" path="M744,96 C680,96 660,144 610,148"/></circle>
+            </g>
+
+            <g class="metro-edge" data-fams="evenement,actif">
+              <path d="M744,230 C680,230 660,170 610,164" fill="none" stroke="#9882B9" stroke-width="3" class="flow-dash" marker-end="url(#mArrV)"/>
+              <rect x="646" y="206" width="64" height="20" rx="10" fill="#111611" stroke="#6A4F9B"/>
+              <text x="678" y="220" text-anchor="middle" fill="#C7B5D8" font-size="10.5">menace</text>
+              <circle r="4.5" fill="#9882B9"><animateMotion dur="2.3s" begin="0.4s" repeatCount="indefinite" path="M744,230 C680,230 660,170 610,164"/></circle>
+            </g>
+
+            <g class="metro-edge" data-fams="mesure,evenement">
+              <path d="M956,96 L830,96" fill="none" stroke="#89BD57" stroke-width="3" class="flow-dash" marker-end="url(#mArrG)"/>
+              <rect x="862" y="84" width="62" height="20" rx="10" fill="#111611" stroke="#307E2A"/>
+              <text x="893" y="98" text-anchor="middle" fill="#89BD57" font-size="10.5">atténue</text>
+              <circle r="4.5" fill="#89BD57"><animateMotion dur="1.9s" repeatCount="indefinite" path="M956,96 L830,96"/></circle>
+            </g>
+
+            <g class="metro-edge" data-fams="mesure,evenement">
+              <path d="M956,230 L830,230" fill="none" stroke="#89BD57" stroke-width="3" class="flow-dash" marker-end="url(#mArrG)"/>
+              <rect x="862" y="218" width="62" height="20" rx="10" fill="#111611" stroke="#307E2A"/>
+              <text x="893" y="232" text-anchor="middle" fill="#89BD57" font-size="10.5">atténue</text>
+              <circle r="4.5" fill="#89BD57"><animateMotion dur="2.1s" begin="0.5s" repeatCount="indefinite" path="M956,230 L830,230"/></circle>
+            </g>
+
+            <!-- STATIONS : 6 FORMES GÉOMÉTRIQUES VONA -->
+            <!-- Socle (octogone vert foncé) -->
+            <g class="metro-node" data-fam="socle">
+              <polygon points="104,56 164,56 178,70 178,94 164,108 104,108 90,94 90,70" fill="#5D9A54" stroke="#E2EDD0" stroke-width="1.5"/>
+              <text x="134" y="86" text-anchor="middle" fill="#0A0D0A" font-size="12" font-weight="700">AI Act Art. 4</text>
+              <text x="134" y="125" text-anchor="middle" fill="#8F9A8E" font-family="monospace" font-size="10">SOCLE · LOI</text>
+            </g>
+            <g class="metro-node" data-fam="socle">
+              <polygon points="104,222 164,222 178,236 178,260 164,274 104,274 90,260 90,236" fill="#5D9A54" stroke="#E2EDD0" stroke-width="1.5"/>
+              <text x="134" y="252" text-anchor="middle" fill="#0A0D0A" font-size="12" font-weight="700">AI Act Art. 5</text>
+              <text x="134" y="292" text-anchor="middle" fill="#8F9A8E" font-family="monospace" font-size="10">INTERDICTION</text>
+            </g>
+
+            <!-- Acteur (cercle gris clair) -->
+            <g class="metro-node" data-fam="acteur">
+              <circle cx="368" cy="152" r="36" fill="#CCCCCC" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="368" y="156" text-anchor="middle" fill="#0A0D0A" font-size="12.5" font-weight="700">Déployeur</text>
+              <text x="368" y="205" text-anchor="middle" fill="#CCCCCC" font-family="monospace" font-size="10">ACTEUR · RÔLE</text>
+            </g>
+
+            <!-- Pilotage (losange clair) -->
+            <g class="metro-node" data-fam="pilotage">
+              <polygon points="368,214 406,248 368,282 330,248" fill="#E2EDD0" stroke="#FFFFFF" stroke-width="1.5"/>
+              <text x="368" y="246" text-anchor="middle" fill="#0A0D0A" font-size="11" font-weight="700">35 M€</text>
+              <text x="368" y="260" text-anchor="middle" fill="#0A0D0A" font-size="10">/ 7 % CA</text>
+              <text x="368" y="302" text-anchor="middle" fill="#E2EDD0" font-family="monospace" font-size="10">PILOTAGE · SANCTION</text>
+            </g>
+
+            <!-- Actif (hexagone vert pâle) -->
+            <g class="metro-node" data-fam="actif">
+              <polygon points="555,116 595,116 614,152 595,188 555,188 536,152" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="575" y="149" text-anchor="middle" fill="#0A0D0A" font-size="11.5" font-weight="700">RAG / MCP</text>
+              <text x="575" y="164" text-anchor="middle" fill="#046201" font-family="monospace" font-size="10" font-weight="700">C3 / C4</text>
+              <text x="575" y="208" text-anchor="middle" fill="#B6D1A7" font-family="monospace" font-size="10">ACTIF · COMPOSANT</text>
+            </g>
+
+            <!-- Événements redoutés (triangles violets) -->
+            <g class="metro-node" data-fam="evenement">
+              <polygon points="784,56 826,124 742,124" fill="#9882B9" stroke="#DECEE7" stroke-width="1.8"/>
+              <text x="784" y="110" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">LLM02</text>
+              <text x="784" y="142" text-anchor="middle" fill="#C7B5D8" font-family="monospace" font-size="10">FUITE RAG</text>
+            </g>
+            <g class="metro-node" data-fam="evenement">
+              <polygon points="784,190 826,258 742,258" fill="#9882B9" stroke="#DECEE7" stroke-width="1.8"/>
+              <text x="784" y="244" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">ASI01</text>
+              <text x="784" y="276" text-anchor="middle" fill="#C7B5D8" font-family="monospace" font-size="10">INJECTION MCP</text>
+            </g>
+
+            <!-- Mesures (rectangles arrondis verts vifs) -->
+            <g class="metro-node" data-fam="mesure">
+              <rect x="958" y="70" width="128" height="52" rx="14" fill="#89BD57" stroke="#E2EDD0" stroke-width="1.5"/>
+              <text x="1022" y="94" text-anchor="middle" fill="#0A0D0A" font-size="12" font-weight="700">ACL / DLP</text>
+              <text x="1022" y="110" text-anchor="middle" fill="#046201" font-family="monospace" font-size="10" font-weight="700">MESURE P0</text>
+            </g>
+            <g class="metro-node" data-fam="mesure">
+              <rect x="958" y="204" width="128" height="52" rx="14" fill="#89BD57" stroke="#E2EDD0" stroke-width="1.5"/>
+              <text x="1022" y="228" text-anchor="middle" fill="#0A0D0A" font-size="12" font-weight="700">Moindre priv.</text>
+              <text x="1022" y="244" text-anchor="middle" fill="#046201" font-family="monospace" font-size="10" font-weight="700">MESURE P0</text>
+            </g>
+          </svg>
         </div>
-        <div class="card" style="border-color:var(--green-700); background:color-mix(in srgb, var(--green-900) 12%, var(--surface-2));">
-          <h3>Dans Cartographe, concrètement</h3>
-          <p style="margin-bottom:8px;">Toute la sécurité et la conformité IA tiennent dans <strong>6 grandes familles visuelles</strong> :</p>
-          <p style="font-family:var(--mono); font-size:12.5px; color:var(--green-200);">
-            4 802 éléments officiels · 6 560+ liens prouvés · 12 référentiels (AI Act + Omnibus, OWASP, MITRE ATLAS, D3FEND, NIST…)
-          </p>
+
+        <div class="caption-bar">
+          <span id="metro-caption"><strong>Clique sur une famille ci-dessus</strong> pour isoler ses stations et ses lignes sur la carte.</span>
+          <span class="badge g">4 802 stations · 6 560+ rails</span>
         </div>
       </div>
 
-      <!-- Onglet A : Comment ça marche (6 familles cliquables) -->
-      <div id="onto-marche">
-        <p style="font-size:13px; color:var(--ink-3); margin:0 0 6px;">Clique sur une des 6 familles pour voir un exemple concret et comment elle se relie aux autres :</p>
-        <div class="fam-grid" id="fam-grid"></div>
-        <div class="fam-detail" id="fam-detail"></div>
-      </div>
+      <!-- VUE B : COMMENT ÇA SE CONSTRUIT (SCHÉMA ANIMÉ 3 ÉTAPES) -->
+      <div id="view-onto-construit" hidden>
+        <div class="viz-box">
+          <svg viewBox="0 0 1120 330" aria-label="Construction de l'ontologie en 3 étapes">
+            <defs>
+              <marker id="bArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57"/>
+              </marker>
+            </defs>
 
-      <!-- Onglet B : Comment ça se construit (3 étapes) -->
-      <div id="onto-construit" hidden>
-        <div class="build-steps">
-          <div class="build-step">
-            <div class="b-num">CONSTRUCTION · 01</div>
-            <b>On part uniquement des sources officielles</b>
-            <p>Texte consolidé AI Act + Digital Omnibus 2026/1744, catalogues OWASP LLM &amp; Agentic, MITRE ATLAS, MITRE D3FEND, NIST AI RMF &amp; 800-53. Chaque fiche garde son lien et son numéro d'article exact.</p>
-          </div>
-          <div class="build-step">
-            <div class="b-num">CONSTRUCTION · 02</div>
-            <b>On range chaque brique dans nos 6 familles</b>
-            <p>On ne jette pas les textes en vrac : un article devient un <em>Socle</em>, une échéance devient un <em>Pilotage</em>, un serveur MCP devient un <em>Actif (sensibilité C4)</em>, un rôle devient un <em>Acteur</em>.</p>
-          </div>
-          <div class="build-step">
-            <div class="b-num">CONSTRUCTION · 03</div>
-            <b>On trace les liens prouvés (les rails)</b>
-            <p>On relie explicitement : <em>telle menace</em> <strong>menace</strong> <em>tel actif</em>, <em>telle parade</em> <strong>atténue</strong> <em>telle menace</em>, <em>tel article</em> <strong>s'impose à</strong> <em>tel acteur</em>. Quand une loi change de date, on met à jour un seul nœud de la carte.</p>
-          </div>
+            <!-- Col 1 : Sources officielles -->
+            <rect x="26" y="34" width="290" height="260" rx="16" fill="#171D17" stroke="#394438" stroke-width="1.6"/>
+            <text x="48" y="64" fill="#89BD57" font-family="monospace" font-size="11.5" font-weight="700">1 · TEXTES OFFICIELS</text>
+            <g transform="translate(48, 86)">
+              <rect x="0" y="0" width="246" height="36" rx="8" fill="#202820" stroke="#5D9A54"/>
+              <text x="14" y="23" fill="#FFFFFF" font-size="13" font-weight="600">AI Act + Omnibus 2026/1744</text>
+              <rect x="0" y="48" width="246" height="36" rx="8" fill="#202820" stroke="#9882B9"/>
+              <text x="14" y="71" fill="#FFFFFF" font-size="13" font-weight="600">OWASP LLM &amp; Agentic 2026</text>
+              <rect x="0" y="96" width="246" height="36" rx="8" fill="#202820" stroke="#9882B9"/>
+              <text x="14" y="119" fill="#FFFFFF" font-size="13" font-weight="600">MITRE ATLAS &amp; D3FEND</text>
+              <rect x="0" y="144" width="246" height="36" rx="8" fill="#202820" stroke="#89BD57"/>
+              <text x="14" y="167" fill="#FFFFFF" font-size="13" font-weight="600">NIST AI RMF &amp; 800-53 r5</text>
+            </g>
+
+            <!-- Flèche 1 -> 2 -->
+            <path d="M316,164 L394,164" stroke="#89BD57" stroke-width="3" class="flow-dash" marker-end="url(#bArr)"/>
+            <circle r="5" fill="#89BD57"><animateMotion dur="1.8s" repeatCount="indefinite" path="M316,164 L394,164"/></circle>
+
+            <!-- Col 2 : Rangement en 6 familles -->
+            <rect x="402" y="34" width="310" height="260" rx="16" fill="#171D17" stroke="#5D9A54" stroke-width="1.6"/>
+            <text x="424" y="64" fill="#89BD57" font-family="monospace" font-size="11.5" font-weight="700">2 · TRI EN 6 FAMILLES</text>
+            <g transform="translate(426, 92)">
+              <circle cx="14" cy="14" r="11" fill="#CCCCCC"/><text x="38" y="19" fill="#FFFFFF" font-size="13">Acteur (rôles)</text>
+              <polygon points="14,42 25,48 25,60 14,66 3,60 3,48" fill="#B6D1A7"/><text x="38" y="59" fill="#FFFFFF" font-size="13">Actif (RAG, MCP, Agent)</text>
+              <polygon points="14,82 26,104 2,104" fill="#9882B9"/><text x="38" y="99" fill="#FFFFFF" font-size="13">Événement (menaces)</text>
+              <rect x="3" y="122" width="22" height="18" rx="5" fill="#89BD57"/><text x="38" y="136" fill="#FFFFFF" font-size="13">Mesure (parades P0/P1)</text>
+              <polygon points="8,158 20,158 25,163 25,174 20,179 8,179 3,174 3,163" fill="#5D9A54"/><text x="38" y="173" fill="#FFFFFF" font-size="13">Socle (articles de loi)</text>
+              <polygon points="14,192 25,204 14,216 3,204" fill="#E2EDD0"/><text x="38" y="209" fill="#FFFFFF" font-size="13">Pilotage (dates &amp; amendes)</text>
+            </g>
+
+            <!-- Flèche 2 -> 3 -->
+            <path d="M712,164 L790,164" stroke="#89BD57" stroke-width="3" class="flow-dash" marker-end="url(#bArr)"/>
+            <circle r="5" fill="#89BD57"><animateMotion dur="1.8s" begin="0.4s" repeatCount="indefinite" path="M712,164 L790,164"/></circle>
+
+            <!-- Col 3 : Graphe relié -->
+            <rect x="798" y="34" width="296" height="260" rx="16" fill="#171D17" stroke="#89BD57" stroke-width="2"/>
+            <text x="820" y="64" fill="#89BD57" font-family="monospace" font-size="11.5" font-weight="700">3 · LIENS PROUVÉS</text>
+            <!-- Constellation animée -->
+            <line x1="874" y1="132" x2="946" y2="168" stroke="#5D9A54" stroke-width="2" class="flow-dash-slow"/>
+            <line x1="946" y1="168" x2="1028" y2="128" stroke="#9882B9" stroke-width="2" class="flow-dash"/>
+            <line x1="946" y1="168" x2="1024" y2="218" stroke="#89BD57" stroke-width="2" class="flow-dash"/>
+            <line x1="874" y1="214" x2="946" y2="168" stroke="#E2EDD0" stroke-width="2" class="flow-dash-slow"/>
+            <circle cx="874" cy="132" r="16" fill="#5D9A54"/>
+            <circle cx="874" cy="214" r="14" fill="#E2EDD0"/>
+            <circle cx="946" cy="168" r="22" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="2"/>
+            <circle cx="946" cy="168" r="22" fill="none" stroke="#89BD57" class="pulse-ring"/>
+            <polygon points="1028,110 1044,138 1012,138" fill="#9882B9"/>
+            <rect x="1008" y="206" width="32" height="24" rx="6" fill="#89BD57"/>
+            <text x="946" y="274" text-anchor="middle" fill="#E2EDD0" font-family="monospace" font-size="12.5" font-weight="700">4 802 nœuds · 6 560+ liens</text>
+          </svg>
+        </div>
+        <div class="caption-bar">
+          <span><strong>Mise à jour simple :</strong> une date change dans la loi → on édite 1 seul nœud de la carte, tout le raisonnement suit.</span>
+          <span class="badge g">12 référentiels officiels</span>
         </div>
       </div>
 
-      <div class="slide-nav">
+      <div class="s-nav">
         <button type="button" class="btn" data-goto="1">← 2. Schéma de pensée</button>
-        <button type="button" class="btn btn-primary" data-goto="3">Comprendre la vectorisation &amp; le RAG →</button>
+        <button type="button" class="btn btn-primary" data-goto="3">4. Rappel Vectorisation (GPS) &amp; RAG →</button>
       </div>
     </section>
 
-    <!-- ==================== ÉTAPE 4 : VECTORISATION (RAPPEL) & RAG ==================== -->
-    <section class="chapter" data-chapter="3">
-      <div class="ch-head">
+    <!-- ==================== ÉCRAN 4 : VECTORISATION (2e RAPPEL!) & RAG ==================== -->
+    <section class="slide" data-slide="3">
+      <div class="s-head">
         <div>
-          <div class="ch-kicker">Étape 04 · Répétition pédagogique (pour ancrer les concepts)</div>
-          <h2 class="ch-title">Je te rappelle la « vectorisation » — et pourquoi un RAG seul ne suffit pas</h2>
-          <p class="ch-lead">
-            Quand on entend « vectorisation » ou « RAG » pour la première fois, ça semble abstrait. En le revoyant une 2<sup>e</sup> fois avec un visuel concret, tout devient évident.
-          </p>
+          <div class="s-kicker">04 · 2e rappel (pour bien ancrer)</div>
+          <h2 class="s-title">Vectorisation = GPS du sens · Pourquoi un RAG seul ne suffit pas</h2>
         </div>
-        <span class="pill pill-green">2e rappel · Apprentissage par répétition</span>
-      </div>
-
-      <div class="callout green" style="margin-top:0;">
-        <div class="callout-label">Rappel en 10 secondes · C'est quoi la vectorisation ?</div>
-        <p>
-          <strong>Vectoriser un texte</strong>, c'est transformer son <em>sens</em> en <strong>coordonnées GPS</strong> sur une carte invisible. Deux phrases qui veulent dire la même chose — même avec des mots différents — atterrissent <strong>côte à côte</strong>. Un sujet hors-jeu atterrit à l'autre bout de la carte.
-        </p>
-      </div>
-
-      <div class="gps-box">
-        <div class="phrase-btns" id="gps-btns">
-          <button type="button" class="phrase-btn active" data-gps="0">
-            <b>1. « Données RH dans ChatGPT »</b>
-            <small>Mots courants, aucun jargon cyber.</small>
-          </button>
-          <button type="button" class="phrase-btn" data-gps="1">
-            <b>2. « Exfiltration de fiches de paie vers un LLM tiers »</b>
-            <small>Mots complètement différents… mais même sens → mêmes coordonnées GPS !</small>
-          </button>
-          <button type="button" class="phrase-btn" data-gps="2">
-            <b>3. « Recette de crêpes bretonnes »</b>
-            <small>Hors périmètre → coordonnées très éloignées, rejeté net.</small>
-          </button>
-          <div class="card" id="gps-explain" style="margin-top:4px; font-size:13px;"></div>
-        </div>
-
-        <div class="gps-canvas">
-          <div style="font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-bottom:4px;">CARTE GPS DU SENS (VECTORISATION SIMPLIFIÉE)</div>
-          <svg id="gps-svg" viewBox="0 0 460 220" aria-label="Carte GPS du sens"></svg>
+        <div class="pill-row" id="gps-pills">
+          <button type="button" class="chip-btn active" data-gps="0" style="--c:#89BD57">1. « Données RH · ChatGPT »</button>
+          <button type="button" class="chip-btn" data-gps="1" style="--c:#9882B9">2. « Fuite fiches de paie »</button>
+          <button type="button" class="chip-btn" data-gps="2" style="--c:#E8743B">3. « Recette de crêpes »</button>
         </div>
       </div>
 
-      <div class="callout" style="margin-top:18px;">
-        <div class="callout-label">Et donc, un RAG, ce n'est pas juste « je mets des PDF dans un outil »</div>
-        <p>
-          Un <strong>RAG</strong> (<em>Retrieval-Augmented Generation</em>), c'est une IA qui va d'abord chercher des morceaux dans vos documents grâce à cette <strong>vectorisation (GPS)</strong> avant de répondre. C'est utile pour trouver vite — <strong>mais sans ontologie ni règles, ça reste aveugle</strong>.
-        </p>
+      <!-- HAUT : RADAR GPS ANIMÉ -->
+      <div class="viz-box">
+        <svg viewBox="0 0 1120 210" aria-label="Radar GPS du sens animé">
+          <!-- Grille radar discrète -->
+          <line x1="0" y1="105" x2="1120" y2="105" stroke="#1b221a"/>
+          <line x1="360" y1="0" x2="360" y2="210" stroke="#1b221a"/>
+          <line x1="740" y1="0" x2="740" y2="210" stroke="#1b221a"/>
+
+          <!-- Zone 1 : Fuite & LLM -->
+          <ellipse cx="260" cy="105" rx="185" ry="78" fill="rgba(137,189,87,0.08)" stroke="#307E2A" stroke-dasharray="5 4"/>
+          <text x="106" y="38" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">ZONE GPS · FUITE DONNÉES &amp; LLM</text>
+          <circle cx="330" cy="72" r="7" fill="#9882B9"/><text x="344" y="76" fill="#FFFFFF" font-size="12" font-weight="600">OWASP LLM02</text>
+          <circle cx="315" cy="146" r="7" fill="#5D9A54"/><text x="329" y="150" fill="#D4DBD3" font-size="12">AI Act Art. 4</text>
+
+          <!-- Zone 2 : Agents & MCP -->
+          <ellipse cx="640" cy="96" rx="120" ry="64" fill="rgba(152,130,185,0.07)" stroke="#6A4F9B" stroke-dasharray="5 4"/>
+          <text x="556" y="44" fill="#C7B5D8" font-family="monospace" font-size="11">ZONE · AGENTS &amp; MCP</text>
+          <circle cx="640" cy="104" r="6" fill="#B6D1A7"/><text x="652" y="108" fill="#99A398" font-size="11.5">Serveur MCP / ASI01</text>
+
+          <!-- Mur Hors périmètre -->
+          <line x1="840" y1="18" x2="840" y2="192" stroke="#E8743B" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="854" y="36" fill="#E8743B" font-family="monospace" font-size="11" font-weight="700">MUR R2 · HORS PÉRIMÈTRE</text>
+          <ellipse cx="972" cy="126" rx="100" ry="52" fill="rgba(232,116,59,0.08)" stroke="#6b3b24" stroke-dasharray="4 4"/>
+
+          <!-- Liens dynamiques -->
+          <g id="gps-links"></g>
+
+          <!-- Point GPS qui GLISSE en douceur -->
+          <g id="gps-mover" transform="translate(205, 96)">
+            <circle cx="0" cy="0" r="22" fill="#89BD57" opacity="0.22" class="pulse-ring"/>
+            <circle id="gps-dot" cx="0" cy="0" r="9" fill="#89BD57" stroke="#FFFFFF" stroke-width="2.5"/>
+            <rect x="-86" y="-42" width="172" height="24" rx="12" fill="#171D17" stroke="#89BD57"/>
+            <text id="gps-tag" x="0" y="-26" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Données RH · ChatGPT</text>
+          </g>
+        </svg>
       </div>
 
-      <div class="rag-compare">
-        <div class="rag-col bad">
-          <h3 style="color:var(--ko);">RAG classique (PDF + vectorisation seule)</h3>
-          <ul>
-            <li>Découpe des PDF en paragraphes et cherche les plus « proches » par statistiques.</li>
-            <li><strong>Aveugle aux rôles :</strong> peut mélanger des obligations de <em>Fournisseur</em> dans une réponse pour un <em>Déployeur</em>.</li>
-            <li><strong>Aveugle aux angles morts :</strong> si vous dites « on a déjà du SSO », un RAG simple ne détecte pas que le SSO ne cloisonne pas les documents internes.</li>
-            <li><strong>Boîte noire :</strong> difficile de prouver pourquoi tel article a été retenu ou écarté.</li>
-          </ul>
+      <!-- BAS : SPLIT-SCREEN RAG SEUL VS CARTOGRAPHE (VISUEL) -->
+      <div class="split-2">
+        <div class="viz-box" style="border-color:rgba(232,116,59,0.4);">
+          <svg viewBox="0 0 540 165" aria-label="RAG classique PDF seuls">
+            <text x="14" y="24" fill="#E8743B" font-family="monospace" font-size="11.5" font-weight="700">✕ RAG CLASSIQUE (PDF + GPS SEUL)</text>
+            <!-- PDF -->
+            <rect x="16" y="48" width="90" height="62" rx="10" fill="#171D17" stroke="#5C665B"/>
+            <text x="61" y="76" text-anchor="middle" fill="#D4DBD3" font-size="13" font-weight="700">PDF</text>
+            <text x="61" y="94" text-anchor="middle" fill="#8F9A8E" font-size="10">en vrac</text>
+            <path d="M106,79 L154,79" stroke="#E8743B" stroke-width="2" class="flow-dash"/>
+            <!-- Morceaux flous -->
+            <rect x="158" y="42" width="118" height="74" rx="10" fill="#171D17" stroke="#6b3b24" stroke-dasharray="4 3"/>
+            <text x="217" y="72" text-anchor="middle" fill="#FFFFFF" font-size="12">Paragraphes</text>
+            <text x="217" y="90" text-anchor="middle" fill="#E8743B" font-size="10.5">proches par mots</text>
+            <path d="M276,79 L322,79" stroke="#E8743B" stroke-width="2" class="flow-dash"/>
+            <!-- Limites visuelles -->
+            <rect x="326" y="36" width="198" height="114" rx="10" fill="rgba(232,116,59,0.08)" stroke="#6b3b24"/>
+            <text x="342" y="64" fill="#E8743B" font-size="12" font-weight="700">✕ Confond les rôles</text>
+            <text x="342" y="90" fill="#E8743B" font-size="12" font-weight="700">✕ Aveugle aux angles morts</text>
+            <text x="342" y="116" fill="#E8743B" font-size="12" font-weight="700">✕ Ne prouve rien</text>
+            <text x="342" y="138" fill="#8F9A8E" font-size="10.5">« Juste des PDF » ne suffit pas</text>
+          </svg>
         </div>
-        <div class="rag-col good">
-          <h3 style="color:var(--green-400);">Cartographe (Vectorisation + Ontologie + Règles 0 IA)</h3>
-          <ul>
-            <li><strong>La vectorisation (GPS)</strong> aide à repérer rapidement les bons points d'entrée, même avec des synonymes.</li>
-            <li><strong>L'ontologie (carte routière)</strong> impose les vraies relations : quel rôle vous avez, quels actifs sont exposés, quelles parades atténuent quoi.</li>
-            <li><strong>Le moteur déterministe (0 IA)</strong> calcule les dates Omnibus, détecte les angles morts (SSO, seuil 10 000 €) et écarte explicitement les articles hors rôle.</li>
-            <li><strong>Le modèle local (Qwen3.5)</strong> ne fait que rédiger — sous liste blanche stricte.</li>
-          </ul>
+
+        <div class="viz-box" style="border-color:#307E2A;">
+          <svg viewBox="0 0 540 165" aria-label="Cartographe GPS plus Ontologie">
+            <text x="14" y="24" fill="#89BD57" font-family="monospace" font-size="11.5" font-weight="700">✓ CARTOGRAPHE (GPS + ONTOLOGIE + 0 IA)</text>
+            <!-- GPS -->
+            <rect x="16" y="48" width="90" height="62" rx="10" fill="#171D17" stroke="#9882B9"/>
+            <text x="61" y="76" text-anchor="middle" fill="#C7B5D8" font-size="13" font-weight="700">GPS</text>
+            <text x="61" y="94" text-anchor="middle" fill="#8F9A8E" font-size="10">Vectorisation</text>
+            <path d="M106,79 L154,79" stroke="#89BD57" stroke-width="2.2" class="flow-dash"/>
+            <!-- Ontologie -->
+            <rect x="158" y="42" width="118" height="74" rx="10" fill="rgba(4,98,1,0.22)" stroke="#89BD57"/>
+            <text x="217" y="72" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="700">Ontologie</text>
+            <text x="217" y="90" text-anchor="middle" fill="#89BD57" font-size="10.5">+ Règles 0 IA</text>
+            <path d="M276,79 L322,79" stroke="#89BD57" stroke-width="2.2" class="flow-dash"/>
+            <!-- Bénéfices visuels -->
+            <rect x="326" y="36" width="198" height="114" rx="10" fill="rgba(4,98,1,0.18)" stroke="#5D9A54"/>
+            <text x="342" y="64" fill="#89BD57" font-size="12" font-weight="700">✓ Bon rôle &amp; exclusions</text>
+            <text x="342" y="90" fill="#89BD57" font-size="12" font-weight="700">✓ Angles morts détectés</text>
+            <text x="342" y="116" fill="#89BD57" font-size="12" font-weight="700">✓ Liste blanche finale</text>
+            <text x="342" y="138" fill="#B6D1A7" font-size="10.5">Chaque lien est traçable</text>
+          </svg>
         </div>
       </div>
 
-      <div class="slide-nav">
-        <button type="button" class="btn" data-goto="2">← 3. C'est quoi une ontologie ?</button>
-        <button type="button" class="btn btn-primary" data-goto="4">Synthèse : les 4 mots à retenir →</button>
+      <div class="caption-bar">
+        <span id="gps-caption"><strong>Même sens → même zone GPS :</strong> cliquez sur « 2. Fuite fiches de paie » pour voir le point rester dans la même zone.</span>
+        <button type="button" class="btn btn-primary" data-goto="4">5. Les 4 images à retenir →</button>
       </div>
     </section>
 
-    <!-- ==================== ÉTAPE 5 : LES 4 MOTS À RETENIR ==================== -->
-    <section class="chapter" data-chapter="4">
-      <div class="ch-head">
+    <!-- ==================== ÉCRAN 5 : MÉMO VISUEL (4 ICÔNES) ==================== -->
+    <section class="slide" data-slide="4">
+      <div class="s-head">
         <div>
-          <div class="ch-kicker">Étape 05 · Ce que tout le monde retient en sortant de la salle</div>
-          <h2 class="ch-title">4 idées simples pour résumer toute l'architecture</h2>
-          <p class="ch-lead">
-            Pas besoin d'être spécialiste IA pour comprendre comment l'outil fonctionne : il suffit de retenir ces 4 briques, puis de rebasculer sur la démo en direct.
-          </p>
+          <div class="s-kicker">05 · À retenir en 10 secondes</div>
+          <h2 class="s-title">4 images — et on repasse à la démo</h2>
         </div>
-        <a href="/" class="btn btn-primary">Rebasculer sur la démo ↗</a>
+        <a href="/" class="btn btn-primary">Rebasculer sur la démo live ↗</a>
       </div>
 
-      <div class="grid-4">
-        <div class="memo-card" style="--c:#89BD57;">
-          <div class="m-tag">01 · Le cheminement</div>
-          <h3>Schéma de pensée visible</h3>
-          <p>Chaque réponse est traçable dans l'onglet <strong>Traitement</strong> : mots gardés, mots barrés, règles appliquées et articles écartés.</p>
+      <div class="memo-grid">
+        <div class="memo-tile" style="--c:#89BD57;">
+          <svg viewBox="0 0 90 90">
+            <line x1="14" y1="45" x2="76" y2="45" stroke="#89BD57" stroke-width="2.5" class="flow-dash"/>
+            <circle cx="18" cy="45" r="8" fill="#202820" stroke="#89BD57" stroke-width="2"/>
+            <circle cx="45" cy="45" r="10" fill="#89BD57"/>
+            <circle cx="72" cy="45" r="8" fill="#202820" stroke="#89BD57" stroke-width="2"/>
+            <circle r="4" fill="#FFFFFF"><animateMotion dur="2s" repeatCount="indefinite" path="M18,45 L72,45"/></circle>
+          </svg>
+          <b>Schéma de pensée</b>
+          <span>On voit chaque étape derrière la réponse</span>
         </div>
-        <div class="memo-card" style="--c:#B6D1A7;">
-          <div class="m-tag">02 · La carte métier</div>
-          <h3>Ontologie (6 familles)</h3>
-          <p>Un plan de métro officiel de la sécurité IA : <strong>4 802 éléments</strong> rangés par famille et <strong>6 560+ liens prouvés</strong> entre eux.</p>
+
+        <div class="memo-tile" style="--c:#B6D1A7;">
+          <svg viewBox="0 0 90 90">
+            <line x1="24" y1="28" x2="45" y2="54" stroke="#5D9A54" stroke-width="2"/>
+            <line x1="68" y1="28" x2="45" y2="54" stroke="#9882B9" stroke-width="2"/>
+            <line x1="45" y1="54" x2="45" y2="74" stroke="#89BD57" stroke-width="2"/>
+            <circle cx="24" cy="28" r="9" fill="#5D9A54"/>
+            <polygon points="68,17 78,35 58,35" fill="#9882B9"/>
+            <polygon points="45,42 56,48 56,60 45,66 34,60 34,48" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="1.5"/>
+            <rect x="35" y="68" width="20" height="14" rx="4" fill="#89BD57"/>
+          </svg>
+          <b>Ontologie</b>
+          <span>Plan de métro officiel en 6 familles</span>
         </div>
-        <div class="memo-card" style="--c:#9882B9;">
-          <div class="m-tag">03 · Le GPS du sens</div>
-          <h3>Vectorisation + RAG</h3>
-          <p>La vectorisation rapproche les phrases de même sens, mais c'est l'ontologie qui évite les confusions d'un RAG « PDF seuls ».</p>
+
+        <div class="memo-tile" style="--c:#9882B9;">
+          <svg viewBox="0 0 90 90">
+            <circle cx="45" cy="45" r="32" fill="rgba(152,130,185,0.12)" stroke="#6A4F9B" stroke-dasharray="4 3"/>
+            <circle cx="45" cy="45" r="16" fill="none" stroke="#9882B9" class="pulse-ring"/>
+            <circle cx="38" cy="42" r="5.5" fill="#89BD57"/>
+            <circle cx="52" cy="48" r="5.5" fill="#9882B9"/>
+            <line x1="38" y1="42" x2="52" y2="48" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="2 2"/>
+          </svg>
+          <b>Vectorisation (GPS)</b>
+          <span>Rapproche le sens + guidé par la carte</span>
         </div>
-        <div class="memo-card" style="--c:#5D9A54;">
-          <div class="m-tag">04 · La confiance</div>
-          <h3>IA locale sous contrôle</h3>
-          <p>Tout tourne en local et en mémoire vive (zéro fuite cloud). Le modèle rédige, la carte décide et la liste blanche contrôle.</p>
+
+        <div class="memo-tile" style="--c:#5D9A54;">
+          <svg viewBox="0 0 90 90">
+            <path d="M45,14 L72,26 L72,48 C72,64 59,74 45,80 C31,74 18,64 18,48 L18,26 Z" fill="rgba(4,98,1,0.28)" stroke="#89BD57" stroke-width="2.2"/>
+            <path d="M33,47 L42,56 L59,37" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <b>IA sous contrôle</b>
+          <span>Locale, en RAM, sur liste blanche</span>
         </div>
       </div>
 
-      <div class="callout green" style="margin-top:20px;">
-        <div class="callout-label">Prêt pour la démonstration en direct</div>
-        <p>
-          Tu peux maintenant rebasculer sur <a href="/"><strong>Cartographe V3 (Chat + Graphe + Traitement)</strong></a> ou ouvrir la <a href="/flux"><strong>vue technique complète (/flux)</strong></a> pour les profils RSSI / Architectes.
-        </p>
-      </div>
-
-      <div class="slide-nav">
-        <button type="button" class="btn" data-goto="3">← 4. Vectorisation &amp; RAG</button>
+      <div class="s-nav">
+        <button type="button" class="btn" data-goto="3">← 4. GPS &amp; RAG</button>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn" data-goto="0">↺ Revenir au début</button>
-          <a href="/" class="btn btn-primary">Lancer la démo en direct ↗</a>
+          <a href="/flux" class="btn">Vue technique RSSI (/flux)</a>
+          <a href="/" class="btn btn-primary">Lancer la démo live ↗</a>
         </div>
       </div>
     </section>
 
-    <div class="footer-note">Cartographe · Aide à l'analyse, pas un avis juridique · Local &amp; mémoire vive uniquement</div>
+    <div class="foot">Cartographe · Aide à l'analyse, pas un avis juridique · Local &amp; mémoire vive uniquement · Flèches ← / →</div>
   </main>
 
   <script>
     const $ = s => document.querySelector(s);
     const $$ = s => [...document.querySelectorAll(s)];
 
-    /* ---------- Navigation par étapes / vue complète ---------- */
-    let currentStep = 0;
-    const totalSteps = 5;
-
-    function goToStep(idx) {
-      currentStep = Math.max(0, Math.min(totalSteps - 1, idx));
-      $$('.step-btn').forEach(b => b.classList.toggle('active', +b.dataset.step === currentStep));
-      $$('.chapter').forEach(ch => ch.classList.toggle('active', +ch.dataset.chapter === currentStep));
+    /* ---------- Navigation 5 écrans ---------- */
+    let cur = 0;
+    function go(i) {
+      cur = Math.max(0, Math.min(4, i));
+      $$('.step-btn').forEach(b => b.classList.toggle('active', +b.dataset.step === cur));
+      $$('.slide').forEach(s => s.classList.toggle('active', +s.dataset.slide === cur));
+      if (cur === 1) startPipeAnim();
       if (!document.body.classList.contains('mode-slides')) {
-        $(`.chapter[data-chapter="${currentStep}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        $(`.slide[data-slide="${cur}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
-
-    $$('.step-btn').forEach(b => b.addEventListener('click', () => goToStep(+b.dataset.step)));
-    $$('[data-goto]').forEach(b => b.addEventListener('click', () => goToStep(+b.dataset.goto)));
-
+    $$('.step-btn').forEach(b => b.addEventListener('click', () => go(+b.dataset.step)));
+    $$('[data-goto]').forEach(b => b.addEventListener('click', () => go(+b.dataset.goto)));
     $('#toggle-mode').addEventListener('click', () => {
-      const isSlides = document.body.classList.toggle('mode-slides');
-      $('#toggle-mode').textContent = isSlides ? 'Vue complète' : 'Mode présentation';
-      if (isSlides) goToStep(currentStep);
+      const slides = document.body.classList.toggle('mode-slides');
+      $('#toggle-mode').textContent = slides ? 'Tout voir' : 'Mode slides';
+      if (slides) go(cur);
     });
-
     window.addEventListener('keydown', e => {
       if (!document.body.classList.contains('mode-slides')) return;
-      if (e.key === 'ArrowRight') goToStep(currentStep + 1);
-      if (e.key === 'ArrowLeft') goToStep(currentStep - 1);
+      if (e.key === 'ArrowRight') go(cur + 1);
+      if (e.key === 'ArrowLeft') go(cur - 1);
     });
 
-    /* ---------- Étape 2 : Animation du schéma de pensée ---------- */
-    let flowTimer = null;
-    function runFlowAnimation() {
-      if (flowTimer) clearInterval(flowTimer);
-      const cols = $$('#thought-flow .t-col');
-      let k = 0;
-      const paint = () => {
-        cols.forEach((c, i) => {
-          c.classList.toggle('active', i === k);
-          c.classList.toggle('done', i < k);
-        });
-      };
-      paint();
-      flowTimer = setInterval(() => {
-        k++;
-        if (k >= cols.length) {
-          clearInterval(flowTimer);
-          flowTimer = null;
-          cols.forEach(c => { c.classList.add('done'); c.classList.remove('active'); });
-          cols[cols.length - 1].classList.add('active');
-          return;
-        }
-        paint();
-      }, 1150);
-    }
-    $('#btn-anim-flow').addEventListener('click', runFlowAnimation);
-    $$('#thought-flow .t-col').forEach(col => col.addEventListener('click', () => {
-      if (flowTimer) { clearInterval(flowTimer); flowTimer = null; }
-      const target = +col.dataset.tstep;
-      $$('#thought-flow .t-col').forEach((c, i) => {
-        c.classList.toggle('active', i === target);
-        c.classList.toggle('done', i < target);
+    /* ---------- Écran 2 : Animation particule 5 stations ---------- */
+    const PIPE_X = [116, 340, 559, 780, 1005];
+    const PIPE_CAPS = [
+      '<strong>01 · Découpage :</strong> les mots vides disparaissent, seuls <em>risque</em>, <em>RH</em> et <em>ChatGPT</em> passent.',
+      '<strong>02 · Ancrage :</strong> chaque mot pointe vers une brique précise et détecte votre intention (<em>Menaces</em>).',
+      '<strong>03 · Aiguillage (0 IA) :</strong> <em>Art. 4</em> passe, les articles hors rôle sont déviés en pointillé.',
+      '<strong>04 · Routes prouvées :</strong> la carte relie automatiquement <em>Actif ← Menace ← Parade P0</em>.',
+      '<strong>05 · IA + Filet :</strong> le modèle local rédige ; la liste blanche bloque toute citation hors carte.',
+    ];
+    let pipeTimer = null;
+    function focusPipe(k) {
+      const ball = $('#pipe-ball');
+      ball.setAttribute('cx', PIPE_X[k]);
+      ball.setAttribute('fill', k === 4 ? '#9882B9' : '#89BD57');
+      $$('.pipe-node').forEach((g, idx) => {
+        g.style.opacity = idx === k ? '1' : (idx < k ? '0.88' : '0.42');
+        const r = g.querySelector('rect');
+        if (r) r.setAttribute('stroke', idx === k ? (k === 4 ? '#C7B5D8' : '#89BD57') : '#394438');
       });
+      $('#pipe-caption').innerHTML = PIPE_CAPS[k];
+    }
+    function startPipeAnim() {
+      if (pipeTimer) clearInterval(pipeTimer);
+      let k = 0;
+      focusPipe(0);
+      pipeTimer = setInterval(() => {
+        k++;
+        if (k >= 5) { clearInterval(pipeTimer); pipeTimer = null; return; }
+        focusPipe(k);
+      }, 1250);
+    }
+    $('#btn-replay-pipe').addEventListener('click', startPipeAnim);
+    $$('.pipe-node').forEach(g => g.addEventListener('click', () => {
+      if (pipeTimer) { clearInterval(pipeTimer); pipeTimer = null; }
+      focusPipe(+g.dataset.pstep);
     }));
 
-    /* ---------- Étape 3 : Les 6 familles interactives de l'ontologie ---------- */
-    const FAMILIES = [
-      {
-        key: 'acteur', label: 'Acteur', hint: 'Qui agit ou porte la responsabilité', color: '#CCCCCC', forme: 'ellipse',
-        exemple: 'Déployeur (une banque qui utilise un outil IA), Fournisseur (celui qui le fabrique), DPO, RSSI.',
-        pourquoi: "Une loi ne s'applique jamais « dans le vide » : elle dépend de votre rôle exact. Un Déployeur n'a pas les mêmes obligations qu'un Fournisseur.",
-        chain: ['AI Act Art. 4', 'impose à', 'Déployeur', 'exploite', 'Assistant RAG'],
-      },
-      {
-        key: 'actif', label: 'Actif', hint: 'Ce que vous utilisez ou protégez', color: '#B6D1A7', forme: 'hexagon',
-        exemple: 'Base documentaire RAG (sensibilité C3), Serveur MCP en écriture (C4), Agent autonome, Données RH.',
-        pourquoi: "Permet de distinguer un simple chatbot d'un agent connecté en écriture à votre ERP — le niveau de risque n'a rien à voir.",
-        chain: ['Serveur MCP (C4)', '← menace', 'Injection indirecte (ASI01)', '← atténue', 'Moindre privilège'],
-      },
-      {
-        key: 'evenement', label: 'Événement redouté', hint: 'Ce qui peut mal tourner', color: '#9882B9', forme: 'triangle',
-        exemple: "Fuite de données RH (OWASP LLM02), détournement d'un agent via un email piégé (ASI01), angle mort sur le SSO.",
-        pourquoi: "Relié directement à vos briques réelles : l'outil ne cite pas une liste générique de risques, mais ceux qui menacent votre architecture.",
-        chain: ['Exfiltration RAG (LLM02)', 'menace', 'Index vectoriel (C3)', '← atténue', 'Cloisonnement ACL'],
-      },
-      {
-        key: 'mesure', label: 'Mesure', hint: 'Comment vous protéger concrètement', color: '#89BD57', forme: 'round-rectangle',
-        exemple: 'Cloisonnement ACL par utilisateur, liste blanche d’actions MCP, filtrage DLP, journalisation des appels.',
-        pourquoi: "Chaque mesure est reliée aux menaces précises qu'elle réduit — ce qui permet de prioriser P0 / P1 / P2.",
-        chain: ['Contrôle ACL (AML.M0022)', 'atténue', 'Exfiltration (LLM02)', 'protège', 'Base RAG (C3)'],
-      },
-      {
-        key: 'socle', label: 'Socle', hint: 'Les lois & textes officiels', color: '#5D9A54', forme: 'cut-rectangle',
-        exemple: 'AI Act Art. 4 (formation), Art. 26 (déployeur haut risque), Art. 50 (transparence), ISO 42001.',
-        pourquoi: "Chaque article porte ses conditions d'application : l'outil sait aussi prouver quels articles NE s'appliquent PAS à vous.",
-        chain: ['Art. 26 (AI Act)', 'impose à', 'Déployeur Haut Risque', 'échéance', '2 déc. 2027 (Omnibus)'],
-      },
-      {
-        key: 'pilotage', label: 'Pilotage', hint: 'Échéances, sanctions & gouvernance', color: '#E2EDD0', forme: 'diamond',
-        exemple: 'Échéance Omnibus (2 déc. 2027), plafond d’amende Art. 99 (jusqu’à 35 M€ / 7 % CA), qualification indicative.',
-        pourquoi: "Donne aux décideurs les jalons calendaires et les ordres de grandeur financiers pour arbitrer.",
-        chain: ['Pratique interdite (Art. 5)', 'sanctionné par', 'Art. 99(3) · 35 M€ / 7 %', 'en vigueur', '2 fév. 2025'],
-      },
+    /* ---------- Écran 3 : Plan de métro interactif (6 familles) ---------- */
+    const FAMS = [
+      { key: 'all', label: 'Toutes (6)', color: '#89BD57', shape: 'dot', cap: '<strong>Vue complète :</strong> 6 familles reliées par des règles précises (impose à, menace, atténue).' },
+      { key: 'acteur', label: 'Acteur', color: '#CCCCCC', shape: 'ellipse', cap: '<strong>Acteur :</strong> qui agit (Déployeur, Fournisseur…) — détermine quelles lois s’appliquent.' },
+      { key: 'actif', label: 'Actif', color: '#B6D1A7', shape: 'hexagon', cap: '<strong>Actif :</strong> vos briques IA (RAG C3, MCP C4, Agent) et vos données exposées.' },
+      { key: 'evenement', label: 'Événement redouté', color: '#9882B9', shape: 'triangle', cap: '<strong>Événement redouté :</strong> menaces concrètes reliées à vos actifs (LLM02, ASI01).' },
+      { key: 'mesure', label: 'Mesure', color: '#89BD57', shape: 'round-rectangle', cap: '<strong>Mesure :</strong> parades P0/P1 reliées aux menaces qu’elles atténuent (ACL, DLP, moindre privilège).' },
+      { key: 'socle', label: 'Socle', color: '#5D9A54', shape: 'cut-rectangle', cap: '<strong>Socle :</strong> articles de loi officiels (AI Act + Omnibus, ISO, NIST).' },
+      { key: 'pilotage', label: 'Pilotage', color: '#E2EDD0', shape: 'diamond', cap: '<strong>Pilotage :</strong> échéances légales et plafonds de sanctions (Art. 99).' },
     ];
-
-    function svgShape(forme, c, s = 14) {
+    function miniSvg(shape, c) {
       const m = {
+        dot: `<circle cx="6" cy="6" r="4" fill="${c}"/>`,
+        ellipse: `<circle cx="6" cy="6" r="4.5" fill="${c}"/>`,
+        hexagon: `<polygon points="3.5,1.5 8.5,1.5 11,6 8.5,10.5 3.5,10.5 1,6" fill="${c}"/>`,
+        triangle: `<polygon points="6,1.5 11,10.5 1,10.5" fill="${c}"/>`,
         'round-rectangle': `<rect x="1.5" y="2.5" width="9" height="7" rx="2.5" fill="${c}"/>`,
-        'ellipse': `<circle cx="6" cy="6" r="4.5" fill="${c}"/>`,
-        'diamond': `<polygon points="6,1 11,6 6,11 1,6" fill="${c}"/>`,
-        'triangle': `<polygon points="6,1.5 11,10.5 1,10.5" fill="${c}"/>`,
         'cut-rectangle': `<polygon points="3.2,1.5 8.8,1.5 10.8,3.5 10.8,8.5 8.8,10.5 3.2,10.5 1.2,8.5 1.2,3.5" fill="${c}"/>`,
-        'hexagon': `<polygon points="3.5,1.5 8.5,1.5 11,6 8.5,10.5 3.5,10.5 1,6" fill="${c}"/>`,
-      }[forme];
-      return `<svg width="${s}" height="${s}" viewBox="0 0 12 12" aria-hidden="true">${m}</svg>`;
+        diamond: `<polygon points="6,1 11,6 6,11 1,6" fill="${c}"/>`,
+      }[shape];
+      return `<svg width="12" height="12" viewBox="0 0 12 12">${m}</svg>`;
     }
-
-    function renderFamilies(activeKey = 'acteur') {
-      $('#fam-grid').innerHTML = FAMILIES.map(f => `
-        <button type="button" class="fam-card ${f.key === activeKey ? 'active' : ''}" data-fam="${f.key}" style="--c:${f.color}">
-          <div class="fam-top">${svgShape(f.forme, f.color, 14)} <b>${f.label}</b></div>
-          <small>${f.hint}</small>
-        </button>
-      `).join('');
-      const f = FAMILIES.find(x => x.key === activeKey) || FAMILIES[0];
-      $('#fam-detail').innerHTML = `
-        <div>
-          <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-            ${svgShape(f.forme, f.color, 16)}
-            <strong style="font-family:var(--slab); font-size:17px;">Famille « ${f.label} »</strong>
-          </div>
-          <p style="margin:0 0 8px; font-size:13.8px; color:var(--ink-2);"><strong>Exemples concrets :</strong> ${f.exemple}</p>
-          <p style="margin:0; font-size:13.5px; color:var(--ink-3);"><strong>À quoi ça sert :</strong> ${f.pourquoi}</p>
-        </div>
-        <div style="display:flex; flex-direction:column; justify-content:center; gap:8px;">
-          <div style="font-family:var(--mono); font-size:11px; color:var(--ink-3); text-transform:uppercase;">Exemple de route dans l'ontologie</div>
-          <div class="rel-chain">
-            <span class="tok ok">${f.chain[0]}</span>
-            <span class="rel-arrow">— ${f.chain[1]} →</span>
-            <span class="tok">${f.chain[2]}</span>
-            <span class="rel-arrow">— ${f.chain[3]} →</span>
-            <span class="tok intent">${f.chain[4]}</span>
-          </div>
-        </div>
-      `;
-      $$('#fam-grid .fam-card').forEach(b => b.addEventListener('click', () => renderFamilies(b.dataset.fam)));
+    function selectFam(key) {
+      $$('#fam-pills .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.fam === key));
+      const f = FAMS.find(x => x.key === key) || FAMS[0];
+      $('#metro-caption').innerHTML = f.cap;
+      $$('.metro-node').forEach(n => n.classList.toggle('metro-dim', key !== 'all' && n.dataset.fam !== key));
+      $$('.metro-edge').forEach(e => {
+        const fs = (e.dataset.fams || '').split(',');
+        e.classList.toggle('metro-dim', key !== 'all' && !fs.includes(key));
+      });
     }
-    renderFamilies('acteur');
+    $('#fam-pills').innerHTML = FAMS.map(f =>
+      `<button type="button" class="chip-btn ${f.key === 'all' ? 'active' : ''}" data-fam="${f.key}" style="--c:${f.color}">${miniSvg(f.shape, f.color)} ${f.label}</button>`
+    ).join('');
+    $$('#fam-pills .chip-btn').forEach(b => b.addEventListener('click', () => selectFam(b.dataset.fam)));
 
-    $$('[data-onto-tab]').forEach(b => b.addEventListener('click', () => {
-      $$('[data-onto-tab]').forEach(x => x.classList.toggle('active', x === b));
-      const mode = b.dataset.ontoTab;
-      $('#onto-marche').hidden = mode !== 'marche';
-      $('#onto-construit').hidden = mode !== 'construit';
+    $$('[data-onto]').forEach(b => b.addEventListener('click', () => {
+      $$('[data-onto]').forEach(x => x.classList.toggle('active', x === b));
+      $('#view-onto-marche').hidden = b.dataset.onto !== 'marche';
+      $('#view-onto-construit').hidden = b.dataset.onto !== 'construit';
     }));
 
-    /* ---------- Étape 4 : Radar interactif GPS du sens (Vectorisation) ---------- */
-    const GPS_SCENARIOS = [
+    /* ---------- Écran 4 : Radar GPS animé (Vectorisation) ---------- */
+    const GPS = [
       {
-        x: 132, y: 74, label: 'Votre question (RH + ChatGPT)', color: '#89BD57',
-        explain: '<strong>Position GPS : zone « Fuite de données IA ».</strong> Même sans aucun terme technique, ses coordonnées tombent juste à côté de <em>OWASP LLM02 (Divulgation de données)</em> et <em>AI Act Art. 4</em>.',
-        links: [[132, 74, 178, 56], [132, 74, 152, 118]],
+        x: 205, y: 96, color: '#89BD57', tag: 'Données RH · ChatGPT',
+        links: [[205, 96, 330, 72], [205, 96, 315, 146]],
+        cap: '<strong>Zone Fuite &amp; LLM :</strong> vos mots courants tombent directement à côté d’<em>OWASP LLM02</em> et <em>Art. 4</em>.',
       },
       {
-        x: 158, y: 86, label: '« Exfiltration de fiches de paie »', color: '#9882B9',
-        explain: '<strong>Même zone GPS !</strong> Pourtant il n’y a presque aucun mot en commun avec la phrase n° 1. C’est toute la force de la <strong>vectorisation</strong> : elle comprend la proximité de sens, pas seulement les mots identiques.',
-        links: [[158, 86, 178, 56], [158, 86, 132, 74]],
+        x: 242, y: 112, color: '#9882B9', tag: 'Fuite fiches de paie',
+        links: [[242, 112, 330, 72], [242, 112, 315, 146]],
+        cap: '<strong>Même zone GPS !</strong> Presque aucun mot en commun avec la phrase 1 — c’est ça la <strong>vectorisation</strong>.',
       },
       {
-        x: 382, y: 174, label: '« Recette de crêpes bretonnes »', color: '#E8743B',
-        explain: '<strong>À l’autre bout de la carte :</strong> aucune proximité avec les zones IA / Cyber. Combiné au filtre de périmètre (R2), l’outil répond proprement qu’il ne traite pas ce sujet au lieu d’inventer.',
+        x: 972, y: 126, color: '#E8743B', tag: 'Recette de crêpes',
         links: [],
+        cap: '<strong>Derrière le mur R2 :</strong> trop loin des zones IA / Cyber → rejeté proprement, zéro invention.',
       },
     ];
-
-    function renderGps(idx = 0) {
-      const sc = GPS_SCENARIOS[idx];
-      $$('#gps-btns .phrase-btn').forEach(b => b.classList.toggle('active', +b.dataset.gps === idx));
-      $('#gps-explain').innerHTML = sc.explain;
-      $('#gps-svg').innerHTML = `
-        <!-- Zones sémantiques -->
-        <circle cx="156" cy="84" r="68" fill="rgba(137,189,87,0.10)" stroke="#307E2A" stroke-dasharray="4 4"/>
-        <text x="84" y="26" fill="#89BD57" font-size="10.5" font-family="monospace">Zone : Fuite de données &amp; LLM</text>
-        <circle cx="335" cy="70" r="46" fill="rgba(152,130,185,0.09)" stroke="#6A4F9B" stroke-dasharray="4 4"/>
-        <text x="285" y="24" fill="#C7B5D8" font-size="10.5" font-family="monospace">Zone : Agents &amp; MCP</text>
-        <circle cx="382" cy="174" r="34" fill="rgba(232,116,59,0.09)" stroke="#6b3b24" stroke-dasharray="4 4"/>
-        <text x="330" y="214" fill="#E8743B" font-size="10" font-family="monospace">Zone : Hors périmètre</text>
-
-        <!-- Points fixes de l'ontologie -->
-        <circle cx="178" cy="56" r="5" fill="#9882B9"/><text x="187" y="60" fill="#D4DBD3" font-size="10.5">OWASP LLM02 (Fuite)</text>
-        <circle cx="152" cy="118" r="5" fill="#5D9A54"/><text x="161" y="122" fill="#D4DBD3" font-size="10.5">AI Act Art. 4</text>
-        <circle cx="335" cy="70" r="5" fill="#B6D1A7"/><text x="296" y="92" fill="#99A398" font-size="10">Serveur MCP / ASI01</text>
-
-        <!-- Liens de proximité -->
-        ${sc.links.map(([x1, y1, x2, y2]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${sc.color}" stroke-width="2" stroke-dasharray="4 3"/>`).join('')}
-
-        <!-- Point actif -->
-        <circle cx="${sc.x}" cy="${sc.y}" r="12" fill="${sc.color}" opacity="0.22"/>
-        <circle cx="${sc.x}" cy="${sc.y}" r="6.5" fill="${sc.color}" stroke="#FFFFFF" stroke-width="2"/>
-        <text x="${Math.min(sc.x + 12, 265)}" y="${sc.y - 10}" fill="#FFFFFF" font-size="11.5" font-weight="700">${sc.label}</text>
-      `;
+    function selectGps(i) {
+      const g = GPS[i];
+      $$('#gps-pills .chip-btn').forEach(b => b.classList.toggle('active', +b.dataset.gps === i));
+      $('#gps-mover').setAttribute('transform', `translate(${g.x}, ${g.y})`);
+      $('#gps-dot').setAttribute('fill', g.color);
+      $('#gps-mover rect').setAttribute('stroke', g.color);
+      $('#gps-mover circle').setAttribute('fill', g.color);
+      $('#gps-tag').textContent = g.tag;
+      $('#gps-links').innerHTML = g.links.map(([x1, y1, x2, y2]) =>
+        `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${g.color}" stroke-width="2.2" class="flow-dash"/>`
+      ).join('');
+      $('#gps-caption').innerHTML = g.cap;
     }
-    $$('#gps-btns .phrase-btn').forEach(b => b.addEventListener('click', () => renderGps(+b.dataset.gps)));
-    renderGps(0);
+    $$('#gps-pills .chip-btn').forEach(b => b.addEventListener('click', () => selectGps(+b.dataset.gps)));
+    selectGps(0);
   </script>
 </body>
 </html>
