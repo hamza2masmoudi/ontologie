@@ -1170,7 +1170,7 @@
       </div>
 
       <div class="viz-box">
-        <svg id="pipe-svg" viewBox="0 0 1120 355" aria-label="Pipeline animé en 5 stations">
+        <svg id="pipe-svg" viewBox="0 0 1120 285" aria-label="Schéma de pensée simplifié en 5 étapes">
           <defs>
             <marker id="pArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
               <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57" />
@@ -1178,119 +1178,91 @@
             <marker id="pArrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
               <path d="M0,1 L9,5 L0,9 Z" fill="#9882B9" />
             </marker>
-            <marker id="pArrDrop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-              <path d="M0,1 L9,5 L0,9 Z" fill="#E8743B" />
-            </marker>
           </defs>
 
-          <path d="M214,165 L246,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)" />
-          <path d="M432,165 L464,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)" />
-          <path d="M652,165 L684,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)" />
-          <path d="M874,165 L906,165" stroke="#9882B9" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrV)" />
-
-          <path d="M558,245 L558,288 L628,288" fill="none" stroke="#E8743B" stroke-width="1.8" stroke-dasharray="4 4"
-            marker-end="url(#pArrDrop)" />
-          <rect x="634" y="268" width="234" height="40" rx="10" fill="rgba(232,116,59,0.08)" stroke="#6b3b24"
-            stroke-dasharray="4 3" />
-          <text x="648" y="285" fill="#E8743B" font-family="monospace" font-size="10.5" font-weight="700">✕ ÉCARTÉS
-            LOGIQUEMENT</text>
-          <text x="648" y="300" fill="#99A398" font-size="11">Art. 50(2) · Art. 53–55 (hors rôle)</text>
-
-          <!-- STATION 1 : DÉCOUPAGE -->
-          <g class="pipe-node" data-pstep="0">
-            <rect x="20" y="54" width="192" height="218" rx="14" fill="#171D17" stroke="#394438" stroke-width="2" />
-            <text x="36" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">01 ·
-              DÉCOUPAGE</text>
-            <text x="36" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Filtre les mots</text>
-            <text x="38" y="132" fill="#5C665B" font-family="monospace" font-size="12"
-              text-decoration="line-through">Qu'est-ce que je</text>
-            <text x="38" y="152" fill="#5C665B" font-family="monospace" font-size="12" text-decoration="line-through">si
-              mets des dans</text>
-            <rect x="36" y="168" width="74" height="24" rx="6" fill="rgba(152,130,185,0.22)" stroke="#9882B9" />
-            <text x="51" y="184" fill="#FFFFFF" font-family="monospace" font-size="12">risque</text>
-            <rect x="118" y="168" width="76" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57" />
-            <text x="128" y="184" fill="#FFFFFF" font-family="monospace" font-size="12">données</text>
-            <rect x="36" y="200" width="44" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57" />
-            <text x="49" y="216" fill="#FFFFFF" font-family="monospace" font-size="12">RH</text>
-            <rect x="88" y="200" width="88" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57" />
-            <text x="103" y="216" fill="#FFFFFF" font-family="monospace" font-size="12">ChatGPT</text>
-            <text x="36" y="254" fill="#8F9A8E" font-size="11">Mots vides barrés</text>
-          </g>
-
-          <!-- STATION 2 : INTERPRÉTATION (BRANCHEMENT VECTORISATION -> ONTOLOGIE) -->
-          <g class="pipe-node" data-pstep="1">
-            <rect x="250" y="54" width="180" height="218" rx="14" fill="#171D17" stroke="#394438" stroke-width="2" />
-            <text x="266" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">02 · ANCRAGE</text>
-            <text x="266" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Interprétation</text>
-            <rect x="264" y="110" width="152" height="22" rx="11" fill="rgba(152,130,185,0.22)" stroke="#9882B9" />
-            <text x="340" y="125" text-anchor="middle" fill="#DECEE7" font-family="monospace" font-size="10" font-weight="700">← Vectorisation bge-m3</text>
-            <rect x="264" y="140" width="152" height="32" rx="8" fill="rgba(152,130,185,0.14)" stroke="#9882B9" stroke-dasharray="3 2" />
-            <text x="274" y="160" fill="#FFFFFF" font-size="11.5" font-weight="600">◆ Intention : Menaces</text>
-            <rect x="264" y="179" width="152" height="29" rx="8" fill="#202820" stroke="#B6D1A7" />
-            <text x="274" y="198" fill="#FFFFFF" font-size="11.5">⬡ Modèle tiers (entrée)</text>
-            <rect x="264" y="214" width="152" height="29" rx="8" fill="#202820" stroke="#B6D1A7" />
-            <text x="274" y="233" fill="#FFFFFF" font-size="11.5">⬡ Données RH (entrée)</text>
-            <text x="266" y="261" fill="#89BD57" font-size="10.5" font-weight="600">Portes d'entrée ontologie →</text>
-          </g>
-
-          <!-- STATION 3 : CORRESPONDANCE -->
-          <g class="pipe-node" data-pstep="2">
-            <rect x="468" y="54" width="182" height="190" rx="14" fill="#171D17" stroke="#394438" stroke-width="2" />
-            <text x="484" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">03 ·
-              AIGUILLAGE</text>
-            <text x="484" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Correspondance</text>
-            <rect x="482" y="118" width="154" height="38" rx="8" fill="rgba(93,154,84,0.22)" stroke="#5D9A54" />
-            <text x="492" y="134" fill="#89BD57" font-family="monospace" font-size="10.5">✓ RETENU</text>
-            <text x="492" y="149" fill="#FFFFFF" font-size="12" font-weight="600">AI Act · Art. 4</text>
-            <rect x="482" y="168" width="154" height="38" rx="8" fill="rgba(152,130,185,0.16)" stroke="#9882B9" />
-            <text x="492" y="184" fill="#C7B5D8" font-family="monospace" font-size="10.5">⚠ CONTRÔLES</text>
-            <text x="492" y="199" fill="#FFFFFF" font-size="12">Angles morts testés</text>
-            <text x="484" y="228" fill="#8F9A8E" font-size="11">Tri strict par rôle ↓</text>
-          </g>
-
-          <!-- STATION 4 : REPRÉSENTATION GRAPHIQUE -->
-          <g class="pipe-node" data-pstep="3">
-            <rect x="688" y="54" width="184" height="190" rx="14" fill="#171D17" stroke="#394438" stroke-width="2" />
-            <text x="704" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">04 ·
-              GRAPHE</text>
-            <text x="704" y="99" fill="#FFFFFF" font-size="13" font-weight="700">Représentation graphique</text>
-            <line x1="726" y1="168" x2="778" y2="142" stroke="#9882B9" stroke-width="2" />
-            <line x1="778" y1="142" x2="834" y2="168" stroke="#89BD57" stroke-width="2" />
-            <polygon points="726,156 737,162 737,174 726,180 715,174 715,162" fill="#B6D1A7" />
-            <polygon points="778,128 791,152 765,152" fill="#9882B9" />
-            <rect x="822" y="158" width="24" height="20" rx="5" fill="#89BD57" />
-            <text x="726" y="196" text-anchor="middle" fill="#D4DBD3" font-size="10">Actif</text>
-            <text x="778" y="122" text-anchor="middle" fill="#C7B5D8" font-size="10.5" font-weight="700">LLM02</text>
-            <text x="834" y="196" text-anchor="middle" fill="#89BD57" font-size="10" font-weight="700">P0</text>
-            <text x="704" y="226" fill="#8F9A8E" font-size="11">4 802 nœuds · 12 sources</text>
-          </g>
-
-          <!-- STATION 5 : VÉRIFICATION -->
-          <g class="pipe-node" data-pstep="4">
-            <rect x="910" y="54" width="190" height="218" rx="14" fill="#171D17" stroke="#6A4F9B" stroke-width="2" />
-            <text x="926" y="80" fill="#C7B5D8" font-family="monospace" font-size="11" font-weight="700">05 · IA +
-              FILET</text>
-            <text x="926" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Vérification</text>
-            <rect x="924" y="120" width="162" height="44" rx="9" fill="rgba(152,130,185,0.18)" stroke="#9882B9" />
-            <text x="936" y="138" fill="#FFFFFF" font-size="12.5" font-weight="600">LLM local (Qwen3.5)</text>
-            <text x="936" y="154" fill="#C7B5D8" font-size="11">Met en forme en français</text>
-            <rect x="924" y="178" width="162" height="52" rx="9" fill="rgba(4,98,1,0.3)" stroke="#89BD57" />
-            <text x="936" y="196" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">✓ LISTE
-              BLANCHE</text>
-            <text x="936" y="212" fill="#FFFFFF" font-size="11.5">Purge toute citation</text>
-            <text x="936" y="224" fill="#FFFFFF" font-size="11.5">absente de la carte</text>
-            <text x="926" y="256" fill="#89BD57" font-size="11" font-weight="600">Réponse livrée ✓</text>
-          </g>
-
-          <circle id="pipe-ball" cx="116" cy="36" r="8" fill="#89BD57" stroke="#FFFFFF" stroke-width="2"
+          <!-- Rail d'animation en haut -->
+          <line x1="116" y1="34" x2="1005" y2="34" stroke="#283127" stroke-width="2" stroke-dasharray="4 4" />
+          <circle id="pipe-ball" cx="116" cy="34" r="8" fill="#89BD57" stroke="#FFFFFF" stroke-width="2"
             style="transition: cx 0.55s cubic-bezier(.22,1,.36,1), fill 0.3s;" />
-          <line x1="116" y1="36" x2="1005" y2="36" stroke="#283127" stroke-width="2" stroke-dasharray="4 4" />
+
+          <!-- Flèches entre les 5 stations -->
+          <path d="M214,162 L246,162" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)" />
+          <path d="M432,162 L464,162" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)" />
+          <path d="M652,162 L684,162" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)" />
+          <path d="M874,162 L906,162" stroke="#9882B9" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrV)" />
+
+          <!-- 01 · DÉCOUPAGE -->
+          <g class="pipe-node" data-pstep="0">
+            <rect x="20" y="62" width="192" height="198" rx="16" fill="#171D17" stroke="#394438" stroke-width="2" />
+            <text x="116" y="92" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">01</text>
+            <text x="116" y="114" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Découpage</text>
+            <!-- Pictogramme tri des mots -->
+            <line x1="64" y1="146" x2="112" y2="146" stroke="#5C665B" stroke-width="3" stroke-linecap="round" />
+            <line x1="124" y1="146" x2="168" y2="146" stroke="#5C665B" stroke-width="3" stroke-linecap="round" />
+            <rect x="58" y="162" width="54" height="16" rx="8" fill="rgba(137,189,87,0.28)" stroke="#89BD57" />
+            <rect x="120" y="162" width="54" height="16" rx="8" fill="rgba(152,130,185,0.28)" stroke="#9882B9" />
+            <rect x="86" y="186" width="60" height="16" rx="8" fill="rgba(137,189,87,0.28)" stroke="#89BD57" />
+            <text x="116" y="236" text-anchor="middle" fill="#8F9A8E" font-size="11.5">Mots utiles gardés</text>
+          </g>
+
+          <!-- 02 · INTERPRÉTATION -->
+          <g class="pipe-node" data-pstep="1">
+            <rect x="250" y="62" width="180" height="198" rx="16" fill="#171D17" stroke="#394438" stroke-width="2" />
+            <text x="340" y="92" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">02</text>
+            <text x="340" y="114" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Interprétation</text>
+            <!-- Pictogramme sens & intention -->
+            <circle cx="340" cy="168" r="32" fill="rgba(152,130,185,0.12)" stroke="#9882B9" stroke-dasharray="4 3" />
+            <circle cx="340" cy="168" r="16" fill="rgba(137,189,87,0.2)" stroke="#89BD57" stroke-width="1.8" />
+            <circle cx="340" cy="168" r="5.5" fill="#FFFFFF" />
+            <text x="340" y="236" text-anchor="middle" fill="#8F9A8E" font-size="11.5">Intention &amp; concepts</text>
+          </g>
+
+          <!-- 03 · CORRESPONDANCE -->
+          <g class="pipe-node" data-pstep="2">
+            <rect x="468" y="62" width="182" height="198" rx="16" fill="#171D17" stroke="#394438" stroke-width="2" />
+            <text x="559" y="92" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">03</text>
+            <text x="559" y="114" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Correspondance</text>
+            <!-- Pictogramme aiguillage retenu / écarté -->
+            <path d="M510,168 L544,168 L586,144" fill="none" stroke="#89BD57" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M544,168 L586,192" fill="none" stroke="#E8743B" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round" />
+            <circle cx="596" cy="144" r="9" fill="#89BD57" />
+            <text x="596" y="148" text-anchor="middle" fill="#0A0D0A" font-size="11" font-weight="700">✓</text>
+            <circle cx="596" cy="192" r="9" fill="rgba(232,116,59,0.22)" stroke="#E8743B" />
+            <text x="596" y="196" text-anchor="middle" fill="#E8743B" font-size="10" font-weight="700">✕</text>
+            <text x="559" y="236" text-anchor="middle" fill="#8F9A8E" font-size="11.5">Règles &amp; exclusions</text>
+          </g>
+
+          <!-- 04 · REPRÉSENTATION GRAPHIQUE -->
+          <g class="pipe-node" data-pstep="3">
+            <rect x="688" y="62" width="184" height="198" rx="16" fill="#171D17" stroke="#394438" stroke-width="2" />
+            <text x="780" y="92" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">04</text>
+            <text x="780" y="114" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">Représentation graphique</text>
+            <!-- Pictogramme graphe -->
+            <line x1="734" y1="176" x2="780" y2="148" stroke="#9882B9" stroke-width="2.2" />
+            <line x1="780" y1="148" x2="826" y2="176" stroke="#89BD57" stroke-width="2.2" />
+            <polygon points="734,164 745,170 745,182 734,188 723,182 723,170" fill="#B6D1A7" />
+            <polygon points="780,134 793,158 767,158" fill="#9882B9" />
+            <rect x="814" y="166" width="24" height="20" rx="5" fill="#89BD57" />
+            <text x="780" y="236" text-anchor="middle" fill="#8F9A8E" font-size="11.5">Relations de l'ontologie</text>
+          </g>
+
+          <!-- 05 · VÉRIFICATION -->
+          <g class="pipe-node" data-pstep="4">
+            <rect x="910" y="62" width="190" height="198" rx="16" fill="#171D17" stroke="#6A4F9B" stroke-width="2" />
+            <text x="1005" y="92" text-anchor="middle" fill="#C7B5D8" font-family="monospace" font-size="11" font-weight="700">05</text>
+            <text x="1005" y="114" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Vérification</text>
+            <!-- Pictogramme bouclier + coche -->
+            <path d="M1005,134 L1031,145 L1031,167 C1031,182 1019,192 1005,198 C991,192 979,182 979,167 L979,145 Z"
+              fill="rgba(4,98,1,0.28)" stroke="#89BD57" stroke-width="2" />
+            <path d="M994,166 L1002,174 L1017,157" fill="none" stroke="#FFFFFF" stroke-width="2.8"
+              stroke-linecap="round" stroke-linejoin="round" />
+            <text x="1005" y="236" text-anchor="middle" fill="#89BD57" font-size="11.5">Synthèse &amp; liste blanche</text>
+          </g>
         </svg>
       </div>
 
       <div class="caption-bar">
-        <span id="pipe-caption"><strong>01 · Découpage :</strong> les mots vides disparaissent, seuls les mots porteurs
-          continuent.</span>
+        <span id="pipe-caption"><strong>01 · Découpage :</strong> les mots vides sont écartés, seuls les mots porteurs continuent.</span>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn" data-goto="1">← 2. Vectorisation</button>
           <button type="button" class="btn btn-primary" data-goto="4">4. Découvrir l'ontologie →</button>
@@ -1481,11 +1453,11 @@
     /* ---------- Écran 3 : Animation 5 stations (libellés mis à jour) ---------- */
     const PIPE_X = [116, 340, 559, 780, 1005];
     const PIPE_CAPS = [
-      '<strong>01 · Découpage :</strong> les mots vides disparaissent, seuls <em>risque</em>, <em>RH</em> et <em>ChatGPT</em> passent.',
-      '<strong>02 · Interprétation (via Vectorisation bge-m3) :</strong> la zone de sens active les <em>portes d’entrée</em> dans l’ontologie (<em>Modèle tiers</em>, <em>Données RH</em>).',
-      '<strong>03 · Correspondance :</strong> <em>Art. 4</em> est retenu, les articles hors rôle sont écartés en pointillé.',
-      '<strong>04 · Représentation graphique :</strong> la carte relie visuellement <em>Actif ← Menace ← Parade P0</em>.',
-      '<strong>05 · Vérification :</strong> le modèle local rédige ; la liste blanche bloque toute citation absente de la carte.',
+      '<strong>01 · Découpage :</strong> les mots vides sont écartés, seuls les mots porteurs continuent.',
+      '<strong>02 · Interprétation :</strong> identifie votre intention et relie vos mots aux concepts clés.',
+      '<strong>03 · Correspondance :</strong> applique les règles métier et écarte explicitement le hors rôle.',
+      '<strong>04 · Représentation graphique :</strong> relie vos actifs, menaces, lois et parades sur le graphe.',
+      '<strong>05 · Vérification :</strong> rédige en français clair sous liste blanche anti-hallucination.',
     ];
     let pipeTimer = null;
     function focusPipe(k) {
