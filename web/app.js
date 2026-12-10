@@ -48,6 +48,9 @@ let ontologyCache = null;
 let attachedDoc = null;
 let busy = false;
 let chatHistory = [];
+const nodeSummaryCache = new Map();
+const nodeSummaryInflight = new Map();
+let preloadRunId = 0;
 
 const messagesEl = $('#messages');
 const saisieEl = $('#saisie');
@@ -306,6 +309,7 @@ async function soumettre(rawPrompt) {
   if (busy) return;
 
   busy = true;
+  preloadRunId++;
   showError('');
   btnNewChat.hidden = false;
   updateSendState();
@@ -357,6 +361,7 @@ async function soumettre(rawPrompt) {
         ouvrirArtefact(idx);
         const md = await streamSynthesis(turn.fullText, botEl.querySelector('.phrase'), botEl.querySelector('.ground-note'));
         chatHistory.push({ role: 'user', content: displayLabel }, { role: 'assistant', content: md.slice(0, 400) });
+        preloadGraphSummaries(turn.v3.graph);
         return;
       }
 
@@ -398,6 +403,7 @@ async function soumettre(rawPrompt) {
 
     const md = await streamSynthesis(fullText, botEl.querySelector('.phrase'), botEl.querySelector('.ground-note'));
     chatHistory.push({ role: 'user', content: displayLabel }, { role: 'assistant', content: md.slice(0, 400) });
+    preloadGraphSummaries(turn.v3.graph);
   } catch (err) {
     loading.remove();
     showError(err.message || 'Serveur indisponible.');
@@ -580,14 +586,19 @@ function renderFiche(id) {
   const isIso = String(n.referentiel || '').startsWith('iso-');
   const urlRow = n.source_url && !isIso ? `<dt>Source</dt><dd><a href="${esc(n.source_url)}" target="_blank" rel="noopener">${esc(n.source_ref || 'Texte officiel')} ↗</a></dd>` : '';
 
+  const cachedSummary = nodeSummaryCache.get(n.id);
+  const summaryHtml = !n.id.startsWith('concept:')
+    ? (cachedSummary
+        ? `<div class="summary-box">${esc(cachedSummary)}</div>`
+        : '<div class="summary-box typing">Résumé en français clair</div>')
+    : '';
+
   return `
     <button type="button" class="icone-btn fermer" aria-label="Fermer">&times;</button>
     <div class="fam-tag" style="--c:${f.color}">${svgForme(f.forme, f.color, 12)} ${esc(f.label)}</div>
     <h3>${esc(n.full_label || n.label)}</h3>
     <p class="desc">${esc(n.desc || '')}</p>
-    <div id="fiche-summary-slot">
-      ${!n.id.startsWith('concept:') ? `<button type="button" class="lien-btn" data-summarize-node="${esc(n.id)}">Résumer en français clair</button>` : ''}
-    </div>
+    <div id="fiche-summary-slot" data-node-id="${esc(n.id)}">${summaryHtml}</div>
     ${propsHtml}
     <h4>Dans cette réponse</h4>
     <span class="role ${esc(role)}">${esc(LIBELLES_ROLE[role] || role)}</span>
@@ -601,6 +612,59 @@ function renderFiche(id) {
   `;
 }
 
+async function fetchNodeSummary(n) {
+  if (!n || n.id.startsWith('concept:')) return '';
+  if (nodeSummaryCache.has(n.id)) return nodeSummaryCache.get(n.id);
+  if (nodeSummaryInflight.has(n.id)) return nodeSummaryInflight.get(n.id);
+
+  const prom = (async () => {
+    try {
+      const r = await fetch(`${API_BASE}/summarize-node`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          node_id: n.id,
+          title: n.full_label || n.label || n.id,
+          referentiel: n.referentiel || '',
+          source_ref: n.source_ref || '',
+          excerpt: n.desc || '',
+        }),
+      });
+      const d = await r.json();
+      const summary = d.summary || n.desc || '';
+      if (summary) nodeSummaryCache.set(n.id, summary);
+      const slot = $('#fiche-summary-slot');
+      if (slot && slot.dataset.nodeId === n.id) {
+        slot.innerHTML = `<div class="summary-box">${esc(summary)}</div>`;
+      }
+      return summary;
+    } catch {
+      const fallback = n.desc || '';
+      const slot = $('#fiche-summary-slot');
+      if (slot && slot.dataset.nodeId === n.id && fallback) {
+        slot.innerHTML = `<div class="summary-box">${esc(fallback)}</div>`;
+      }
+      return fallback;
+    } finally {
+      nodeSummaryInflight.delete(n.id);
+    }
+  })();
+
+  nodeSummaryInflight.set(n.id, prom);
+  return prom;
+}
+
+async function preloadGraphSummaries(graph) {
+  const myRun = ++preloadRunId;
+  const targets = (graph?.nodes || [])
+    .filter(n => n.id && !n.id.startsWith('concept:') && !nodeSummaryCache.has(n.id))
+    .sort((a, b) => (a.role === 'reponse' ? 0 : 1) - (b.role === 'reponse' ? 0 : 1));
+  for (const n of targets) {
+    if (myRun !== preloadRunId || busy) return;
+    await fetchNodeSummary(n);
+  }
+}
+
 function selectionnerNoeud(id, centrer = true) {
   const fiche = $('#fiche');
   const html = renderFiche(id);
@@ -608,6 +672,10 @@ function selectionnerNoeud(id, centrer = true) {
   fiche.innerHTML = html;
   fiche.hidden = false;
   fiche.scrollTop = 0;
+  const nodeObj = findNodeData(id);
+  if (nodeObj && !nodeObj.id.startsWith('concept:') && !nodeSummaryCache.has(nodeObj.id)) {
+    fetchNodeSummary(nodeObj);
+  }
   if (!cy) return;
   requestAnimationFrame(() => {
     cy.resize();
@@ -626,34 +694,10 @@ function fermerFiche() {
   if (cy) { cy.elements().unselect(); cy.edges().removeClass('hl'); requestAnimationFrame(() => cy.resize()); }
 }
 
-$('#fiche').addEventListener('click', async e => {
+$('#fiche').addEventListener('click', e => {
   if (e.target.closest('.fermer')) { fermerFiche(); return; }
   const p = e.target.closest('[data-noeud]');
-  if (p) { selectionnerNoeud(p.dataset.noeud, true); return; }
-  const sumBtn = e.target.closest('[data-summarize-node]');
-  if (sumBtn) {
-    const nid = sumBtn.dataset.summarizeNode;
-    const n = findNodeData(nid);
-    const slot = $('#fiche-summary-slot');
-    slot.innerHTML = '<div class="summary-box typing">Reformulation</div>';
-    try {
-      const r = await fetch(`${API_BASE}/summarize-node`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          node_id: nid,
-          title: n?.full_label || n?.label || nid,
-          referentiel: n?.referentiel || '',
-          source_ref: n?.source_ref || '',
-          excerpt: n?.desc || '',
-        }),
-      });
-      const d = await r.json();
-      slot.innerHTML = `<div class="summary-box">${esc(d.summary || n?.desc || '')}</div>`;
-    } catch {
-      slot.innerHTML = `<div class="summary-box">${esc(n?.desc || '')}</div>`;
-    }
-  }
+  if (p) { selectionnerNoeud(p.dataset.noeud, true); }
 });
 
 document.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => {
