@@ -787,7 +787,7 @@
     <nav class="stepper" aria-label="Étapes">
       <button type="button" class="step-btn active" data-step="0">1. Démo</button>
       <button type="button" class="step-btn" data-step="1">2. Vectorisation</button>
-      <button type="button" class="step-btn" data-step="2">3. Vecteur → Graphe</button>
+      <button type="button" class="step-btn" data-step="2">3. Recherche hybride</button>
       <button type="button" class="step-btn" data-step="3">4. Schéma de pensée</button>
       <button type="button" class="step-btn" data-step="4">5. Ontologie</button>
     </nav>
@@ -1010,17 +1010,17 @@
           — voyons maintenant comment ce point <strong>allume l’ontologie</strong>.</span>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn" data-goto="0">← 1. Démo</button>
-          <button type="button" class="btn btn-primary" data-goto="2">3. Comment le vecteur entre dans le graphe →</button>
+          <button type="button" class="btn btn-primary" data-goto="2">3. Recherche hybride →</button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== ÉCRAN 3 : LE LIEN (VECTORISATION -> PARCOURS ONTOLOGIE) ==================== -->
+    <!-- ==================== ÉCRAN 3 : RECHERCHE HYBRIDE (2 VOIES -> FILTRE -> PARCOURS GRAPHE) ==================== -->
     <section class="slide" data-slide="2">
       <div class="s-head">
         <div>
-          <div class="s-kicker">03 · Le chaînon clé : passer du sens flou aux routes prouvées</div>
-          <h2 class="s-title">La vectorisation trouve où entrer — l'ontologie fait le reste</h2>
+          <div class="s-kicker">03 · La vraie mécanique hybride (exact + sémantique)</div>
+          <h2 class="s-title">Recherche hybride : règles exactes + vectorisation → parcours du graphe</h2>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <button type="button" id="btn-link-anim" class="btn btn-primary">▶ Animer le passage</button>
@@ -1034,7 +1034,7 @@
       </div>
 
       <div class="viz-box">
-        <svg viewBox="0 0 1120 355" aria-label="Passerelle animée de la vectorisation vers le parcours ontologique">
+        <svg viewBox="0 0 1120 360" aria-label="Architecture hybride à 2 voies vers le parcours du graphe">
           <defs>
             <marker id="lkG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
               <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57" />
@@ -1047,107 +1047,104 @@
             </marker>
           </defs>
 
-          <!-- ===== COLONNE GAUCHE : ESPACE VECTORISATION (PROXIMITÉ) ===== -->
+          <!-- ===== ÉTAPE 1 : 2 VOIES EN PARALLÈLE ===== -->
           <g class="lk-stage" data-lstep="0">
-            <rect x="18" y="24" width="288" height="306" rx="16" fill="#141914" stroke="#6A4F9B" stroke-width="1.8" />
-            <text x="36" y="50" fill="#C7B5D8" font-family="monospace" font-size="11" font-weight="700">1 · VECTORISATION (bge-m3)</text>
-            <text x="36" y="69" fill="#99A398" font-size="11.5">Mesure la proximité de sens</text>
+            <!-- Voie A (haute, principale : déterministe + ancrage exact) -->
+            <rect x="18" y="22" width="286" height="148" rx="15" fill="#141914" stroke="#5D9A54" stroke-width="2" />
+            <text x="36" y="48" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">VOIE A · RÈGLES &amp; ANCRAGE EXACT</text>
+            <text x="36" y="67" fill="#99A398" font-size="11">Principale · déterministe (rôle, briques, exclusions)</text>
+            <rect x="34" y="82" width="252" height="32" rx="8" fill="#1e261e" stroke="#5D9A54" />
+            <text id="lk-a1" x="48" y="102" fill="#FFFFFF" font-size="12" font-weight="600">Fiche : Modèle tiers · Données RH</text>
+            <rect x="34" y="122" width="252" height="32" rx="8" fill="rgba(232,116,59,0.08)" stroke="#6b3b24" stroke-dasharray="3 2" />
+            <text id="lk-a2" x="48" y="142" fill="#E8743B" font-size="11.5">Exclusions : Art. 50(2) · Art. 53–55</text>
 
-            <ellipse cx="162" cy="186" rx="122" ry="96" fill="rgba(152,130,185,0.08)" stroke="#6A4F9B" stroke-dasharray="5 4" />
-            <!-- Point question -->
-            <circle cx="96" cy="186" r="22" fill="#9882B9" opacity="0.22" class="pulse-ring" />
-            <circle cx="96" cy="186" r="9" fill="#9882B9" stroke="#FFFFFF" stroke-width="2" />
-            <text id="lk-q" x="96" y="220" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Données RH</text>
-
-            <!-- 2 candidats proches + 1 bruit loin -->
-            <line x1="105" y1="181" x2="218" y2="128" stroke="#89BD57" stroke-width="2" class="flow-dash" />
-            <line x1="105" y1="191" x2="218" y2="232" stroke="#89BD57" stroke-width="2" class="flow-dash" />
-            <line x1="104" y1="195" x2="186" y2="288" stroke="#5C665B" stroke-width="1.3" stroke-dasharray="3 3" />
-
-            <circle cx="222" cy="126" r="7" fill="#B6D1A7" />
-            <text id="lk-c1" x="218" y="112" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="600">Service IA tiers</text>
-            <text id="lk-s1" x="160" y="144" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">0.84</text>
-
-            <circle cx="222" cy="234" r="7" fill="#B6D1A7" />
-            <text id="lk-c2" x="218" y="256" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="600">Données RH</text>
-            <text id="lk-s2" x="160" y="222" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">0.79</text>
-
-            <circle cx="188" cy="292" r="5" fill="#5C665B" />
-            <text x="198" y="296" fill="#687267" font-family="monospace" font-size="10">0.28 · trop loin</text>
+            <!-- Voie B (basse, renfort : vectorisation bge-m3) -->
+            <rect x="18" y="190" width="286" height="148" rx="15" fill="#141914" stroke="#6A4F9B" stroke-width="2" />
+            <text x="36" y="216" fill="#C7B5D8" font-family="monospace" font-size="10.5" font-weight="700">VOIE B · VECTORISATION (bge-m3)</text>
+            <text x="36" y="235" fill="#99A398" font-size="11">Renfort sémantique · capte les synonymes</text>
+            <rect x="34" y="250" width="252" height="32" rx="8" fill="rgba(152,130,185,0.16)" stroke="#9882B9" />
+            <text id="lk-b1" x="48" y="270" fill="#FFFFFF" font-size="12" font-weight="600">Voisins (cos ≥ 0.56) : Fuite · Privacy</text>
+            <rect x="34" y="290" width="252" height="30" rx="8" fill="#171D17" stroke="#394438" />
+            <text x="48" y="309" fill="#8F9A8E" font-size="11">Fail-safe : optionnel si hors ligne</text>
           </g>
 
-          <!-- ===== COLONNE CENTRE : PASSERELLE D'ANCRAGE ===== -->
+          <!-- ===== ÉTAPE 2 : CONVERGENCE + FILTRE DUR COMMUN ===== -->
           <g class="lk-stage" data-lstep="1">
-            <!-- Lasers traversant la frontière -->
-            <path d="M230,126 L448,126" stroke="#89BD57" stroke-width="2.6" class="flow-dash" marker-end="url(#lkG)" />
-            <path d="M230,234 L448,234" stroke="#89BD57" stroke-width="2.6" class="flow-dash" marker-end="url(#lkG)" />
-            <circle r="4.5" fill="#89BD57"><animateMotion dur="1.7s" repeatCount="indefinite" path="M230,126 L448,126" /></circle>
-            <circle r="4.5" fill="#89BD57"><animateMotion dur="1.7s" begin="0.4s" repeatCount="indefinite" path="M230,234 L448,234" /></circle>
+            <!-- Flux Voie A -> Filtre -->
+            <path d="M304,96 C332,96 332,146 356,146" fill="none" stroke="#89BD57" stroke-width="2.6" class="flow-dash" marker-end="url(#lkG)" />
+            <circle r="4.5" fill="#89BD57"><animateMotion dur="1.7s" repeatCount="indefinite" path="M304,96 C332,96 332,146 356,146" /></circle>
 
-            <!-- Boîte passerelle -->
-            <rect x="336" y="72" width="112" height="214" rx="14" fill="#171D17" stroke="#89BD57" stroke-width="2" />
-            <text x="392" y="100" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">2 · ANCRAGE</text>
-            <text x="392" y="122" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Seuil ≥ 0.56</text>
-            <rect x="348" y="140" width="88" height="26" rx="8" fill="rgba(4,98,1,0.28)" stroke="#5D9A54" />
-            <text x="392" y="157" text-anchor="middle" fill="#89BD57" font-size="11" font-weight="700">✓ Gardés</text>
-            <rect x="348" y="182" width="88" height="26" rx="8" fill="rgba(232,116,59,0.12)" stroke="#6b3b24" stroke-dasharray="3 2" />
-            <text x="392" y="199" text-anchor="middle" fill="#E8743B" font-size="11">✕ Bruit coupé</text>
-            <text x="392" y="238" text-anchor="middle" fill="#99A398" font-size="10.5">Transforme un</text>
-            <text x="392" y="252" text-anchor="middle" fill="#99A398" font-size="10.5">score flou en</text>
-            <text x="392" y="266" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">nœud exact</text>
+            <!-- Flux Voie B -> Filtre -->
+            <path d="M304,264 C332,264 332,214 356,214" fill="none" stroke="#9882B9" stroke-width="2.6" class="flow-dash" marker-end="url(#lkV)" />
+            <circle r="4.5" fill="#9882B9"><animateMotion dur="1.7s" begin="0.35s" repeatCount="indefinite" path="M304,264 C332,264 332,214 356,214" /></circle>
+
+            <!-- Boîte Filtre commun -->
+            <rect x="362" y="72" width="128" height="216" rx="14" fill="#171D17" stroke="#89BD57" stroke-width="2" />
+            <text x="426" y="100" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">2 · FILTRE DUR</text>
+            <text x="426" y="120" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Rôle &amp; Dates</text>
+            <rect x="374" y="138" width="104" height="30" rx="8" fill="rgba(4,98,1,0.28)" stroke="#5D9A54" />
+            <text x="426" y="157" text-anchor="middle" fill="#89BD57" font-size="11" font-weight="700">✓ Nœuds valides</text>
+            <rect x="374" y="180" width="104" height="30" rx="8" fill="rgba(232,116,59,0.12)" stroke="#6b3b24" stroke-dasharray="3 2" />
+            <text x="426" y="199" text-anchor="middle" fill="#E8743B" font-size="11">✕ Hors rôle coupé</text>
+            <text x="426" y="238" text-anchor="middle" fill="#99A398" font-size="10.5">Même filtre pour</text>
+            <text x="426" y="253" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">Voie A + Voie B</text>
+
+            <!-- Sortie Filtre -> Graphe -->
+            <path d="M490,140 L534,140" stroke="#89BD57" stroke-width="2.6" class="flow-dash" marker-end="url(#lkG)" />
+            <path d="M490,224 L534,224" stroke="#89BD57" stroke-width="2.6" class="flow-dash" marker-end="url(#lkG)" />
           </g>
 
-          <!-- ===== COLONNE DROITE : PARCOURS DANS L'ONTOLOGIE (1 SAUT -> 2 SAUTS) ===== -->
+          <!-- ===== ÉTAPE 3 : PARCOURS BFS DANS L'ONTOLOGIE (1 -> 2 SAUTS) ===== -->
           <g class="lk-stage" data-lstep="2">
-            <rect x="464" y="24" width="636" height="306" rx="16" fill="#141914" stroke="#307E2A" stroke-width="1.8" />
-            <text x="484" y="50" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">3 · PARCOURS DANS L'ONTOLOGIE (ON QUITTE LA VECTORISATION)</text>
-            <text x="484" y="69" fill="#99A398" font-size="11.5">On suit uniquement les rails typés : portes d'entrée → 1 saut → 2 sauts</text>
+            <rect x="540" y="22" width="562" height="316" rx="16" fill="#141914" stroke="#307E2A" stroke-width="1.8" />
+            <text x="560" y="48" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">3 · TRAVERSÉE DU GRAPHE (ONTOLOGIE · 1 À 2 SAUTS)</text>
+            <text x="560" y="67" fill="#99A398" font-size="11">Propagation sur les vraies relations typées : entrées → menaces/lois → parades</text>
 
-            <!-- Colonne portes d'entrée -->
-            <text x="536" y="96" text-anchor="middle" fill="#B6D1A7" font-family="monospace" font-size="10">PORTES D'ENTRÉE</text>
-            <polygon points="516,108 556,108 568,126 556,144 516,144 504,126" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="2" />
-            <text id="lk-e1" x="536" y="130" text-anchor="middle" fill="#0E1A0E" font-size="10.5" font-weight="700">Modèle</text>
+            <!-- Portes d'entrée -->
+            <text x="606" y="96" text-anchor="middle" fill="#B6D1A7" font-family="monospace" font-size="10">ENTRÉES</text>
+            <polygon points="586,120 626,120 638,140 626,160 586,160 574,140" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="2" />
+            <text id="lk-e1" x="606" y="144" text-anchor="middle" fill="#0E1A0E" font-size="10.5" font-weight="700">Modèle</text>
 
-            <polygon points="516,216 556,216 568,234 556,252 516,252 504,234" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="2" />
-            <text id="lk-e2" x="536" y="238" text-anchor="middle" fill="#0E1A0E" font-size="10.5" font-weight="700">Données</text>
+            <polygon points="586,204 626,204 638,224 626,244 586,244 574,224" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="2" />
+            <text id="lk-e2" x="606" y="228" text-anchor="middle" fill="#0E1A0E" font-size="10.5" font-weight="700">Données</text>
 
-            <!-- 1er saut : Menace & Loi -->
-            <text x="774" y="96" text-anchor="middle" fill="#C7B5D8" font-family="monospace" font-size="10">1er SAUT (RAILS)</text>
-            <path d="M568,126 L718,126" stroke="#9882B9" stroke-width="2.4" class="flow-dash" marker-end="url(#lkV)" />
-            <rect x="606" y="114" width="76" height="19" rx="9" fill="#111611" stroke="#6A4F9B" />
-            <text x="644" y="127" text-anchor="middle" fill="#C7B5D8" font-size="10">menacé par</text>
+            <!-- 1er saut -->
+            <text x="810" y="96" text-anchor="middle" fill="#C7B5D8" font-family="monospace" font-size="10">1er SAUT (RAILS)</text>
+            <path d="M638,140 L760,140" stroke="#9882B9" stroke-width="2.4" class="flow-dash" marker-end="url(#lkV)" />
+            <rect x="664" y="128" width="68" height="19" rx="9" fill="#111611" stroke="#6A4F9B" />
+            <text x="698" y="141" text-anchor="middle" fill="#C7B5D8" font-size="10">menacé par</text>
 
-            <path d="M568,234 L718,234" stroke="#5D9A54" stroke-width="2.4" class="flow-dash" marker-end="url(#lkS)" />
-            <rect x="606" y="222" width="76" height="19" rx="9" fill="#111611" stroke="#307E2A" />
-            <text x="644" y="235" text-anchor="middle" fill="#89BD57" font-size="10">soumis à</text>
+            <path d="M638,224 L760,224" stroke="#5D9A54" stroke-width="2.4" class="flow-dash" marker-end="url(#lkS)" />
+            <rect x="666" y="212" width="64" height="19" rx="9" fill="#111611" stroke="#307E2A" />
+            <text x="698" y="225" text-anchor="middle" fill="#89BD57" font-size="10">soumis à</text>
 
-            <polygon points="774,98 814,152 734,152" fill="#9882B9" stroke="#DECEE7" stroke-width="1.6" />
-            <text id="lk-h1" x="774" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">LLM02</text>
+            <polygon points="810,112 848,166 772,166" fill="#9882B9" stroke="#DECEE7" stroke-width="1.6" />
+            <text id="lk-h1" x="810" y="156" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">LLM02</text>
 
-            <polygon points="742,212 806,212 818,224 818,244 806,256 742,256 730,244 730,224" fill="#5D9A54" stroke="#E2EDD0" stroke-width="1.6" />
-            <text id="lk-h2" x="774" y="238" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Art. 4</text>
+            <polygon points="780,202 840,202 852,214 852,234 840,246 780,246 768,234 768,214" fill="#5D9A54" stroke="#E2EDD0" stroke-width="1.6" />
+            <text id="lk-h2" x="810" y="228" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Art. 4</text>
 
-            <!-- 2e saut : Parades P0 -->
-            <text x="1008" y="96" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="10">2e SAUT (PARADES)</text>
-            <path d="M812,126 L944,126" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#lkG)" />
-            <rect x="844" y="114" width="68" height="19" rx="9" fill="#111611" stroke="#307E2A" />
-            <text x="878" y="127" text-anchor="middle" fill="#89BD57" font-size="10">atténué par</text>
+            <!-- 2e saut -->
+            <text x="1020" y="96" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="10">2e SAUT (PARADES)</text>
+            <path d="M846,140 L954,140" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#lkG)" />
+            <rect x="866" y="128" width="66" height="19" rx="9" fill="#111611" stroke="#307E2A" />
+            <text x="899" y="141" text-anchor="middle" fill="#89BD57" font-size="10">atténué par</text>
 
-            <path d="M818,234 L944,234" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#lkG)" />
-            <rect x="846" y="222" width="64" height="19" rx="9" fill="#111611" stroke="#307E2A" />
-            <text x="878" y="235" text-anchor="middle" fill="#89BD57" font-size="10">prescrit</text>
+            <path d="M852,224 L954,224" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#lkG)" />
+            <rect x="870" y="212" width="58" height="19" rx="9" fill="#111611" stroke="#307E2A" />
+            <text x="899" y="225" text-anchor="middle" fill="#89BD57" font-size="10">prescrit</text>
 
-            <rect x="952" y="102" width="124" height="48" rx="12" fill="#89BD57" stroke="#E2EDD0" stroke-width="1.5" />
-            <text id="lk-m1" x="1014" y="130" text-anchor="middle" fill="#0E1A0E" font-size="11.5" font-weight="700">Filtrage DLP</text>
+            <rect x="962" y="116" width="120" height="48" rx="12" fill="#89BD57" stroke="#E2EDD0" stroke-width="1.5" />
+            <text id="lk-m1" x="1022" y="144" text-anchor="middle" fill="#0E1A0E" font-size="11.5" font-weight="700">Filtrage DLP</text>
 
-            <rect x="952" y="210" width="124" height="48" rx="12" fill="#89BD57" stroke="#E2EDD0" stroke-width="1.5" />
-            <text id="lk-m2" x="1014" y="238" text-anchor="middle" fill="#0E1A0E" font-size="11.5" font-weight="700">Charte IA</text>
+            <rect x="962" y="200" width="120" height="48" rx="12" fill="#89BD57" stroke="#E2EDD0" stroke-width="1.5" />
+            <text id="lk-m2" x="1022" y="228" text-anchor="middle" fill="#0E1A0E" font-size="11.5" font-weight="700">Charte IA</text>
           </g>
         </svg>
       </div>
 
       <div class="caption-bar">
-        <span id="lk-caption"><strong>Le lien exact :</strong> la vectorisation ouvre 2 <em>portes d’entrée</em> (<em>Modèle tiers</em>, <em>Données RH</em>) → ensuite l’ontologie suit ses rails exacts vers <em>LLM02</em>, <em>Art. 4</em> et les parades <em>P0</em>.</span>
+        <span id="lk-caption"><strong>Recherche hybride :</strong> la <em>Voie A (règles &amp; ancrage exact)</em> et la <em>Voie B (vectorisation bge-m3)</em> passent par le même filtre de rôle avant de parcourir le graphe.</span>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn" data-goto="1">← 2. Vectorisation</button>
           <button type="button" class="btn btn-primary" data-goto="3">4. Schéma de pensée →</button>
@@ -1292,7 +1289,7 @@
         <span id="pipe-caption"><strong>01 · Découpage :</strong> les mots vides disparaissent, seuls les mots porteurs
           continuent.</span>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn" data-goto="2">← 3. Vecteur → Graphe</button>
+          <button type="button" class="btn" data-goto="2">← 3. Recherche hybride</button>
           <button type="button" class="btn btn-primary" data-goto="4">5. Découvrir l'ontologie →</button>
         </div>
       </div>
@@ -1416,31 +1413,33 @@
       $('#gps-caption').innerHTML = g.cap;
     }
 
-    /* ---------- Écran 3 : Passerelle animée Vectorisation -> Parcours Ontologie ---------- */
+    /* ---------- Écran 3 : Recherche hybride (Voie A exacte + Voie B bge-m3 -> Filtre -> Graphe) ---------- */
     const LINK_CASES = [
       {
-        q: 'Données RH', c1: 'Service IA tiers', s1: '0.84', c2: 'Données RH', s2: '0.79',
+        a1: 'Fiche : Modèle tiers · Données RH', a2: 'Exclusions : Art. 50(2) · Art. 53–55',
+        b1: 'Voisins (cos ≥ 0.56) : Fuite · Privacy',
         e1: 'Modèle', e2: 'Données', h1: 'LLM02', h2: 'Art. 4', m1: 'Filtrage DLP', m2: 'Charte IA',
-        cap: '<strong>Le lien exact :</strong> la vectorisation ouvre 2 <em>portes d’entrée</em> (<em>Modèle tiers</em>, <em>Données RH</em>) → ensuite l’ontologie suit ses rails exacts vers <em>LLM02</em>, <em>Art. 4</em> et les parades <em>P0</em>.',
+        cap: '<strong>Recherche hybride :</strong> la <em>Voie A (règles &amp; ancrage exact)</em> et la <em>Voie B (vectorisation bge-m3)</em> passent par le même filtre de rôle avant de parcourir le graphe.',
       },
       {
-        q: 'Agent MCP', c1: 'Serveur MCP', s1: '0.88', c2: 'Agent autonome', s2: '0.81',
+        a1: 'Fiche : Déployeur · MCP (C4) · Agent', a2: 'Angle mort : SSO ≠ ACL · Exclusions GPAI',
+        b1: 'Voisins (cos ≥ 0.56) : Agent · ERP API',
         e1: 'MCP (C4)', e2: 'Agent', h1: 'ASI01', h2: 'Art. 50(1)', m1: 'Moindre priv.', m2: 'Logs appels',
-        cap: '<strong>Cas Agent + MCP :</strong> la vectorisation accroche <em>MCP (C4)</em> et <em>Agent</em> → l’ontologie remonte seule vers <em>ASI01</em>, <em>Art. 50(1)</em> et <em>Moindre privilège</em>.',
+        cap: '<strong>Cas Agent + MCP :</strong> les 2 voies convergent dans le filtre (rôle Déployeur), puis le graphe propage vers <em>ASI01</em>, <em>Art. 50(1)</em> et <em>Moindre privilège</em>.',
       },
       {
-        q: 'Scoring CV', c1: 'Tri de CV', s1: '0.86', c2: 'Décision RH', s2: '0.80',
+        a1: 'Fiche : Déployeur · Scoring CV (Ann. III)', a2: 'Alerte Art. 25 · Exclusions Art. 50(2–4)',
+        b1: 'Voisins (cos ≥ 0.56) : Biais · Recrutement',
         e1: 'Scoring CV', e2: 'Déployeur', h1: 'Biais RH', h2: 'Art. 26', m1: 'Supervision', m2: 'AIPD / FRIA',
-        cap: '<strong>Cas Scoring CV :</strong> la vectorisation accroche <em>Scoring CV</em> et <em>Déployeur</em> → l’ontologie traverse vers <em>Biais RH</em>, <em>Art. 26</em> et <em>FRIA</em>.',
+        cap: '<strong>Cas Scoring CV :</strong> les règles détectent le haut risque Annexe III + Art. 25, <em>bge-m3</em> complète sur les biais, et le graphe relie <em>Art. 26</em> et <em>FRIA</em>.',
       },
     ];
     let linkTimer = null;
     function selectLinkCase(idx) {
       const c = LINK_CASES[idx];
       $$('#link-pills .chip-btn').forEach(b => b.classList.toggle('active', +b.dataset.link === idx));
-      $('#lk-q').textContent = c.q;
-      $('#lk-c1').textContent = c.c1; $('#lk-s1').textContent = c.s1;
-      $('#lk-c2').textContent = c.c2; $('#lk-s2').textContent = c.s2;
+      $('#lk-a1').textContent = c.a1; $('#lk-a2').textContent = c.a2;
+      $('#lk-b1').textContent = c.b1;
       $('#lk-e1').textContent = c.e1; $('#lk-e2').textContent = c.e2;
       $('#lk-h1').textContent = c.h1; $('#lk-h2').textContent = c.h2;
       $('#lk-m1').textContent = c.m1; $('#lk-m2').textContent = c.m2;
