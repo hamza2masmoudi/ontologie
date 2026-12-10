@@ -20,12 +20,18 @@
       --ko: #E8743B;
 
       /* Palette 6 familles (ontologie-conceptuelle.html) */
-      --f-socle: #046201;     --f-socle-ink: #FFFFFF;
-      --f-evenement: #6A4F9B; --f-evenement-ink: #FFFFFF;
-      --f-mesure: #307E2A;    --f-mesure-ink: #FFFFFF;
-      --f-acteur: #5D9A54;    --f-acteur-ink: #FFFFFF;
-      --f-actif: #89BD57;     --f-actif-ink: #0E1A0E;
-      --f-pilotage: #B6D1A7;  --f-pilotage-ink: #0E1A0E;
+      --f-socle: #046201;
+      --f-socle-ink: #FFFFFF;
+      --f-evenement: #6A4F9B;
+      --f-evenement-ink: #FFFFFF;
+      --f-mesure: #307E2A;
+      --f-mesure-ink: #FFFFFF;
+      --f-acteur: #5D9A54;
+      --f-acteur-ink: #FFFFFF;
+      --f-actif: #89BD57;
+      --f-actif-ink: #0E1A0E;
+      --f-pilotage: #B6D1A7;
+      --f-pilotage-ink: #0E1A0E;
 
       --bg: #0A0D0A;
       --surface: #111611;
@@ -43,236 +49,731 @@
       color-scheme: dark;
     }
 
-    * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; }
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
     body {
-      background: var(--bg); color: var(--ink);
-      font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased;
-      padding-left: 6px; overflow-x: hidden;
+      margin: 0;
+      min-height: 100%;
     }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.45 var(--font);
+      -webkit-font-smoothing: antialiased;
+      padding-left: 6px;
+      overflow-x: hidden;
+    }
+
     body::before {
-      content: ""; position: fixed; left: 0; top: 0; bottom: 0; width: 6px;
-      background: var(--green-900); z-index: 40;
+      content: "";
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: var(--green-900);
+      z-index: 40;
     }
-    button { font: inherit; color: inherit; cursor: pointer; }
-    a { color: inherit; text-decoration: none; }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
     /* ---------- Topbar ---------- */
     .topbar {
-      position: sticky; top: 0; z-index: 30;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      padding: 10px 22px; background: rgba(10, 13, 10, 0.94); backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 22px;
+      background: rgba(10, 13, 10, 0.94);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--line);
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-title { font-family: var(--slab); font-weight: 700; font-size: 17px; border-bottom: 2px solid var(--green-900); }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-title {
+      font-family: var(--slab);
+      font-weight: 700;
+      font-size: 17px;
+      border-bottom: 2px solid var(--green-900);
+    }
+
     .stepper {
-      display: flex; gap: 3px; background: var(--surface-2); border: 1px solid var(--line);
-      border-radius: 10px; padding: 3px; flex-wrap: wrap;
+      display: flex;
+      gap: 3px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 3px;
+      flex-wrap: wrap;
     }
+
     .step-btn {
-      border: 0; background: transparent; color: var(--ink-3);
-      padding: 5px 14px; border-radius: 7px; font-size: 12.5px; transition: all .15s;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      padding: 5px 14px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      transition: all .15s;
     }
-    .step-btn:hover { color: var(--ink); }
-    .step-btn.active { background: var(--green-900); color: #fff; font-weight: 600; }
-    .top-actions { display: flex; gap: 8px; align-items: center; }
+
+    .step-btn:hover {
+      color: var(--ink);
+    }
+
+    .step-btn.active {
+      background: var(--green-900);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
     .btn {
-      border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2);
-      border-radius: 8px; padding: 5px 12px; font-size: 12.5px; transition: all .15s;
+      border: 1px solid var(--line-2);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      transition: all .15s;
     }
-    .btn:hover { border-color: var(--green-400); color: #fff; }
-    .btn-primary { background: var(--green-900); border-color: var(--green-700); color: #fff; font-weight: 600; }
-    .btn-primary:hover { background: var(--green-700); }
+
+    .btn:hover {
+      border-color: var(--green-400);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: var(--green-900);
+      border-color: var(--green-700);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--green-700);
+    }
 
     /* ---------- Scène principale (4 écrans) ---------- */
     .stage-wrap {
-      max-width: 1220px; margin: 0 auto; padding: 20px 22px 48px;
-      display: flex; flex-direction: column; gap: 22px;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px 22px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
     }
-    body.mode-slides .slide { display: none; }
-    body.mode-slides .slide.active { display: flex; animation: fadeIn .25s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    body.mode-slides .slide {
+      display: none;
+    }
+
+    body.mode-slides .slide.active {
+      display: flex;
+      animation: fadeIn .25s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
 
     .slide {
-      flex-direction: column; gap: 14px;
-      background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+      flex-direction: column;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
       padding: 20px 24px;
     }
+
     .s-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .s-kicker { font-family: var(--mono); font-size: 11px; color: var(--green-400); text-transform: uppercase; letter-spacing: .08em; }
-    .s-title { font-family: var(--slab); font-size: 24px; font-weight: 700; margin: 2px 0 0; line-height: 1.2; }
-    .s-sub { font-size: 13px; color: var(--ink-3); margin: 3px 0 0; }
+
+    .s-kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--green-400);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .s-title {
+      font-family: var(--slab);
+      font-size: 24px;
+      font-weight: 700;
+      margin: 2px 0 0;
+      line-height: 1.2;
+    }
+
+    .s-sub {
+      font-size: 13px;
+      color: var(--ink-3);
+      margin: 3px 0 0;
+    }
 
     .seg {
-      display: inline-flex; background: var(--surface-3); border: 1px solid var(--line);
-      border-radius: 9px; padding: 3px; gap: 3px;
+      display: inline-flex;
+      background: var(--surface-3);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
     }
-    .seg-btn { border: 0; background: transparent; color: var(--ink-3); padding: 5px 13px; border-radius: 7px; font-size: 12.5px; }
-    .seg-btn.active { background: var(--green-900); color: #fff; font-weight: 600; }
+
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      padding: 5px 13px;
+      border-radius: 7px;
+      font-size: 12.5px;
+    }
+
+    .seg-btn.active {
+      background: var(--green-900);
+      color: #fff;
+      font-weight: 600;
+    }
 
     /* ---------- SVG & Animations ---------- */
     .viz-box {
-      background: var(--bg); border: 1px solid var(--line); border-radius: 14px;
-      padding: 12px; position: relative; overflow: hidden;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
     }
-    .viz-box svg { width: 100%; height: auto; display: block; }
 
-    .flow-dash { stroke-dasharray: 7 5; animation: dashMove 1.1s linear infinite; }
-    .flow-dash-slow { stroke-dasharray: 6 6; animation: dashMove 2.2s linear infinite; }
-    @keyframes dashMove { to { stroke-dashoffset: -24; } }
+    .viz-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
 
-    .pulse-ring { transform-box: fill-box; transform-origin: center; animation: pulseRing 2.2s ease-out infinite; }
+    .flow-dash {
+      stroke-dasharray: 7 5;
+      animation: dashMove 1.1s linear infinite;
+    }
+
+    .flow-dash-slow {
+      stroke-dasharray: 6 6;
+      animation: dashMove 2.2s linear infinite;
+    }
+
+    @keyframes dashMove {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.2s ease-out infinite;
+    }
+
     @keyframes pulseRing {
-      0% { transform: scale(0.85); opacity: 0.7; }
-      100% { transform: scale(1.75); opacity: 0; }
+      0% {
+        transform: scale(0.85);
+        opacity: 0.7;
+      }
+
+      100% {
+        transform: scale(1.75);
+        opacity: 0;
+      }
     }
-    .float-y { animation: floatY 3.4s ease-in-out infinite; }
-    @keyframes floatY { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
+
+    .float-y {
+      animation: floatY 3.4s ease-in-out infinite;
+    }
+
+    @keyframes floatY {
+
+      0%,
+      100% {
+        transform: translateY(0px);
+      }
+
+      50% {
+        transform: translateY(-5px);
+      }
+    }
 
     .caption-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px;
-      padding: 10px 14px; font-size: 13.5px; color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
     }
-    .caption-bar strong { color: #fff; }
-    .badge {
-      display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 11px;
-      padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line-2); color: var(--ink-2);
-    }
-    .badge.g { color: var(--green-400); border-color: var(--green-700); background: color-mix(in srgb, var(--green-900) 20%, transparent); }
-    .badge.v { color: var(--violet-300); border-color: var(--violet-700); background: color-mix(in srgb, var(--violet-900) 22%, transparent); }
 
-    .pill-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-    .chip-btn {
-      display: inline-flex; align-items: center; gap: 7px;
-      background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 99px;
-      padding: 5px 12px; font-size: 12.5px; color: var(--ink-2); transition: all .15s;
+    .caption-bar strong {
+      color: #fff;
     }
-    .chip-btn:hover { border-color: var(--c, var(--green-400)); color: #fff; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 99px;
+      border: 1px solid var(--line-2);
+      color: var(--ink-2);
+    }
+
+    .badge.g {
+      color: var(--green-400);
+      border-color: var(--green-700);
+      background: color-mix(in srgb, var(--green-900) 20%, transparent);
+    }
+
+    .badge.v {
+      color: var(--violet-300);
+      border-color: var(--violet-700);
+      background: color-mix(in srgb, var(--violet-900) 22%, transparent);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--line);
+      border-radius: 99px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      transition: all .15s;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--c, var(--green-400));
+      color: #fff;
+    }
+
     .chip-btn.active {
-      border-color: var(--c, var(--green-400)); color: #fff; font-weight: 600;
+      border-color: var(--c, var(--green-400));
+      color: #fff;
+      font-weight: 600;
       background: color-mix(in srgb, var(--c, var(--green-400)) 18%, var(--surface-2));
     }
 
     /* ---------- Écran 4 : Ontologie conceptuelle simplifiée & aérée ---------- */
     .onto-layout {
-      display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 18px; align-items: start;
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
     }
-    @media (max-width: 860px) { .onto-layout { grid-template-columns: 1fr; } }
 
-    .onto-list { display: flex; flex-direction: column; gap: 8px; }
-    .onto-item {
-      display: flex; align-items: center; gap: 12px; text-align: left;
-      background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px;
-      padding: 9px 12px; transition: all .16s ease;
+    @media (max-width: 860px) {
+      .onto-layout {
+        grid-template-columns: 1fr;
+      }
     }
-    .onto-item:hover { border-color: var(--c); }
+
+    .onto-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .onto-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      background: var(--bg);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 9px 12px;
+      transition: all .16s ease;
+    }
+
+    .onto-item:hover {
+      border-color: var(--c);
+    }
+
     .onto-item.active {
       border-color: var(--c);
       background: color-mix(in srgb, var(--c) 16%, var(--surface-2));
     }
+
     .onto-circle {
-      width: 46px; height: 46px; border-radius: 50%; flex: none;
-      display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: 12px;
-      background: var(--c); color: var(--ci);
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      flex: none;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 12px;
+      background: var(--c);
+      color: var(--ci);
     }
-    .onto-item b { display: block; font-family: var(--slab); font-size: 14px; color: #fff; line-height: 1.2; }
-    .onto-item small { font-size: 11.5px; color: var(--ink-3); }
+
+    .onto-item b {
+      display: block;
+      font-family: var(--slab);
+      font-size: 14px;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .onto-item small {
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
 
     .onto-card {
-      background: var(--bg); border: 1px solid var(--line-2); border-radius: 14px;
-      padding: 18px 20px; min-height: 360px; display: flex; flex-direction: column; gap: 14px;
+      background: var(--bg);
+      border: 1px solid var(--line-2);
+      border-radius: 14px;
+      padding: 18px 20px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
+
     .onto-card-head {
-      display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
     }
+
     .onto-big-circle {
-      width: 68px; height: 68px; border-radius: 50%; flex: none;
-      display: grid; place-items: center; text-align: center; padding: 6px;
-      background: var(--c); color: var(--ci); font-family: var(--slab); font-weight: 700; font-size: 12px; line-height: 1.15;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      flex: none;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 6px;
+      background: var(--c);
+      color: var(--ci);
+      font-family: var(--slab);
+      font-weight: 700;
+      font-size: 12px;
+      line-height: 1.15;
     }
-    .onto-card-head h3 { font-family: var(--slab); font-size: 19px; margin: 0 0 3px; }
-    .onto-card-head .sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .onto-card-head h3 {
+      font-family: var(--slab);
+      font-size: 19px;
+      margin: 0 0 3px;
+    }
+
+    .onto-card-head .sub {
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
 
     .accolade {
-      border-left: 3px solid var(--c); border-radius: 12px 0 0 12px;
-      padding: 4px 0 4px 16px; display: flex; flex-direction: column; gap: 10px;
+      border-left: 3px solid var(--c);
+      border-radius: 12px 0 0 12px;
+      padding: 4px 0 4px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
+
     .prop-row {
-      display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 12px; align-items: baseline;
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: 6px 12px;
+      align-items: baseline;
     }
-    @media (max-width: 640px) { .prop-row { grid-template-columns: 1fr; } }
-    .prop-k { font-weight: 700; font-size: 13px; color: var(--green-400); }
-    .prop-vals { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    @media (max-width: 640px) {
+      .prop-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .prop-k {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--green-400);
+    }
+
+    .prop-vals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
     .val {
-      background: var(--surface-3); border: 1px solid var(--line); border-radius: 6px;
-      padding: 1px 8px; font-size: 12px; color: var(--ink-2);
+      background: var(--surface-3);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 1px 8px;
+      font-size: 12px;
+      color: var(--ink-2);
     }
 
     .mini-rels {
-      display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
     }
+
     .mini-rel {
-      display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
-      background: var(--surface-2); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      padding: 3px 10px;
     }
-    .mini-rel.prop { border-style: dashed; border-color: var(--violet-700); }
-    .mini-rel .v { color: var(--green-400); font-weight: 700; }
-    .mini-rel.prop .v { color: var(--violet-300); }
-    .dot-s { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; }
+
+    .mini-rel.prop {
+      border-style: dashed;
+      border-color: var(--violet-700);
+    }
+
+    .mini-rel .v {
+      color: var(--green-400);
+      font-weight: 700;
+    }
+
+    .mini-rel.prop .v {
+      color: var(--violet-300);
+    }
+
+    .dot-s {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--c);
+      display: inline-block;
+    }
 
     /* Vue Relations (3x3 compact) */
     .rel-grid {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
     }
-    @media (max-width: 900px) { .rel-grid { grid-template-columns: 1fr; } }
+
+    @media (max-width: 900px) {
+      .rel-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .rel-card {
-      text-align: left; background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px;
-      padding: 13px 14px; display: flex; flex-direction: column; gap: 8px; transition: all .15s;
+      text-align: left;
+      background: var(--bg);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all .15s;
     }
-    .rel-card.proposee { border-style: dashed; border-color: color-mix(in srgb, var(--violet-500) 55%, var(--line)); }
-    .rel-card:hover, .rel-card.active {
-      border-color: var(--green-400); background: var(--surface-2);
+
+    .rel-card.proposee {
+      border-style: dashed;
+      border-color: color-mix(in srgb, var(--violet-500) 55%, var(--line));
     }
-    .rel-card.proposee.active { border-color: var(--violet-300); }
+
+    .rel-card:hover,
+    .rel-card.active {
+      border-color: var(--green-400);
+      background: var(--surface-2);
+    }
+
+    .rel-card.proposee.active {
+      border-color: var(--violet-300);
+    }
+
     .rel-schema {
-      display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px;
     }
+
     .rel-node {
-      display: inline-flex; align-items: center; justify-content: center;
-      padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
-      background: var(--c); color: var(--ci); white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--c);
+      color: var(--ci);
+      white-space: nowrap;
     }
+
     .rel-arrow-line {
-      position: relative; text-align: center; font-family: var(--slab); font-weight: 700; font-size: 13px;
+      position: relative;
+      text-align: center;
+      font-family: var(--slab);
+      font-weight: 700;
+      font-size: 13px;
       color: var(--green-400);
     }
-    .rel-card.proposee .rel-arrow-line { color: var(--violet-300); }
-    .rel-arrow-line::before {
-      content: ""; position: absolute; left: 0; right: 0; top: 50%;
-      border-top: 1.5px solid var(--line-2); z-index: 0;
+
+    .rel-card.proposee .rel-arrow-line {
+      color: var(--violet-300);
     }
-    .rel-card.proposee .rel-arrow-line::before { border-top-style: dashed; border-color: var(--violet-700); }
-    .rel-arrow-line span { position: relative; z-index: 1; background: var(--bg); padding: 0 6px; }
-    .rel-card.active .rel-arrow-line span, .rel-card:hover .rel-arrow-line span { background: var(--surface-2); }
-    .rel-meta { font-size: 11.5px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 6px; }
+
+    .rel-arrow-line::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      border-top: 1.5px solid var(--line-2);
+      z-index: 0;
+    }
+
+    .rel-card.proposee .rel-arrow-line::before {
+      border-top-style: dashed;
+      border-color: var(--violet-700);
+    }
+
+    .rel-arrow-line span {
+      position: relative;
+      z-index: 1;
+      background: var(--bg);
+      padding: 0 6px;
+    }
+
+    .rel-card.active .rel-arrow-line span,
+    .rel-card:hover .rel-arrow-line span {
+      background: var(--surface-2);
+    }
+
+    .rel-meta {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
 
     .rel-detail {
-      background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 12px;
-      padding: 13px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line-2);
+      border-radius: 12px;
+      padding: 13px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
+
+    .bridge-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: color-mix(in srgb, var(--violet-900) 12%, var(--surface-2));
+      border: 1px solid color-mix(in srgb, var(--violet-500) 45%, var(--line));
+      border-radius: 11px; padding: 9px 14px; font-size: 12.5px;
+    }
+    .bridge-chain { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .b-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--bg); border: 1px solid var(--line-2); border-radius: 99px;
+      padding: 3px 10px; font-size: 12px; color: #fff; font-weight: 600;
+    }
+    .b-pill.v { border-color: var(--violet-500); color: var(--violet-300); }
+    .b-pill.g { border-color: var(--green-500); color: var(--green-200); }
+    .b-pill.ko { border-color: #6b3b24; color: var(--ko); }
+    .b-arr { font-family: var(--mono); color: var(--green-400); font-weight: 700; }
 
     .s-nav {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding-top: 8px; border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
     }
-    .foot { text-align: center; font-size: 11px; color: var(--ink-4); }
 
-    #gps-mover { transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
-    .pipe-node { cursor: pointer; transition: opacity 0.25s ease; }
+    .foot {
+      text-align: center;
+      font-size: 11px;
+      color: var(--ink-4);
+    }
+
+    #gps-mover {
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pipe-node {
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
   </style>
 </head>
 
@@ -312,79 +813,90 @@
         <svg viewBox="0 0 1120 340" aria-label="Flux visuel de la démo">
           <defs>
             <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57"/>
+              <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57" />
             </marker>
             <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0,1 L9,5 L0,9 Z" fill="#9882B9"/>
+              <path d="M0,1 L9,5 L0,9 Z" fill="#9882B9" />
             </marker>
             <radialGradient id="glowG" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#89BD57" stop-opacity="0.32"/>
-              <stop offset="100%" stop-color="#89BD57" stop-opacity="0"/>
+              <stop offset="0%" stop-color="#89BD57" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#89BD57" stop-opacity="0" />
             </radialGradient>
           </defs>
 
-          <rect x="24" y="96" width="250" height="148" rx="18" fill="#171D17" stroke="#394438" stroke-width="1.6"/>
-          <text x="48" y="128" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">VOTRE QUESTION</text>
+          <rect x="24" y="96" width="250" height="148" rx="18" fill="#171D17" stroke="#394438" stroke-width="1.6" />
+          <text x="48" y="128" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">VOTRE
+            QUESTION</text>
           <text x="48" y="160" fill="#FFFFFF" font-size="16" font-weight="700">« Données RH</text>
           <text x="48" y="184" fill="#FFFFFF" font-size="16" font-weight="700">dans ChatGPT ? »</text>
-          <rect x="48" y="204" width="160" height="24" rx="12" fill="#202820" stroke="#394438"/>
+          <rect x="48" y="204" width="160" height="24" rx="12" fill="#202820" stroke="#394438" />
           <text x="64" y="220" fill="#B6D1A7" font-size="11.5">+ ou schéma joint (RAM)</text>
 
-          <path d="M274,170 L422,170" fill="none" stroke="#89BD57" stroke-width="2.5" class="flow-dash" marker-end="url(#arrG)"/>
+          <path d="M274,170 L422,170" fill="none" stroke="#89BD57" stroke-width="2.5" class="flow-dash"
+            marker-end="url(#arrG)" />
           <circle r="5.5" fill="#89BD57">
-            <animateMotion dur="2.1s" repeatCount="indefinite" path="M274,170 L422,170"/>
+            <animateMotion dur="2.1s" repeatCount="indefinite" path="M274,170 L422,170" />
           </circle>
 
-          <circle cx="535" cy="170" r="108" fill="url(#glowG)"/>
-          <circle cx="535" cy="170" r="88" fill="#111611" stroke="#307E2A" stroke-width="2" class="flow-dash-slow"/>
-          <circle cx="535" cy="170" r="66" fill="#171D17" stroke="#89BD57" stroke-width="2"/>
-          <circle cx="535" cy="170" r="66" fill="none" stroke="#89BD57" stroke-width="1.5" class="pulse-ring"/>
+          <circle cx="535" cy="170" r="108" fill="url(#glowG)" />
+          <circle cx="535" cy="170" r="88" fill="#111611" stroke="#307E2A" stroke-width="2" class="flow-dash-slow" />
+          <circle cx="535" cy="170" r="66" fill="#171D17" stroke="#89BD57" stroke-width="2" />
+          <circle cx="535" cy="170" r="66" fill="none" stroke="#89BD57" stroke-width="1.5" class="pulse-ring" />
           <text x="535" y="158" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="700">Cartographe</text>
-          <text x="535" y="179" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="10.5">bge-m3 + ONTOLOGIE</text>
-          <text x="535" y="196" text-anchor="middle" fill="#99A398" font-family="monospace" font-size="10.5">+ RÈGLES MÉTIER</text>
+          <text x="535" y="179" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="10.5">bge-m3 +
+            ONTOLOGIE</text>
+          <text x="535" y="196" text-anchor="middle" fill="#99A398" font-family="monospace" font-size="10.5">+ RÈGLES
+            MÉTIER</text>
 
           <g class="float-y">
-            <rect x="400" y="18" width="270" height="40" rx="20" fill="#181E18" stroke="#6A4F9B" stroke-width="1.5"/>
-            <circle cx="422" cy="38" r="6" fill="#9882B9"/>
-            <text x="437" y="34" fill="#C7B5D8" font-family="monospace" font-size="10.5" font-weight="700">1er REPÈRE · VECTORISATION</text>
+            <rect x="400" y="18" width="270" height="40" rx="20" fill="#181E18" stroke="#6A4F9B" stroke-width="1.5" />
+            <circle cx="422" cy="38" r="6" fill="#9882B9" />
+            <text x="437" y="34" fill="#C7B5D8" font-family="monospace" font-size="10.5" font-weight="700">1er REPÈRE ·
+              VECTORISATION</text>
             <text x="437" y="49" fill="#FFFFFF" font-size="11.5">bge-m3 : GPS du sens sur le graphe</text>
           </g>
 
-          <path d="M625,146 C695,146 695,95 758,95" fill="none" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#arrG)"/>
-          <path d="M625,194 C695,194 695,245 758,245" fill="none" stroke="#9882B9" stroke-width="2.4" class="flow-dash" marker-end="url(#arrV)"/>
+          <path d="M625,146 C695,146 695,95 758,95" fill="none" stroke="#89BD57" stroke-width="2.4" class="flow-dash"
+            marker-end="url(#arrG)" />
+          <path d="M625,194 C695,194 695,245 758,245" fill="none" stroke="#9882B9" stroke-width="2.4" class="flow-dash"
+            marker-end="url(#arrV)" />
           <circle r="4.8" fill="#89BD57">
-            <animateMotion dur="2.2s" begin="0.5s" repeatCount="indefinite" path="M625,146 C695,146 695,95 758,95"/>
+            <animateMotion dur="2.2s" begin="0.5s" repeatCount="indefinite" path="M625,146 C695,146 695,95 758,95" />
           </circle>
           <circle r="4.8" fill="#9882B9">
-            <animateMotion dur="2.2s" begin="0.8s" repeatCount="indefinite" path="M625,194 C695,194 695,245 758,245"/>
+            <animateMotion dur="2.2s" begin="0.8s" repeatCount="indefinite" path="M625,194 C695,194 695,245 758,245" />
           </circle>
 
-          <rect x="765" y="34" width="330" height="122" rx="16" fill="#171D17" stroke="#5D9A54" stroke-width="1.6"/>
-          <text x="786" y="60" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">1 · RÉPONSE CLAIRE &amp; PROUVÉE</text>
-          <text x="786" y="84" fill="#FFFFFF" font-size="13.5" font-weight="600">Risque de fuite RH · Art. 4 en vigueur</text>
-          <rect x="786" y="98" width="90" height="24" rx="12" fill="rgba(152,130,185,0.2)" stroke="#9882B9"/>
+          <rect x="765" y="34" width="330" height="122" rx="16" fill="#171D17" stroke="#5D9A54" stroke-width="1.6" />
+          <text x="786" y="60" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">1 · RÉPONSE
+            CLAIRE &amp; PROUVÉE</text>
+          <text x="786" y="84" fill="#FFFFFF" font-size="13.5" font-weight="600">Risque de fuite RH · Art. 4 en
+            vigueur</text>
+          <rect x="786" y="98" width="90" height="24" rx="12" fill="rgba(152,130,185,0.2)" stroke="#9882B9" />
           <text x="801" y="114" fill="#FFFFFF" font-size="11.5">LLM02</text>
-          <rect x="884" y="98" width="84" height="24" rx="12" fill="rgba(93,154,84,0.22)" stroke="#5D9A54"/>
+          <rect x="884" y="98" width="84" height="24" rx="12" fill="rgba(93,154,84,0.22)" stroke="#5D9A54" />
           <text x="899" y="114" fill="#FFFFFF" font-size="11.5">Art. 4</text>
-          <rect x="976" y="98" width="98" height="24" rx="12" fill="rgba(137,189,87,0.2)" stroke="#89BD57"/>
+          <rect x="976" y="98" width="98" height="24" rx="12" fill="rgba(137,189,87,0.2)" stroke="#89BD57" />
           <text x="990" y="114" fill="#FFFFFF" font-size="11.5">Charte + DLP</text>
           <text x="786" y="142" fill="#8F9A8E" font-size="11">✓ Contrôlé par liste blanche</text>
 
-          <rect x="765" y="180" width="330" height="132" rx="16" fill="#171D17" stroke="#6A4F9B" stroke-width="1.6"/>
-          <text x="786" y="206" fill="#C7B5D8" font-family="monospace" font-size="11" font-weight="700">2 · GRAPHE + CHEMINEMENT VISIBLE</text>
-          <line x1="820" y1="262" x2="926" y2="246" stroke="#9882B9" stroke-width="2" class="flow-dash"/>
-          <line x1="926" y1="246" x2="1038" y2="262" stroke="#89BD57" stroke-width="2" class="flow-dash"/>
-          <polygon points="820,247 833,254 833,270 820,277 807,270 807,254" fill="#B6D1A7"/>
+          <rect x="765" y="180" width="330" height="132" rx="16" fill="#171D17" stroke="#6A4F9B" stroke-width="1.6" />
+          <text x="786" y="206" fill="#C7B5D8" font-family="monospace" font-size="11" font-weight="700">2 · GRAPHE +
+            CHEMINEMENT VISIBLE</text>
+          <line x1="820" y1="262" x2="926" y2="246" stroke="#9882B9" stroke-width="2" class="flow-dash" />
+          <line x1="926" y1="246" x2="1038" y2="262" stroke="#89BD57" stroke-width="2" class="flow-dash" />
+          <polygon points="820,247 833,254 833,270 820,277 807,270 807,254" fill="#B6D1A7" />
           <text x="820" y="296" text-anchor="middle" fill="#D4DBD3" font-size="11">ChatGPT</text>
-          <polygon points="926,230 940,256 912,256" fill="#9882B9"/>
+          <polygon points="926,230 940,256 912,256" fill="#9882B9" />
           <text x="926" y="274" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">LLM02</text>
-          <rect x="1024" y="250" width="28" height="22" rx="6" fill="#89BD57"/>
+          <rect x="1024" y="250" width="28" height="22" rx="6" fill="#89BD57" />
           <text x="1038" y="292" text-anchor="middle" fill="#D4DBD3" font-size="11">DLP</text>
         </svg>
       </div>
 
       <div class="caption-bar">
-        <span><strong>Comment l'outil comprend vos mots ?</strong> Regardons d'abord la <strong>vectorisation</strong> (les zones de sens).</span>
+        <span><strong>Comment l'outil comprend vos mots ?</strong> Regardons d'abord la <strong>vectorisation</strong>
+          (les zones de sens).</span>
         <button type="button" class="btn btn-primary" data-goto="1">2. Vectorisation →</button>
       </div>
     </section>
@@ -400,10 +912,13 @@
       </div>
 
       <div class="pill-row" id="gps-pills">
-        <button type="button" class="chip-btn active" data-gps="0" style="--c:#89BD57">1. « Données RH · ChatGPT »</button>
-        <button type="button" class="chip-btn" data-gps="1" style="--c:#9882B9">2. « Fiches de paie dans une IA »</button>
+        <button type="button" class="chip-btn active" data-gps="0" style="--c:#89BD57">1. « Données RH · ChatGPT
+          »</button>
+        <button type="button" class="chip-btn" data-gps="1" style="--c:#9882B9">2. « Fiches de paie dans une IA
+          »</button>
         <button type="button" class="chip-btn" data-gps="2" style="--c:#B6D1A7">3. « Agent connecté ERP (MCP) »</button>
-        <button type="button" class="chip-btn" data-gps="3" style="--c:#5D9A54">4. « Scoring automatique de CV »</button>
+        <button type="button" class="chip-btn" data-gps="3" style="--c:#5D9A54">4. « Scoring automatique de CV
+          »</button>
         <button type="button" class="chip-btn" data-gps="4" style="--c:#E8743B">5. « Recette de crêpes »</button>
       </div>
 
@@ -411,21 +926,21 @@
         <svg viewBox="0 0 1120 375" aria-label="Carte animée des zones d'embedding bge-m3">
           <defs>
             <radialGradient id="zG" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#89BD57" stop-opacity="0.20"/>
-              <stop offset="100%" stop-color="#89BD57" stop-opacity="0.02"/>
+              <stop offset="0%" stop-color="#89BD57" stop-opacity="0.20" />
+              <stop offset="100%" stop-color="#89BD57" stop-opacity="0.02" />
             </radialGradient>
             <radialGradient id="zV" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#9882B9" stop-opacity="0.22"/>
-              <stop offset="100%" stop-color="#9882B9" stop-opacity="0.02"/>
+              <stop offset="0%" stop-color="#9882B9" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#9882B9" stop-opacity="0.02" />
             </radialGradient>
             <radialGradient id="zS" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#5D9A54" stop-opacity="0.20"/>
-              <stop offset="100%" stop-color="#5D9A54" stop-opacity="0.02"/>
+              <stop offset="0%" stop-color="#5D9A54" stop-opacity="0.20" />
+              <stop offset="100%" stop-color="#5D9A54" stop-opacity="0.02" />
             </radialGradient>
           </defs>
 
-          <line x1="0" y1="215" x2="1120" y2="215" stroke="#181f17"/>
-          <line x1="420" y1="0" x2="420" y2="215" stroke="#181f17"/>
+          <line x1="0" y1="215" x2="1120" y2="215" stroke="#181f17" />
+          <line x1="420" y1="0" x2="420" y2="215" stroke="#181f17" />
 
           <!-- ZONE 1 : Confidentialité & Fuite de données (concepts sémantiques, pas encore les référentiels) -->
           <ellipse cx="215" cy="116" rx="192" ry="88" fill="url(#zG)" stroke="#307E2A" stroke-width="1.6" stroke-dasharray="6 4"/>
@@ -437,7 +952,7 @@
           <circle cx="96" cy="166" r="6.5" fill="#B6D1A7"/>
           <text x="108" y="170" fill="#99A398" font-size="11">Service IA public</text>
           <g id="gps-ghost" opacity="0" style="transition: opacity .35s;">
-            <circle cx="176" cy="112" r="6" fill="#89BD57" stroke="#FFFFFF" stroke-width="1.5"/>
+            <circle cx="176" cy="112" r="6" fill="#89BD57" stroke="#FFFFFF" stroke-width="1.5" />
             <text x="92" y="102" fill="#89BD57" font-size="10.5" font-weight="600">Phrase 1 (ici)</text>
           </g>
 
@@ -462,21 +977,36 @@
           <text x="614" y="320" fill="#D4DBD3" font-size="11.5">Risque de biais</text>
 
           <!-- MUR R2 + ZONE 4 : Hors périmètre -->
-          <line x1="852" y1="20" x2="852" y2="355" stroke="#E8743B" stroke-width="2.4" stroke-dasharray="7 5"/>
-          <rect x="866" y="22" width="228" height="24" rx="12" fill="rgba(232,116,59,0.14)" stroke="#6b3b24"/>
-          <text x="980" y="38" text-anchor="middle" fill="#E8743B" font-family="monospace" font-size="10.5" font-weight="700">MUR R2 · HORS PÉRIMÈTRE</text>
-          <ellipse cx="984" cy="196" rx="110" ry="82" fill="rgba(232,116,59,0.07)" stroke="#6b3b24" stroke-dasharray="4 4"/>
+          <line x1="852" y1="20" x2="852" y2="355" stroke="#E8743B" stroke-width="2.4" stroke-dasharray="7 5" />
+          <rect x="866" y="22" width="228" height="24" rx="12" fill="rgba(232,116,59,0.14)" stroke="#6b3b24" />
+          <text x="980" y="38" text-anchor="middle" fill="#E8743B" font-family="monospace" font-size="10.5"
+            font-weight="700">MUR R2 · HORS PÉRIMÈTRE</text>
+          <ellipse cx="984" cy="196" rx="110" ry="82" fill="rgba(232,116,59,0.07)" stroke="#6b3b24"
+            stroke-dasharray="4 4" />
           <text x="984" y="256" text-anchor="middle" fill="#E8743B" font-size="11">Rejeté · 0 nœud retenu</text>
 
           <g id="gps-links"></g>
 
           <g id="gps-mover" transform="translate(176, 112)">
-            <circle id="gps-halo" cx="0" cy="0" r="26" fill="#89BD57" opacity="0.22" class="pulse-ring"/>
-            <circle id="gps-dot" cx="0" cy="0" r="9.5" fill="#89BD57" stroke="#FFFFFF" stroke-width="2.4"/>
-            <rect id="gps-box" x="-106" y="-44" width="212" height="25" rx="12.5" fill="#171D17" stroke="#89BD57" stroke-width="1.6"/>
-            <text id="gps-tag" x="0" y="-27" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Données RH · ChatGPT</text>
+            <circle id="gps-halo" cx="0" cy="0" r="26" fill="#89BD57" opacity="0.22" class="pulse-ring" />
+            <circle id="gps-dot" cx="0" cy="0" r="9.5" fill="#89BD57" stroke="#FFFFFF" stroke-width="2.4" />
+            <rect id="gps-box" x="-106" y="-44" width="212" height="25" rx="12.5" fill="#171D17" stroke="#89BD57"
+              stroke-width="1.6" />
+            <text id="gps-tag" x="0" y="-27" text-anchor="middle" fill="#FFFFFF" font-size="11.5"
+              font-weight="700">Données RH · ChatGPT</text>
           </g>
         </svg>
+      </div>
+
+      <div class="bridge-strip" id="gps-bridge">
+        <div class="bridge-chain">
+          <span style="font-family:var(--mono); font-size:10.5px; color:var(--violet-300); font-weight:700;">LE PONT → ONTOLOGIE</span>
+          <span id="br-zone" class="b-pill v">Zone 1 · Confidentialité</span>
+          <span class="b-arr">──▶</span>
+          <span id="br-entry" class="b-pill g">Portes d'entrée : ⬡ Modèle tiers · ⬡ Données RH</span>
+          <span class="b-arr">──▶</span>
+          <span id="br-next" class="b-pill">Parcours graphe (Écran 3)</span>
+        </div>
       </div>
 
       <div class="caption-bar">
@@ -506,68 +1036,76 @@
         <svg id="pipe-svg" viewBox="0 0 1120 355" aria-label="Pipeline animé en 5 stations">
           <defs>
             <marker id="pArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57"/>
+              <path d="M0,1 L9,5 L0,9 Z" fill="#89BD57" />
             </marker>
             <marker id="pArrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0,1 L9,5 L0,9 Z" fill="#9882B9"/>
+              <path d="M0,1 L9,5 L0,9 Z" fill="#9882B9" />
             </marker>
             <marker id="pArrDrop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-              <path d="M0,1 L9,5 L0,9 Z" fill="#E8743B"/>
+              <path d="M0,1 L9,5 L0,9 Z" fill="#E8743B" />
             </marker>
           </defs>
 
-          <path d="M214,165 L246,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)"/>
-          <path d="M432,165 L464,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)"/>
-          <path d="M652,165 L684,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)"/>
-          <path d="M874,165 L906,165" stroke="#9882B9" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrV)"/>
+          <path d="M214,165 L246,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)" />
+          <path d="M432,165 L464,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)" />
+          <path d="M652,165 L684,165" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrG)" />
+          <path d="M874,165 L906,165" stroke="#9882B9" stroke-width="2.4" class="flow-dash" marker-end="url(#pArrV)" />
 
-          <path d="M558,245 L558,288 L628,288" fill="none" stroke="#E8743B" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#pArrDrop)"/>
-          <rect x="634" y="268" width="234" height="40" rx="10" fill="rgba(232,116,59,0.08)" stroke="#6b3b24" stroke-dasharray="4 3"/>
-          <text x="648" y="285" fill="#E8743B" font-family="monospace" font-size="10.5" font-weight="700">✕ ÉCARTÉS LOGIQUEMENT</text>
+          <path d="M558,245 L558,288 L628,288" fill="none" stroke="#E8743B" stroke-width="1.8" stroke-dasharray="4 4"
+            marker-end="url(#pArrDrop)" />
+          <rect x="634" y="268" width="234" height="40" rx="10" fill="rgba(232,116,59,0.08)" stroke="#6b3b24"
+            stroke-dasharray="4 3" />
+          <text x="648" y="285" fill="#E8743B" font-family="monospace" font-size="10.5" font-weight="700">✕ ÉCARTÉS
+            LOGIQUEMENT</text>
           <text x="648" y="300" fill="#99A398" font-size="11">Art. 50(2) · Art. 53–55 (hors rôle)</text>
 
           <!-- STATION 1 : DÉCOUPAGE -->
           <g class="pipe-node" data-pstep="0">
-            <rect x="20" y="54" width="192" height="218" rx="14" fill="#171D17" stroke="#394438" stroke-width="2"/>
-            <text x="36" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">01 · DÉCOUPAGE</text>
+            <rect x="20" y="54" width="192" height="218" rx="14" fill="#171D17" stroke="#394438" stroke-width="2" />
+            <text x="36" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">01 ·
+              DÉCOUPAGE</text>
             <text x="36" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Filtre les mots</text>
-            <text x="38" y="132" fill="#5C665B" font-family="monospace" font-size="12" text-decoration="line-through">Qu'est-ce  que  je</text>
-            <text x="38" y="152" fill="#5C665B" font-family="monospace" font-size="12" text-decoration="line-through">si  mets  des  dans</text>
-            <rect x="36" y="168" width="74" height="24" rx="6" fill="rgba(152,130,185,0.22)" stroke="#9882B9"/>
+            <text x="38" y="132" fill="#5C665B" font-family="monospace" font-size="12"
+              text-decoration="line-through">Qu'est-ce que je</text>
+            <text x="38" y="152" fill="#5C665B" font-family="monospace" font-size="12" text-decoration="line-through">si
+              mets des dans</text>
+            <rect x="36" y="168" width="74" height="24" rx="6" fill="rgba(152,130,185,0.22)" stroke="#9882B9" />
             <text x="51" y="184" fill="#FFFFFF" font-family="monospace" font-size="12">risque</text>
-            <rect x="118" y="168" width="76" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57"/>
+            <rect x="118" y="168" width="76" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57" />
             <text x="128" y="184" fill="#FFFFFF" font-family="monospace" font-size="12">données</text>
-            <rect x="36" y="200" width="44" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57"/>
+            <rect x="36" y="200" width="44" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57" />
             <text x="49" y="216" fill="#FFFFFF" font-family="monospace" font-size="12">RH</text>
-            <rect x="88" y="200" width="88" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57"/>
+            <rect x="88" y="200" width="88" height="24" rx="6" fill="rgba(137,189,87,0.2)" stroke="#89BD57" />
             <text x="103" y="216" fill="#FFFFFF" font-family="monospace" font-size="12">ChatGPT</text>
             <text x="36" y="254" fill="#8F9A8E" font-size="11">Mots vides barrés</text>
           </g>
 
-          <!-- STATION 2 : INTERPRÉTATION -->
+          <!-- STATION 2 : INTERPRÉTATION (BRANCHEMENT VECTORISATION -> ONTOLOGIE) -->
           <g class="pipe-node" data-pstep="1">
-            <rect x="250" y="54" width="180" height="218" rx="14" fill="#171D17" stroke="#394438" stroke-width="2"/>
+            <rect x="250" y="54" width="180" height="218" rx="14" fill="#171D17" stroke="#394438" stroke-width="2" />
             <text x="266" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">02 · ANCRAGE</text>
             <text x="266" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Interprétation</text>
-            <rect x="264" y="118" width="152" height="36" rx="8" fill="rgba(152,130,185,0.16)" stroke="#9882B9" stroke-dasharray="3 2"/>
-            <text x="274" y="133" fill="#C7B5D8" font-family="monospace" font-size="10">INTENTION</text>
-            <text x="274" y="147" fill="#FFFFFF" font-size="12" font-weight="600">◆ Menaces / Risques</text>
-            <rect x="264" y="164" width="152" height="34" rx="8" fill="#202820" stroke="#B6D1A7"/>
-            <text x="274" y="185" fill="#FFFFFF" font-size="12">⬡ Modèle tiers</text>
-            <rect x="264" y="206" width="152" height="34" rx="8" fill="#202820" stroke="#B6D1A7"/>
-            <text x="274" y="227" fill="#FFFFFF" font-size="12">⬡ Données RH</text>
-            <text x="266" y="258" fill="#8F9A8E" font-size="11">Relié à l'ontologie</text>
+            <rect x="264" y="110" width="152" height="22" rx="11" fill="rgba(152,130,185,0.22)" stroke="#9882B9" />
+            <text x="340" y="125" text-anchor="middle" fill="#DECEE7" font-family="monospace" font-size="10" font-weight="700">← Vectorisation bge-m3</text>
+            <rect x="264" y="140" width="152" height="32" rx="8" fill="rgba(152,130,185,0.14)" stroke="#9882B9" stroke-dasharray="3 2" />
+            <text x="274" y="160" fill="#FFFFFF" font-size="11.5" font-weight="600">◆ Intention : Menaces</text>
+            <rect x="264" y="179" width="152" height="29" rx="8" fill="#202820" stroke="#B6D1A7" />
+            <text x="274" y="198" fill="#FFFFFF" font-size="11.5">⬡ Modèle tiers (entrée)</text>
+            <rect x="264" y="214" width="152" height="29" rx="8" fill="#202820" stroke="#B6D1A7" />
+            <text x="274" y="233" fill="#FFFFFF" font-size="11.5">⬡ Données RH (entrée)</text>
+            <text x="266" y="261" fill="#89BD57" font-size="10.5" font-weight="600">Portes d'entrée ontologie →</text>
           </g>
 
           <!-- STATION 3 : CORRESPONDANCE -->
           <g class="pipe-node" data-pstep="2">
-            <rect x="468" y="54" width="182" height="190" rx="14" fill="#171D17" stroke="#394438" stroke-width="2"/>
-            <text x="484" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">03 · AIGUILLAGE</text>
+            <rect x="468" y="54" width="182" height="190" rx="14" fill="#171D17" stroke="#394438" stroke-width="2" />
+            <text x="484" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">03 ·
+              AIGUILLAGE</text>
             <text x="484" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Correspondance</text>
-            <rect x="482" y="118" width="154" height="38" rx="8" fill="rgba(93,154,84,0.22)" stroke="#5D9A54"/>
+            <rect x="482" y="118" width="154" height="38" rx="8" fill="rgba(93,154,84,0.22)" stroke="#5D9A54" />
             <text x="492" y="134" fill="#89BD57" font-family="monospace" font-size="10.5">✓ RETENU</text>
             <text x="492" y="149" fill="#FFFFFF" font-size="12" font-weight="600">AI Act · Art. 4</text>
-            <rect x="482" y="168" width="154" height="38" rx="8" fill="rgba(152,130,185,0.16)" stroke="#9882B9"/>
+            <rect x="482" y="168" width="154" height="38" rx="8" fill="rgba(152,130,185,0.16)" stroke="#9882B9" />
             <text x="492" y="184" fill="#C7B5D8" font-family="monospace" font-size="10.5">⚠ CONTRÔLES</text>
             <text x="492" y="199" fill="#FFFFFF" font-size="12">Angles morts testés</text>
             <text x="484" y="228" fill="#8F9A8E" font-size="11">Tri strict par rôle ↓</text>
@@ -575,14 +1113,15 @@
 
           <!-- STATION 4 : REPRÉSENTATION GRAPHIQUE -->
           <g class="pipe-node" data-pstep="3">
-            <rect x="688" y="54" width="184" height="190" rx="14" fill="#171D17" stroke="#394438" stroke-width="2"/>
-            <text x="704" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">04 · GRAPHE</text>
+            <rect x="688" y="54" width="184" height="190" rx="14" fill="#171D17" stroke="#394438" stroke-width="2" />
+            <text x="704" y="80" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">04 ·
+              GRAPHE</text>
             <text x="704" y="99" fill="#FFFFFF" font-size="13" font-weight="700">Représentation graphique</text>
-            <line x1="726" y1="168" x2="778" y2="142" stroke="#9882B9" stroke-width="2"/>
-            <line x1="778" y1="142" x2="834" y2="168" stroke="#89BD57" stroke-width="2"/>
-            <polygon points="726,156 737,162 737,174 726,180 715,174 715,162" fill="#B6D1A7"/>
-            <polygon points="778,128 791,152 765,152" fill="#9882B9"/>
-            <rect x="822" y="158" width="24" height="20" rx="5" fill="#89BD57"/>
+            <line x1="726" y1="168" x2="778" y2="142" stroke="#9882B9" stroke-width="2" />
+            <line x1="778" y1="142" x2="834" y2="168" stroke="#89BD57" stroke-width="2" />
+            <polygon points="726,156 737,162 737,174 726,180 715,174 715,162" fill="#B6D1A7" />
+            <polygon points="778,128 791,152 765,152" fill="#9882B9" />
+            <rect x="822" y="158" width="24" height="20" rx="5" fill="#89BD57" />
             <text x="726" y="196" text-anchor="middle" fill="#D4DBD3" font-size="10">Actif</text>
             <text x="778" y="122" text-anchor="middle" fill="#C7B5D8" font-size="10.5" font-weight="700">LLM02</text>
             <text x="834" y="196" text-anchor="middle" fill="#89BD57" font-size="10" font-weight="700">P0</text>
@@ -591,26 +1130,30 @@
 
           <!-- STATION 5 : VÉRIFICATION -->
           <g class="pipe-node" data-pstep="4">
-            <rect x="910" y="54" width="190" height="218" rx="14" fill="#171D17" stroke="#6A4F9B" stroke-width="2"/>
-            <text x="926" y="80" fill="#C7B5D8" font-family="monospace" font-size="11" font-weight="700">05 · IA + FILET</text>
+            <rect x="910" y="54" width="190" height="218" rx="14" fill="#171D17" stroke="#6A4F9B" stroke-width="2" />
+            <text x="926" y="80" fill="#C7B5D8" font-family="monospace" font-size="11" font-weight="700">05 · IA +
+              FILET</text>
             <text x="926" y="100" fill="#FFFFFF" font-size="14" font-weight="700">Vérification</text>
-            <rect x="924" y="120" width="162" height="44" rx="9" fill="rgba(152,130,185,0.18)" stroke="#9882B9"/>
+            <rect x="924" y="120" width="162" height="44" rx="9" fill="rgba(152,130,185,0.18)" stroke="#9882B9" />
             <text x="936" y="138" fill="#FFFFFF" font-size="12.5" font-weight="600">LLM local (Qwen3.5)</text>
             <text x="936" y="154" fill="#C7B5D8" font-size="11">Met en forme en français</text>
-            <rect x="924" y="178" width="162" height="52" rx="9" fill="rgba(4,98,1,0.3)" stroke="#89BD57"/>
-            <text x="936" y="196" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">✓ LISTE BLANCHE</text>
+            <rect x="924" y="178" width="162" height="52" rx="9" fill="rgba(4,98,1,0.3)" stroke="#89BD57" />
+            <text x="936" y="196" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">✓ LISTE
+              BLANCHE</text>
             <text x="936" y="212" fill="#FFFFFF" font-size="11.5">Purge toute citation</text>
             <text x="936" y="224" fill="#FFFFFF" font-size="11.5">absente de la carte</text>
             <text x="926" y="256" fill="#89BD57" font-size="11" font-weight="600">Réponse livrée ✓</text>
           </g>
 
-          <circle id="pipe-ball" cx="116" cy="36" r="8" fill="#89BD57" stroke="#FFFFFF" stroke-width="2" style="transition: cx 0.55s cubic-bezier(.22,1,.36,1), fill 0.3s;"/>
-          <line x1="116" y1="36" x2="1005" y2="36" stroke="#283127" stroke-width="2" stroke-dasharray="4 4"/>
+          <circle id="pipe-ball" cx="116" cy="36" r="8" fill="#89BD57" stroke="#FFFFFF" stroke-width="2"
+            style="transition: cx 0.55s cubic-bezier(.22,1,.36,1), fill 0.3s;" />
+          <line x1="116" y1="36" x2="1005" y2="36" stroke="#283127" stroke-width="2" stroke-dasharray="4 4" />
         </svg>
       </div>
 
       <div class="caption-bar">
-        <span id="pipe-caption"><strong>01 · Découpage :</strong> les mots vides disparaissent, seuls les mots porteurs continuent.</span>
+        <span id="pipe-caption"><strong>01 · Découpage :</strong> les mots vides disparaissent, seuls les mots porteurs
+          continuent.</span>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn" data-goto="1">← 2. Vectorisation</button>
           <button type="button" class="btn btn-primary" data-goto="3">4. Découvrir l'ontologie →</button>
@@ -624,7 +1167,8 @@
         <div>
           <div class="s-kicker">04 · Schéma conceptuel simplifié</div>
           <h2 class="s-title">L'ontologie : 6 familles de nœuds et 9 relations</h2>
-          <p class="s-sub">Chaque famille porte ses propriétés typées ; chaque relation relie exactement deux familles.</p>
+          <p class="s-sub">Chaque famille porte ses propriétés typées ; chaque relation relie exactement deux familles.
+          </p>
         </div>
         <div class="seg" role="group" aria-label="Vue ontologie">
           <button type="button" class="seg-btn active" data-onto="familles">Les 6 familles</button>
@@ -653,7 +1197,8 @@
       </div>
     </section>
 
-    <div class="foot">Cartographe · Aide à l'analyse, pas un avis juridique · Local &amp; mémoire vive uniquement · Flèches ← / →</div>
+    <div class="foot">Cartographe · Aide à l'analyse, pas un avis juridique · Local &amp; mémoire vive uniquement ·
+      Flèches ← / →</div>
   </main>
 
   <script>
@@ -689,26 +1234,31 @@
       {
         x: 176, y: 112, color: '#89BD57', tag: 'Données RH · ChatGPT', ghost: false,
         links: [[176, 112, 312, 84], [176, 112, 304, 154], [176, 112, 96, 166]],
+        zone: 'Zone 1 · Confidentialité', entry: "Portes d'entrée : ⬡ Modèle tiers · ⬡ Données RH", next: 'Parcours graphe → Art. 4 & LLM02', ko: false,
         cap: '<strong>Zone 1 · Confidentialité &amp; Fuite :</strong> la vectorisation repère les concepts (<em>Fuite</em>, <em>Données personnelles</em>) — l’ontologie choisira ensuite les référentiels.',
       },
       {
         x: 222, y: 128, color: '#9882B9', tag: 'Fiches de paie dans une IA', ghost: true,
         links: [[222, 128, 176, 112], [222, 128, 312, 84], [222, 128, 304, 154]],
-        cap: '<strong>Même zone que la phrase 1 !</strong> Mots différents, même sens → la vectorisation les rapproche avant le passage dans l’ontologie.',
+        zone: 'Zone 1 · Confidentialité', entry: "Mêmes portes d'entrée : ⬡ Modèle tiers · ⬡ Données RH", next: 'Même parcours graphe → Art. 4 & LLM02', ko: false,
+        cap: '<strong>Même zone que la phrase 1 !</strong> Mots différents, même sens → mêmes portes d’entrée dans l’ontologie.',
       },
       {
         x: 598, y: 116, color: '#B6D1A7', tag: 'Agent connecté ERP (MCP)', ghost: false,
         links: [[598, 116, 712, 84], [598, 116, 704, 154], [598, 116, 496, 162]],
-        cap: '<strong>Zone 2 · Agents &amp; Outils :</strong> la question atterrit sur <em>Agent autonome</em>, <em>Connecteur API</em> et <em>Détournement d’action</em>.',
+        zone: 'Zone 2 · Agents & Outils', entry: "Portes d'entrée : ⬡ Agent · ⬡ Serveur MCP (C4)", next: 'Parcours graphe → ASI01 & Moindre priv.', ko: false,
+        cap: '<strong>Zone 2 · Agents &amp; Outils :</strong> la question active les portes d’entrée <em>Agent autonome</em> et <em>Serveur MCP</em> dans l’ontologie.',
       },
       {
         x: 422, y: 286, color: '#5D9A54', tag: 'Scoring automatique de CV', ghost: false,
         links: [[422, 286, 204, 316], [422, 286, 410, 336], [422, 286, 602, 316]],
-        cap: '<strong>Zone 3 · Recrutement &amp; Décision :</strong> la question atterrit sur <em>Tri de CV</em>, <em>Décision sur candidats</em> et <em>Risque de biais</em>.',
+        zone: 'Zone 3 · Recrutement', entry: "Portes d'entrée : ⬡ Scoring CV · ● Déployeur", next: 'Parcours graphe → Annexe III & Art. 26', ko: false,
+        cap: '<strong>Zone 3 · Recrutement &amp; Décision :</strong> la question active les portes d’entrée <em>Tri de CV</em> et <em>Déployeur</em> dans l’ontologie.',
       },
       {
         x: 984, y: 196, color: '#E8743B', tag: 'Recette de crêpes', ghost: false,
         links: [],
+        zone: 'Hors périmètre (Mur R2)', entry: "✕ Aucune porte d'entrée dans l'ontologie", next: 'Arrêt propre · 0 réponse inventée', ko: true,
         cap: '<strong>Derrière le mur R2 :</strong> loin de tous les thèmes IA × Cyber → rejeté proprement avant d’entrer dans l’ontologie.',
       },
     ];
@@ -725,6 +1275,11 @@
       $('#gps-links').innerHTML = g.links.map(([x1, y1, x2, y2]) =>
         `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${g.color}" stroke-width="2.4" class="flow-dash"/>`
       ).join('');
+      $('#br-zone').textContent = g.zone;
+      $('#br-zone').className = `b-pill ${g.ko ? 'ko' : 'v'}`;
+      $('#br-entry').textContent = g.entry;
+      $('#br-entry').className = `b-pill ${g.ko ? 'ko' : 'g'}`;
+      $('#br-next').textContent = g.next;
       $('#gps-caption').innerHTML = g.cap;
     }
     $$('#gps-pills .chip-btn').forEach(b => b.addEventListener('click', () => {
@@ -744,7 +1299,7 @@
     const PIPE_X = [116, 340, 559, 780, 1005];
     const PIPE_CAPS = [
       '<strong>01 · Découpage :</strong> les mots vides disparaissent, seuls <em>risque</em>, <em>RH</em> et <em>ChatGPT</em> passent.',
-      '<strong>02 · Interprétation :</strong> chaque mot pointe vers un concept métier et identifie votre intention (<em>Menaces</em>).',
+      '<strong>02 · Interprétation (via Vectorisation bge-m3) :</strong> la zone de sens active les <em>portes d’entrée</em> dans l’ontologie (<em>Modèle tiers</em>, <em>Données RH</em>).',
       '<strong>03 · Correspondance :</strong> <em>Art. 4</em> est retenu, les articles hors rôle sont écartés en pointillé.',
       '<strong>04 · Représentation graphique :</strong> la carte relie visuellement <em>Actif ← Menace ← Parade P0</em>.',
       '<strong>05 · Vérification :</strong> le modèle local rédige ; la liste blanche bloque toute citation absente de la carte.',
@@ -779,12 +1334,12 @@
 
     /* ---------- Écran 4 : Ontologie conceptuelle organisée & simplifiée ---------- */
     const FAM_META = {
-      socle:     { nom: 'Socle',             sous: 'référentiels', prefixe: 'SOC', c: 'var(--f-socle)',     ci: 'var(--f-socle-ink)' },
-      evenement: { nom: 'Événement redouté', sous: 'menaces',      prefixe: 'EVR', c: 'var(--f-evenement)', ci: 'var(--f-evenement-ink)' },
-      mesure:    { nom: 'Mesure',            sous: 'parades',      prefixe: 'MES', c: 'var(--f-mesure)',    ci: 'var(--f-mesure-ink)' },
-      acteur:    { nom: 'Acteur',            sous: 'rôles',        prefixe: 'ACT', c: 'var(--f-acteur)',    ci: 'var(--f-acteur-ink)' },
-      actif:     { nom: 'Actif',             sous: 'système IA',   prefixe: 'ACF', c: 'var(--f-actif)',     ci: 'var(--f-actif-ink)' },
-      pilotage:  { nom: 'Pilotage',          sous: 'KPI',          prefixe: 'KPI', c: 'var(--f-pilotage)',  ci: 'var(--f-pilotage-ink)' },
+      socle: { nom: 'Socle', sous: 'référentiels', prefixe: 'SOC', c: 'var(--f-socle)', ci: 'var(--f-socle-ink)' },
+      evenement: { nom: 'Événement redouté', sous: 'menaces', prefixe: 'EVR', c: 'var(--f-evenement)', ci: 'var(--f-evenement-ink)' },
+      mesure: { nom: 'Mesure', sous: 'parades', prefixe: 'MES', c: 'var(--f-mesure)', ci: 'var(--f-mesure-ink)' },
+      acteur: { nom: 'Acteur', sous: 'rôles', prefixe: 'ACT', c: 'var(--f-acteur)', ci: 'var(--f-acteur-ink)' },
+      actif: { nom: 'Actif', sous: 'système IA', prefixe: 'ACF', c: 'var(--f-actif)', ci: 'var(--f-actif-ink)' },
+      pilotage: { nom: 'Pilotage', sous: 'KPI', prefixe: 'KPI', c: 'var(--f-pilotage)', ci: 'var(--f-pilotage-ink)' },
     };
 
     const ONTO_NOEUDS = {
@@ -829,15 +1384,15 @@
     };
 
     const RELATIONS = [
-      { de: 'socle',     verbe: 'prescrit',     vers: 'mesure',    props: ['force (obligatoire / recommandée)', 'opérateur', 'échéance'], note: 'Un article du socle prescrit les mesures à appliquer.' },
-      { de: 'acteur',    verbe: 'met en œuvre', vers: 'mesure',    props: ['rôle (RACI)', 'statut', 'échéance'], note: 'Un acteur porte la mise en œuvre concrète de la mesure.' },
-      { de: 'mesure',    verbe: 'atténue',      vers: 'evenement', props: ['fonction (préventive / détective)', 'efficacité', 'délai'], note: 'La mesure réduit ou corrige un événement redouté.' },
-      { de: 'mesure',    verbe: 'protège',      vers: 'actif',     props: ['propriété (CID)', 'couverture (totale / partielle)'], note: 'La mesure protège un composant ou une donnée.' },
-      { de: 'evenement', verbe: 'menace',       vers: 'actif',     props: ['vraisemblance (1–4)', 'impact (1–4)', 'risque = V × I (1–16)'], note: 'Base de la priorisation des risques.' },
-      { de: 'pilotage',  verbe: 'évalue',       vers: 'mesure',    props: ['mode (score / palier)', 'fréquence', "seuil d'alerte"], note: 'Un KPI suit l’efficacité et l’avancement.' },
-      { de: 'socle',     verbe: 'définit',      vers: 'acteur',    proposee: true, props: ['rôle AI Act (art. 3)', 'obligations associées'], note: 'Proposition · attribue les obligations par opérateur.' },
-      { de: 'acteur',    verbe: 'signale',      vers: 'evenement', proposee: true, props: ['destinataire (autorité)', 'délai art. 73 (≤ 2j / 10j / 15j)'], note: 'Proposition · signalement des incidents graves.' },
-      { de: 'evenement', verbe: 'enfreint',     vers: 'socle',     proposee: true, props: ['type infraction', 'sanction art. 99 (35 M€ / 15 M€ / 7,5 M€)'], note: 'Proposition · relie un incident au plafond de sanction.' },
+      { de: 'socle', verbe: 'prescrit', vers: 'mesure', props: ['force (obligatoire / recommandée)', 'opérateur', 'échéance'], note: 'Un article du socle prescrit les mesures à appliquer.' },
+      { de: 'acteur', verbe: 'met en œuvre', vers: 'mesure', props: ['rôle (RACI)', 'statut', 'échéance'], note: 'Un acteur porte la mise en œuvre concrète de la mesure.' },
+      { de: 'mesure', verbe: 'atténue', vers: 'evenement', props: ['fonction (préventive / détective)', 'efficacité', 'délai'], note: 'La mesure réduit ou corrige un événement redouté.' },
+      { de: 'mesure', verbe: 'protège', vers: 'actif', props: ['propriété (CID)', 'couverture (totale / partielle)'], note: 'La mesure protège un composant ou une donnée.' },
+      { de: 'evenement', verbe: 'menace', vers: 'actif', props: ['vraisemblance (1–4)', 'impact (1–4)', 'risque = V × I (1–16)'], note: 'Base de la priorisation des risques.' },
+      { de: 'pilotage', verbe: 'évalue', vers: 'mesure', props: ['mode (score / palier)', 'fréquence', "seuil d'alerte"], note: 'Un KPI suit l’efficacité et l’avancement.' },
+      { de: 'socle', verbe: 'définit', vers: 'acteur', proposee: true, props: ['rôle AI Act (art. 3)', 'obligations associées'], note: 'Proposition · attribue les obligations par opérateur.' },
+      { de: 'acteur', verbe: 'signale', vers: 'evenement', proposee: true, props: ['destinataire (autorité)', 'délai art. 73 (≤ 2j / 10j / 15j)'], note: 'Proposition · signalement des incidents graves.' },
+      { de: 'evenement', verbe: 'enfreint', vers: 'socle', proposee: true, props: ['type infraction', 'sanction art. 99 (35 M€ / 15 M€ / 7,5 M€)'], note: 'Proposition · relie un incident au plafond de sanction.' },
     ];
 
     function renderFamilles(activeKey = 'socle') {
@@ -870,13 +1425,13 @@
         </div>
         <div class="mini-rels">
           ${linked.map(r => {
-            const a = FAM_META[r.de], b = FAM_META[r.vers];
-            return `<span class="mini-rel ${r.proposee ? 'prop' : ''}">
+        const a = FAM_META[r.de], b = FAM_META[r.vers];
+        return `<span class="mini-rel ${r.proposee ? 'prop' : ''}">
               <span class="dot-s" style="--c:${a.c}"></span>${a.nom}
               <span class="v">— ${r.verbe} →</span>
               <span class="dot-s" style="--c:${b.c}"></span>${b.nom}
             </span>`;
-          }).join('')}
+      }).join('')}
         </div>
       `;
 
@@ -923,4 +1478,5 @@
     }));
   </script>
 </body>
+
 </html>
