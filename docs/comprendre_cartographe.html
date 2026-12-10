@@ -401,13 +401,14 @@
 
       <div class="pill-row" id="gps-pills">
         <button type="button" class="chip-btn active" data-gps="0" style="--c:#89BD57">1. « Données RH · ChatGPT »</button>
-        <button type="button" class="chip-btn" data-gps="1" style="--c:#9882B9">2. « Exfiltration fiches de paie »</button>
-        <button type="button" class="chip-btn" data-gps="2" style="--c:#B6D1A7">3. « Agent connecté à l'ERP (MCP) »</button>
-        <button type="button" class="chip-btn" data-gps="3" style="--c:#E8743B">4. « Recette de crêpes »</button>
+        <button type="button" class="chip-btn" data-gps="1" style="--c:#9882B9">2. « Fiches de paie dans une IA »</button>
+        <button type="button" class="chip-btn" data-gps="2" style="--c:#B6D1A7">3. « Agent connecté ERP (MCP) »</button>
+        <button type="button" class="chip-btn" data-gps="3" style="--c:#5D9A54">4. « Scoring automatique de CV »</button>
+        <button type="button" class="chip-btn" data-gps="4" style="--c:#E8743B">5. « Recette de crêpes »</button>
       </div>
 
       <div class="viz-box">
-        <svg viewBox="0 0 1120 355" aria-label="Carte animée des zones d'embedding bge-m3">
+        <svg viewBox="0 0 1120 375" aria-label="Carte animée des zones d'embedding bge-m3">
           <defs>
             <radialGradient id="zG" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stop-color="#89BD57" stop-opacity="0.20"/>
@@ -418,62 +419,68 @@
               <stop offset="100%" stop-color="#9882B9" stop-opacity="0.02"/>
             </radialGradient>
             <radialGradient id="zS" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#5D9A54" stop-opacity="0.18"/>
+              <stop offset="0%" stop-color="#5D9A54" stop-opacity="0.20"/>
               <stop offset="100%" stop-color="#5D9A54" stop-opacity="0.02"/>
             </radialGradient>
           </defs>
 
-          <line x1="0" y1="178" x2="1120" y2="178" stroke="#181f17"/>
-          <line x1="280" y1="0" x2="280" y2="355" stroke="#181f17"/>
-          <line x1="560" y1="0" x2="560" y2="355" stroke="#181f17"/>
-          <line x1="840" y1="0" x2="840" y2="355" stroke="#181f17"/>
+          <line x1="0" y1="215" x2="1120" y2="215" stroke="#181f17"/>
+          <line x1="420" y1="0" x2="420" y2="215" stroke="#181f17"/>
 
-          <ellipse cx="235" cy="138" rx="190" ry="102" fill="url(#zG)" stroke="#307E2A" stroke-width="1.6" stroke-dasharray="6 4"/>
-          <text x="80" y="54" fill="#89BD57" font-family="monospace" font-size="11.5" font-weight="700">ZONE 1 · FUITE DONNÉES &amp; LLM</text>
-          <circle cx="322" cy="96" r="7.5" fill="#9882B9" stroke="#DECEE7" stroke-width="1.5"/>
-          <text x="336" y="100" fill="#FFFFFF" font-size="12" font-weight="600">OWASP LLM02</text>
-          <circle cx="308" cy="186" r="7.5" fill="#5D9A54" stroke="#E2EDD0" stroke-width="1.5"/>
-          <text x="322" y="190" fill="#D4DBD3" font-size="12">AI Act Art. 4</text>
-          <circle cx="150" cy="196" r="6.5" fill="#B6D1A7"/>
-          <text x="163" y="200" fill="#99A398" font-size="11.5">Données RH / RGPD</text>
+          <!-- ZONE 1 : Confidentialité & Fuite de données -->
+          <ellipse cx="215" cy="116" rx="192" ry="88" fill="url(#zG)" stroke="#307E2A" stroke-width="1.6" stroke-dasharray="6 4"/>
+          <text x="56" y="42" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">ZONE 1 · CONFIDENTIALITÉ &amp; FUITE</text>
+          <circle cx="318" cy="84" r="7" fill="#9882B9" stroke="#DECEE7" stroke-width="1.4"/>
+          <text x="330" y="88" fill="#FFFFFF" font-size="11.5" font-weight="600">OWASP LLM02</text>
+          <circle cx="310" cy="154" r="7" fill="#5D9A54" stroke="#E2EDD0" stroke-width="1.4"/>
+          <text x="322" y="158" fill="#D4DBD3" font-size="11.5">Data Privacy</text>
+          <circle cx="102" cy="166" r="6.5" fill="#B6D1A7"/>
+          <text x="114" y="170" fill="#99A398" font-size="11">Privacy Compromise</text>
           <g id="gps-ghost" opacity="0" style="transition: opacity .35s;">
-            <circle cx="182" cy="122" r="6" fill="#89BD57" stroke="#FFFFFF" stroke-width="1.5"/>
-            <text x="114" y="108" fill="#89BD57" font-size="10.5">Phrase 1 (ici !)</text>
+            <circle cx="176" cy="112" r="6" fill="#89BD57" stroke="#FFFFFF" stroke-width="1.5"/>
+            <text x="92" y="102" fill="#89BD57" font-size="10.5" font-weight="600">Phrase 1 (ici)</text>
           </g>
 
-          <ellipse cx="635" cy="126" rx="168" ry="96" fill="url(#zV)" stroke="#6A4F9B" stroke-width="1.6" stroke-dasharray="6 4"/>
-          <text x="502" y="48" fill="#C7B5D8" font-family="monospace" font-size="11.5" font-weight="700">ZONE 2 · AGENTS &amp; SERVEUR MCP</text>
-          <polygon points="712,80 723,86 723,98 712,104 701,98 701,86" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="1.2"/>
-          <text x="731" y="96" fill="#FFFFFF" font-size="12" font-weight="600">Serveur MCP (C4)</text>
-          <polygon points="690,152 701,172 679,172" fill="#9882B9"/>
-          <text x="708" y="168" fill="#D4DBD3" font-size="12">ASI01 · Injection</text>
-          <rect x="524" y="166" width="18" height="14" rx="4" fill="#89BD57"/>
-          <text x="549" y="177" fill="#B6D1A7" font-size="11.5">Moindre privilège P0</text>
+          <!-- ZONE 2 : Agents autonomes & MCP -->
+          <ellipse cx="628" cy="116" rx="192" ry="88" fill="url(#zV)" stroke="#6A4F9B" stroke-width="1.6" stroke-dasharray="6 4"/>
+          <text x="476" y="42" fill="#C7B5D8" font-family="monospace" font-size="11" font-weight="700">ZONE 2 · AGENTS &amp; SERVEUR MCP</text>
+          <polygon points="718,74 728,80 728,92 718,98 708,92 708,80" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="1.2"/>
+          <text x="735" y="90" fill="#FFFFFF" font-size="11.5" font-weight="600">Serveur MCP</text>
+          <polygon points="712,146 722,164 702,164" fill="#9882B9"/>
+          <text x="728" y="160" fill="#D4DBD3" font-size="11.5">ASI01 · Agent</text>
+          <circle cx="498" cy="162" r="6.5" fill="#9882B9"/>
+          <text x="510" y="166" fill="#99A398" font-size="11">ATLAS · Agent Comm.</text>
 
-          <ellipse cx="470" cy="290" rx="180" ry="50" fill="url(#zS)" stroke="#307E2A" stroke-width="1.3" stroke-dasharray="5 5"/>
-          <text x="330" y="274" fill="#89BD57" font-family="monospace" font-size="11">ZONE 3 · HAUT RISQUE &amp; ÉCHÉANCES</text>
-          <circle cx="385" cy="306" r="5.5" fill="#5D9A54"/><text x="397" y="310" fill="#99A398" font-size="11">Art. 25 / 26</text>
-          <circle cx="520" cy="306" r="5.5" fill="#E2EDD0"/><text x="532" y="310" fill="#99A398" font-size="11">Omnibus 2027</text>
+          <!-- ZONE 3 : Recrutement & Haut Risque AI Act -->
+          <ellipse cx="422" cy="296" rx="310" ry="66" fill="url(#zS)" stroke="#307E2A" stroke-width="1.6" stroke-dasharray="6 4"/>
+          <text x="160" y="250" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">ZONE 3 · RECRUTEMENT &amp; HAUT RISQUE AI ACT</text>
+          <circle cx="212" cy="316" r="7" fill="#5D9A54" stroke="#E2EDD0" stroke-width="1.4"/>
+          <text x="224" y="320" fill="#FFFFFF" font-size="11.5" font-weight="600">Annexe III · Emploi</text>
+          <circle cx="422" cy="336" r="7" fill="#5D9A54" stroke="#E2EDD0" stroke-width="1.4"/>
+          <text x="434" y="340" fill="#D4DBD3" font-size="11.5">Art. 26 · Déployeur</text>
+          <circle cx="608" cy="316" r="7" fill="#9882B9" stroke="#DECEE7" stroke-width="1.4"/>
+          <text x="620" y="320" fill="#D4DBD3" font-size="11.5">Biais &amp; Équité</text>
 
-          <line x1="850" y1="22" x2="850" y2="334" stroke="#E8743B" stroke-width="2.4" stroke-dasharray="7 5"/>
-          <rect x="862" y="24" width="230" height="24" rx="12" fill="rgba(232,116,59,0.14)" stroke="#6b3b24"/>
-          <text x="977" y="40" text-anchor="middle" fill="#E8743B" font-family="monospace" font-size="10.5" font-weight="700">MUR R2 · HORS PÉRIMÈTRE</text>
-          <ellipse cx="984" cy="196" rx="108" ry="74" fill="rgba(232,116,59,0.07)" stroke="#6b3b24" stroke-dasharray="4 4"/>
-          <text x="984" y="252" text-anchor="middle" fill="#E8743B" font-size="11">Rejeté · 0 nœud retenu</text>
+          <!-- MUR R2 + ZONE 4 : Hors périmètre -->
+          <line x1="852" y1="20" x2="852" y2="355" stroke="#E8743B" stroke-width="2.4" stroke-dasharray="7 5"/>
+          <rect x="866" y="22" width="228" height="24" rx="12" fill="rgba(232,116,59,0.14)" stroke="#6b3b24"/>
+          <text x="980" y="38" text-anchor="middle" fill="#E8743B" font-family="monospace" font-size="10.5" font-weight="700">MUR R2 · HORS PÉRIMÈTRE</text>
+          <ellipse cx="984" cy="196" rx="110" ry="82" fill="rgba(232,116,59,0.07)" stroke="#6b3b24" stroke-dasharray="4 4"/>
+          <text x="984" y="256" text-anchor="middle" fill="#E8743B" font-size="11">Rejeté · 0 nœud retenu</text>
 
           <g id="gps-links"></g>
 
-          <g id="gps-mover" transform="translate(182, 122)">
-            <circle id="gps-halo" cx="0" cy="0" r="28" fill="#89BD57" opacity="0.22" class="pulse-ring"/>
-            <circle id="gps-dot" cx="0" cy="0" r="10" fill="#89BD57" stroke="#FFFFFF" stroke-width="2.5"/>
-            <rect id="gps-box" x="-102" y="-46" width="204" height="26" rx="13" fill="#171D17" stroke="#89BD57" stroke-width="1.6"/>
-            <text id="gps-tag" x="0" y="-29" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Données RH · ChatGPT</text>
+          <g id="gps-mover" transform="translate(176, 112)">
+            <circle id="gps-halo" cx="0" cy="0" r="26" fill="#89BD57" opacity="0.22" class="pulse-ring"/>
+            <circle id="gps-dot" cx="0" cy="0" r="9.5" fill="#89BD57" stroke="#FFFFFF" stroke-width="2.4"/>
+            <rect id="gps-box" x="-106" y="-44" width="212" height="25" rx="12.5" fill="#171D17" stroke="#89BD57" stroke-width="1.6"/>
+            <text id="gps-tag" x="0" y="-27" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Données RH · ChatGPT</text>
           </g>
         </svg>
       </div>
 
       <div class="caption-bar">
-        <span id="gps-caption"><strong>Zone 1 · Fuite &amp; LLM :</strong> <em>bge-m3</em> place vos mots courants juste à côté d’<em>OWASP LLM02</em> et <em>AI Act Art. 4</em>.</span>
+        <span id="gps-caption"><strong>Zone 1 · Confidentialité &amp; Fuite :</strong> <em>bge-m3</em> place la question juste à côté de <em>OWASP LLM02</em> et <em>Data Privacy</em>.</span>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn" data-goto="0">← 1. Démo</button>
           <button type="button" class="btn btn-primary" data-goto="2">3. Schéma de pensée →</button>
@@ -680,19 +687,24 @@
     /* ---------- Écran 2 : Radar animé des zones d'embedding (bge-m3) ---------- */
     const GPS = [
       {
-        x: 182, y: 122, color: '#89BD57', tag: 'Données RH · ChatGPT', ghost: false,
-        links: [[182, 122, 322, 96], [182, 122, 308, 186], [182, 122, 150, 196]],
-        cap: '<strong>Zone 1 · Fuite &amp; LLM :</strong> <em>bge-m3</em> place vos mots courants juste à côté d’<em>OWASP LLM02</em> et <em>Art. 4</em>.',
+        x: 176, y: 112, color: '#89BD57', tag: 'Données RH · ChatGPT', ghost: false,
+        links: [[176, 112, 318, 84], [176, 112, 310, 154], [176, 112, 102, 166]],
+        cap: '<strong>Zone 1 · Confidentialité &amp; Fuite :</strong> <em>bge-m3</em> rapproche la question de <em>OWASP LLM02</em>, <em>Data Privacy</em> et <em>Privacy Compromise</em>.',
       },
       {
-        x: 228, y: 146, color: '#9882B9', tag: 'Exfiltration fiches de paie', ghost: true,
-        links: [[228, 146, 182, 122], [228, 146, 322, 96], [228, 146, 308, 186]],
-        cap: '<strong>Même zone !</strong> Presque aucun mot en commun avec la phrase 1 — c’est ça la <strong>vectorisation (bge-m3)</strong> : la proximité de sens.',
+        x: 222, y: 128, color: '#9882B9', tag: 'Fiches de paie dans une IA', ghost: true,
+        links: [[222, 128, 176, 112], [222, 128, 318, 84], [222, 128, 310, 154]],
+        cap: '<strong>Même zone que la phrase 1 !</strong> Mots totalement différents, mais même sens → <em>bge-m3</em> les place côte à côte.',
       },
       {
-        x: 598, y: 120, color: '#B6D1A7', tag: 'Agent connecté ERP (MCP)', ghost: false,
-        links: [[598, 120, 712, 92], [598, 120, 690, 162], [598, 120, 533, 173]],
-        cap: '<strong>Zone 2 · Agents &amp; MCP :</strong> le point bascule vers <em>Serveur MCP (C4)</em>, <em>ASI01</em> et la parade <em>Moindre privilège P0</em>.',
+        x: 598, y: 116, color: '#B6D1A7', tag: 'Agent connecté ERP (MCP)', ghost: false,
+        links: [[598, 116, 718, 86], [598, 116, 712, 156], [598, 116, 498, 162]],
+        cap: '<strong>Zone 2 · Agents &amp; MCP :</strong> le point atterrit directement dans la zone <em>Serveur MCP</em>, <em>ASI01</em> et <em>ATLAS Agent Communication</em>.',
+      },
+      {
+        x: 422, y: 286, color: '#5D9A54', tag: 'Scoring automatique de CV', ghost: false,
+        links: [[422, 286, 212, 316], [422, 286, 422, 336], [422, 286, 608, 316]],
+        cap: '<strong>Zone 3 · Recrutement &amp; Haut Risque :</strong> le point tombe sur <em>Annexe III Emploi</em>, <em>Art. 26 Déployeur</em> et <em>Biais &amp; Équité</em>.',
       },
       {
         x: 984, y: 196, color: '#E8743B', tag: 'Recette de crêpes', ghost: false,
