@@ -89,6 +89,9 @@
       color: inherit;
       text-decoration: none;
     }
+    [hidden] {
+      display: none !important;
+    }
 
     /* ---------- Topbar ---------- */
     .topbar {
@@ -781,15 +784,15 @@
   <header class="topbar">
     <div class="brand">
       <span class="brand-title">Cartographe</span>
-      <span class="badge g">Visuel · 5 écrans</span>
+      <span class="badge g">Visuel · 4 écrans</span>
     </div>
 
     <nav class="stepper" aria-label="Étapes">
       <button type="button" class="step-btn active" data-step="0">1. Démo</button>
       <button type="button" class="step-btn" data-step="1">2. Vectorisation</button>
-      <button type="button" class="step-btn" data-step="2">3. Recherche hybride</button>
-      <button type="button" class="step-btn" data-step="3">4. Schéma de pensée</button>
-      <button type="button" class="step-btn" data-step="4">5. Ontologie</button>
+      <button type="button" class="step-btn" data-step="2" hidden>Recherche hybride</button>
+      <button type="button" class="step-btn" data-step="3">3. Schéma de pensée</button>
+      <button type="button" class="step-btn" data-step="4">4. Ontologie</button>
     </nav>
 
     <div class="top-actions">
@@ -1010,13 +1013,13 @@
           — voyons maintenant comment ce point <strong>allume l’ontologie</strong>.</span>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn" data-goto="0">← 1. Démo</button>
-          <button type="button" class="btn btn-primary" data-goto="2">3. Recherche hybride →</button>
+          <button type="button" class="btn btn-primary" data-goto="3">3. Schéma de pensée →</button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== ÉCRAN 3 : RECHERCHE HYBRIDE (2 VOIES -> FILTRE -> PARCOURS GRAPHE) ==================== -->
-    <section class="slide" data-slide="2">
+    <!-- ==================== ÉCRAN MASQUÉ : RECHERCHE HYBRIDE (CONSERVÉ POUR USAGE ULTÉRIEUR) ==================== -->
+    <section class="slide" data-slide="2" hidden>
       <div class="s-head">
         <div>
           <div class="s-kicker">03 · La vraie mécanique hybride (exact + sémantique)</div>
@@ -1152,11 +1155,11 @@
       </div>
     </section>
 
-    <!-- ==================== ÉCRAN 4 : SCHÉMA DE PENSÉE ANIMÉ ==================== -->
+    <!-- ==================== ÉCRAN 3 : SCHÉMA DE PENSÉE ANIMÉ ==================== -->
     <section class="slide" data-slide="3">
       <div class="s-head">
         <div>
-          <div class="s-kicker">04 · Derrière la réponse (ce qui démystifie l'IA)</div>
+          <div class="s-kicker">03 · Derrière la réponse (ce qui démystifie l'IA)</div>
           <h2 class="s-title">Le schéma de pensée en 5 stations</h2>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
@@ -1289,17 +1292,17 @@
         <span id="pipe-caption"><strong>01 · Découpage :</strong> les mots vides disparaissent, seuls les mots porteurs
           continuent.</span>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn" data-goto="2">← 3. Recherche hybride</button>
-          <button type="button" class="btn btn-primary" data-goto="4">5. Découvrir l'ontologie →</button>
+          <button type="button" class="btn" data-goto="1">← 2. Vectorisation</button>
+          <button type="button" class="btn btn-primary" data-goto="4">4. Découvrir l'ontologie →</button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== ÉCRAN 5 : ONTOLOGIE (VERSION ORGANISÉE & SIMPLIFIÉE) ==================== -->
+    <!-- ==================== ÉCRAN 4 : ONTOLOGIE (VERSION ORGANISÉE & SIMPLIFIÉE) ==================== -->
     <section class="slide" data-slide="4">
       <div class="s-head">
         <div>
-          <div class="s-kicker">05 · Schéma conceptuel simplifié</div>
+          <div class="s-kicker">04 · Schéma conceptuel simplifié</div>
           <h2 class="s-title">L'ontologie : 6 familles de nœuds et 9 relations</h2>
           <p class="s-sub">Chaque famille porte ses propriétés typées ; chaque relation relie exactement deux familles.
           </p>
@@ -1323,7 +1326,7 @@
       </div>
 
       <div class="s-nav">
-        <button type="button" class="btn" data-goto="3">← 4. Schéma de pensée</button>
+        <button type="button" class="btn" data-goto="3">← 3. Schéma de pensée</button>
         <div style="display:flex; gap:8px;">
           <a href="/flux" class="btn">Vue technique (/flux)</a>
           <a href="/" class="btn btn-primary">Lancer la démo live ↗</a>
@@ -1339,10 +1342,11 @@
     const $ = s => document.querySelector(s);
     const $$ = s => [...document.querySelectorAll(s)];
 
-    /* ---------- Navigation 5 écrans ---------- */
+    /* ---------- Navigation 4 écrans visibles (écran 2 masqué pour l'instant) ---------- */
+    const VISIBLE_STEPS = [0, 1, 3, 4];
     let cur = 0;
     function go(i) {
-      cur = Math.max(0, Math.min(4, i));
+      cur = VISIBLE_STEPS.includes(i) ? i : 0;
       $$('.step-btn').forEach(b => b.classList.toggle('active', +b.dataset.step === cur));
       $$('.slide').forEach(s => s.classList.toggle('active', +s.dataset.slide === cur));
       if (cur === 2) startLinkAnim();
@@ -1360,8 +1364,9 @@
     });
     window.addEventListener('keydown', e => {
       if (!document.body.classList.contains('mode-slides')) return;
-      if (e.key === 'ArrowRight') go(cur + 1);
-      if (e.key === 'ArrowLeft') go(cur - 1);
+      const pos = VISIBLE_STEPS.indexOf(cur);
+      if (e.key === 'ArrowRight' && pos < VISIBLE_STEPS.length - 1) go(VISIBLE_STEPS[pos + 1]);
+      if (e.key === 'ArrowLeft' && pos > 0) go(VISIBLE_STEPS[pos - 1]);
     });
 
     /* ---------- Écran 2 : Radar animé des zones d'embedding (bge-m3) ---------- */
