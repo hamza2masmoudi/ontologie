@@ -89,6 +89,7 @@
       color: inherit;
       text-decoration: none;
     }
+
     [hidden] {
       display: none !important;
     }
@@ -738,21 +739,58 @@
     }
 
     .bridge-strip {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
       background: color-mix(in srgb, var(--violet-900) 12%, var(--surface-2));
       border: 1px solid color-mix(in srgb, var(--violet-500) 45%, var(--line));
-      border-radius: 11px; padding: 9px 14px; font-size: 12.5px;
+      border-radius: 11px;
+      padding: 9px 14px;
+      font-size: 12.5px;
     }
-    .bridge-chain { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .bridge-chain {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
     .b-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      background: var(--bg); border: 1px solid var(--line-2); border-radius: 99px;
-      padding: 3px 10px; font-size: 12px; color: #fff; font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg);
+      border: 1px solid var(--line-2);
+      border-radius: 99px;
+      padding: 3px 10px;
+      font-size: 12px;
+      color: #fff;
+      font-weight: 600;
     }
-    .b-pill.v { border-color: var(--violet-500); color: var(--violet-300); }
-    .b-pill.g { border-color: var(--green-500); color: var(--green-200); }
-    .b-pill.ko { border-color: #6b3b24; color: var(--ko); }
-    .b-arr { font-family: var(--mono); color: var(--green-400); font-weight: 700; }
+
+    .b-pill.v {
+      border-color: var(--violet-500);
+      color: var(--violet-300);
+    }
+
+    .b-pill.g {
+      border-color: var(--green-500);
+      color: var(--green-200);
+    }
+
+    .b-pill.ko {
+      border-color: #6b3b24;
+      color: var(--ko);
+    }
+
+    .b-arr {
+      font-family: var(--mono);
+      color: var(--green-400);
+      font-weight: 700;
+    }
 
     .s-nav {
       display: flex;
@@ -775,8 +813,76 @@
 
     .pipe-node {
       cursor: pointer;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.25s ease, transform 0.18s ease;
     }
+    .pipe-node:hover rect:first-child {
+      stroke: var(--green-400) !important;
+      fill: #1b231b;
+    }
+
+    /* Bulle explicative animée sous les 5 stations */
+    .pipe-bubble {
+      position: relative;
+      background: var(--surface-2);
+      border: 1.5px solid var(--green-500);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 18px;
+      align-items: center;
+      animation: bubblePop .24s cubic-bezier(.22, 1, .36, 1);
+    }
+    .pipe-bubble.violet {
+      border-color: var(--violet-500);
+      background: color-mix(in srgb, var(--violet-900) 14%, var(--surface-2));
+    }
+    .pipe-bubble::before {
+      content: "";
+      position: absolute;
+      top: -8px;
+      left: var(--arrow-x, 10%);
+      width: 14px;
+      height: 14px;
+      background: inherit;
+      border-left: 1.5px solid var(--green-500);
+      border-top: 1.5px solid var(--green-500);
+      transform: translateX(-50%) rotate(45deg);
+      transition: left 0.35s cubic-bezier(.22, 1, .36, 1);
+    }
+    .pipe-bubble.violet::before {
+      border-color: var(--violet-500);
+    }
+    @keyframes bubblePop {
+      from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (max-width: 760px) {
+      .pipe-bubble { grid-template-columns: 1fr; }
+      .pipe-bubble::before { display: none; }
+    }
+    .pb-anim {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 8px;
+    }
+    .pb-anim svg { width: 100%; height: 118px; display: block; }
+    .pb-body h3 { font-family: var(--slab); font-size: 17px; margin: 0 0 4px; color: #fff; }
+    .pb-body .pb-lead { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-2); }
+    .pb-list {
+      margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 5px;
+      font-size: 13px; color: var(--ink-2);
+    }
+    .pb-list strong { color: var(--green-400); }
+    .pipe-bubble.violet .pb-list strong { color: var(--violet-300); }
+    .pb-close {
+      position: absolute; top: 10px; right: 12px;
+      width: 28px; height: 28px; border-radius: 8px;
+      border: 1px solid var(--line-2); background: transparent; color: var(--ink-3);
+      font-size: 16px; line-height: 1;
+    }
+    .pb-close:hover { color: #fff; border-color: var(--green-400); }
   </style>
 </head>
 
@@ -1054,19 +1160,25 @@
           <g class="lk-stage" data-lstep="0">
             <!-- Voie A (haute, principale : déterministe + ancrage exact) -->
             <rect x="18" y="22" width="286" height="148" rx="15" fill="#141914" stroke="#5D9A54" stroke-width="2" />
-            <text x="36" y="48" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">VOIE A · RÈGLES &amp; ANCRAGE EXACT</text>
-            <text x="36" y="67" fill="#99A398" font-size="11">Principale · déterministe (rôle, briques, exclusions)</text>
+            <text x="36" y="48" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">VOIE A ·
+              RÈGLES &amp; ANCRAGE EXACT</text>
+            <text x="36" y="67" fill="#99A398" font-size="11">Principale · déterministe (rôle, briques,
+              exclusions)</text>
             <rect x="34" y="82" width="252" height="32" rx="8" fill="#1e261e" stroke="#5D9A54" />
-            <text id="lk-a1" x="48" y="102" fill="#FFFFFF" font-size="12" font-weight="600">Fiche : Modèle tiers · Données RH</text>
-            <rect x="34" y="122" width="252" height="32" rx="8" fill="rgba(232,116,59,0.08)" stroke="#6b3b24" stroke-dasharray="3 2" />
+            <text id="lk-a1" x="48" y="102" fill="#FFFFFF" font-size="12" font-weight="600">Fiche : Modèle tiers ·
+              Données RH</text>
+            <rect x="34" y="122" width="252" height="32" rx="8" fill="rgba(232,116,59,0.08)" stroke="#6b3b24"
+              stroke-dasharray="3 2" />
             <text id="lk-a2" x="48" y="142" fill="#E8743B" font-size="11.5">Exclusions : Art. 50(2) · Art. 53–55</text>
 
             <!-- Voie B (basse, renfort : vectorisation bge-m3) -->
             <rect x="18" y="190" width="286" height="148" rx="15" fill="#141914" stroke="#6A4F9B" stroke-width="2" />
-            <text x="36" y="216" fill="#C7B5D8" font-family="monospace" font-size="10.5" font-weight="700">VOIE B · VECTORISATION (bge-m3)</text>
+            <text x="36" y="216" fill="#C7B5D8" font-family="monospace" font-size="10.5" font-weight="700">VOIE B ·
+              VECTORISATION (bge-m3)</text>
             <text x="36" y="235" fill="#99A398" font-size="11">Renfort sémantique · capte les synonymes</text>
             <rect x="34" y="250" width="252" height="32" rx="8" fill="rgba(152,130,185,0.16)" stroke="#9882B9" />
-            <text id="lk-b1" x="48" y="270" fill="#FFFFFF" font-size="12" font-weight="600">Voisins (cos ≥ 0.56) : Fuite · Privacy</text>
+            <text id="lk-b1" x="48" y="270" fill="#FFFFFF" font-size="12" font-weight="600">Voisins (cos ≥ 0.56) : Fuite
+              · Privacy</text>
             <rect x="34" y="290" width="252" height="30" rx="8" fill="#171D17" stroke="#394438" />
             <text x="48" y="309" fill="#8F9A8E" font-size="11">Fail-safe : optionnel si hors ligne</text>
           </g>
@@ -1074,23 +1186,35 @@
           <!-- ===== ÉTAPE 2 : CONVERGENCE + FILTRE DUR COMMUN ===== -->
           <g class="lk-stage" data-lstep="1">
             <!-- Flux Voie A -> Filtre -->
-            <path d="M304,96 C332,96 332,146 356,146" fill="none" stroke="#89BD57" stroke-width="2.6" class="flow-dash" marker-end="url(#lkG)" />
-            <circle r="4.5" fill="#89BD57"><animateMotion dur="1.7s" repeatCount="indefinite" path="M304,96 C332,96 332,146 356,146" /></circle>
+            <path d="M304,96 C332,96 332,146 356,146" fill="none" stroke="#89BD57" stroke-width="2.6" class="flow-dash"
+              marker-end="url(#lkG)" />
+            <circle r="4.5" fill="#89BD57">
+              <animateMotion dur="1.7s" repeatCount="indefinite" path="M304,96 C332,96 332,146 356,146" />
+            </circle>
 
             <!-- Flux Voie B -> Filtre -->
-            <path d="M304,264 C332,264 332,214 356,214" fill="none" stroke="#9882B9" stroke-width="2.6" class="flow-dash" marker-end="url(#lkV)" />
-            <circle r="4.5" fill="#9882B9"><animateMotion dur="1.7s" begin="0.35s" repeatCount="indefinite" path="M304,264 C332,264 332,214 356,214" /></circle>
+            <path d="M304,264 C332,264 332,214 356,214" fill="none" stroke="#9882B9" stroke-width="2.6"
+              class="flow-dash" marker-end="url(#lkV)" />
+            <circle r="4.5" fill="#9882B9">
+              <animateMotion dur="1.7s" begin="0.35s" repeatCount="indefinite"
+                path="M304,264 C332,264 332,214 356,214" />
+            </circle>
 
             <!-- Boîte Filtre commun -->
             <rect x="362" y="72" width="128" height="216" rx="14" fill="#171D17" stroke="#89BD57" stroke-width="2" />
-            <text x="426" y="100" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="10.5" font-weight="700">2 · FILTRE DUR</text>
-            <text x="426" y="120" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Rôle &amp; Dates</text>
+            <text x="426" y="100" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="10.5"
+              font-weight="700">2 · FILTRE DUR</text>
+            <text x="426" y="120" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Rôle &amp;
+              Dates</text>
             <rect x="374" y="138" width="104" height="30" rx="8" fill="rgba(4,98,1,0.28)" stroke="#5D9A54" />
-            <text x="426" y="157" text-anchor="middle" fill="#89BD57" font-size="11" font-weight="700">✓ Nœuds valides</text>
-            <rect x="374" y="180" width="104" height="30" rx="8" fill="rgba(232,116,59,0.12)" stroke="#6b3b24" stroke-dasharray="3 2" />
+            <text x="426" y="157" text-anchor="middle" fill="#89BD57" font-size="11" font-weight="700">✓ Nœuds
+              valides</text>
+            <rect x="374" y="180" width="104" height="30" rx="8" fill="rgba(232,116,59,0.12)" stroke="#6b3b24"
+              stroke-dasharray="3 2" />
             <text x="426" y="199" text-anchor="middle" fill="#E8743B" font-size="11">✕ Hors rôle coupé</text>
             <text x="426" y="238" text-anchor="middle" fill="#99A398" font-size="10.5">Même filtre pour</text>
-            <text x="426" y="253" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">Voie A + Voie B</text>
+            <text x="426" y="253" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">Voie A + Voie
+              B</text>
 
             <!-- Sortie Filtre -> Graphe -->
             <path d="M490,140 L534,140" stroke="#89BD57" stroke-width="2.6" class="flow-dash" marker-end="url(#lkG)" />
@@ -1100,19 +1224,27 @@
           <!-- ===== ÉTAPE 3 : PARCOURS BFS DANS L'ONTOLOGIE (1 -> 2 SAUTS) ===== -->
           <g class="lk-stage" data-lstep="2">
             <rect x="540" y="22" width="562" height="316" rx="16" fill="#141914" stroke="#307E2A" stroke-width="1.8" />
-            <text x="560" y="48" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">3 · TRAVERSÉE DU GRAPHE (ONTOLOGIE · 1 À 2 SAUTS)</text>
-            <text x="560" y="67" fill="#99A398" font-size="11">Propagation sur les vraies relations typées : entrées → menaces/lois → parades</text>
+            <text x="560" y="48" fill="#89BD57" font-family="monospace" font-size="11" font-weight="700">3 · TRAVERSÉE
+              DU GRAPHE (ONTOLOGIE · 1 À 2 SAUTS)</text>
+            <text x="560" y="67" fill="#99A398" font-size="11">Propagation sur les vraies relations typées : entrées →
+              menaces/lois → parades</text>
 
             <!-- Portes d'entrée -->
-            <text x="606" y="96" text-anchor="middle" fill="#B6D1A7" font-family="monospace" font-size="10">ENTRÉES</text>
-            <polygon points="586,120 626,120 638,140 626,160 586,160 574,140" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="2" />
-            <text id="lk-e1" x="606" y="144" text-anchor="middle" fill="#0E1A0E" font-size="10.5" font-weight="700">Modèle</text>
+            <text x="606" y="96" text-anchor="middle" fill="#B6D1A7" font-family="monospace"
+              font-size="10">ENTRÉES</text>
+            <polygon points="586,120 626,120 638,140 626,160 586,160 574,140" fill="#B6D1A7" stroke="#FFFFFF"
+              stroke-width="2" />
+            <text id="lk-e1" x="606" y="144" text-anchor="middle" fill="#0E1A0E" font-size="10.5"
+              font-weight="700">Modèle</text>
 
-            <polygon points="586,204 626,204 638,224 626,244 586,244 574,224" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="2" />
-            <text id="lk-e2" x="606" y="228" text-anchor="middle" fill="#0E1A0E" font-size="10.5" font-weight="700">Données</text>
+            <polygon points="586,204 626,204 638,224 626,244 586,244 574,224" fill="#B6D1A7" stroke="#FFFFFF"
+              stroke-width="2" />
+            <text id="lk-e2" x="606" y="228" text-anchor="middle" fill="#0E1A0E" font-size="10.5"
+              font-weight="700">Données</text>
 
             <!-- 1er saut -->
-            <text x="810" y="96" text-anchor="middle" fill="#C7B5D8" font-family="monospace" font-size="10">1er SAUT (RAILS)</text>
+            <text x="810" y="96" text-anchor="middle" fill="#C7B5D8" font-family="monospace" font-size="10">1er SAUT
+              (RAILS)</text>
             <path d="M638,140 L760,140" stroke="#9882B9" stroke-width="2.4" class="flow-dash" marker-end="url(#lkV)" />
             <rect x="664" y="128" width="68" height="19" rx="9" fill="#111611" stroke="#6A4F9B" />
             <text x="698" y="141" text-anchor="middle" fill="#C7B5D8" font-size="10">menacé par</text>
@@ -1122,13 +1254,17 @@
             <text x="698" y="225" text-anchor="middle" fill="#89BD57" font-size="10">soumis à</text>
 
             <polygon points="810,112 848,166 772,166" fill="#9882B9" stroke="#DECEE7" stroke-width="1.6" />
-            <text id="lk-h1" x="810" y="156" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">LLM02</text>
+            <text id="lk-h1" x="810" y="156" text-anchor="middle" fill="#FFFFFF" font-size="11"
+              font-weight="700">LLM02</text>
 
-            <polygon points="780,202 840,202 852,214 852,234 840,246 780,246 768,234 768,214" fill="#5D9A54" stroke="#E2EDD0" stroke-width="1.6" />
-            <text id="lk-h2" x="810" y="228" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Art. 4</text>
+            <polygon points="780,202 840,202 852,214 852,234 840,246 780,246 768,234 768,214" fill="#5D9A54"
+              stroke="#E2EDD0" stroke-width="1.6" />
+            <text id="lk-h2" x="810" y="228" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Art.
+              4</text>
 
             <!-- 2e saut -->
-            <text x="1020" y="96" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="10">2e SAUT (PARADES)</text>
+            <text x="1020" y="96" text-anchor="middle" fill="#89BD57" font-family="monospace" font-size="10">2e SAUT
+              (PARADES)</text>
             <path d="M846,140 L954,140" stroke="#89BD57" stroke-width="2.4" class="flow-dash" marker-end="url(#lkG)" />
             <rect x="866" y="128" width="66" height="19" rx="9" fill="#111611" stroke="#307E2A" />
             <text x="899" y="141" text-anchor="middle" fill="#89BD57" font-size="10">atténué par</text>
@@ -1138,16 +1274,19 @@
             <text x="899" y="225" text-anchor="middle" fill="#89BD57" font-size="10">prescrit</text>
 
             <rect x="962" y="116" width="120" height="48" rx="12" fill="#89BD57" stroke="#E2EDD0" stroke-width="1.5" />
-            <text id="lk-m1" x="1022" y="144" text-anchor="middle" fill="#0E1A0E" font-size="11.5" font-weight="700">Filtrage DLP</text>
+            <text id="lk-m1" x="1022" y="144" text-anchor="middle" fill="#0E1A0E" font-size="11.5"
+              font-weight="700">Filtrage DLP</text>
 
             <rect x="962" y="200" width="120" height="48" rx="12" fill="#89BD57" stroke="#E2EDD0" stroke-width="1.5" />
-            <text id="lk-m2" x="1022" y="228" text-anchor="middle" fill="#0E1A0E" font-size="11.5" font-weight="700">Charte IA</text>
+            <text id="lk-m2" x="1022" y="228" text-anchor="middle" fill="#0E1A0E" font-size="11.5"
+              font-weight="700">Charte IA</text>
           </g>
         </svg>
       </div>
 
       <div class="caption-bar">
-        <span id="lk-caption"><strong>Recherche hybride :</strong> la <em>Voie A (règles &amp; ancrage exact)</em> et la <em>Voie B (vectorisation bge-m3)</em> passent par le même filtre de rôle avant de parcourir le graphe.</span>
+        <span id="lk-caption"><strong>Recherche hybride :</strong> la <em>Voie A (règles &amp; ancrage exact)</em> et la
+          <em>Voie B (vectorisation bge-m3)</em> passent par le même filtre de rôle avant de parcourir le graphe.</span>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn" data-goto="1">← 2. Vectorisation</button>
           <button type="button" class="btn btn-primary" data-goto="3">4. Schéma de pensée →</button>
@@ -1261,8 +1400,11 @@
         </svg>
       </div>
 
+      <!-- Bulle explicative animée ouverte au clic sur une station -->
+      <div id="pipe-bubble" class="pipe-bubble" hidden></div>
+
       <div class="caption-bar">
-        <span id="pipe-caption"><strong>01 · Découpage :</strong> les mots vides sont écartés, seuls les mots porteurs continuent.</span>
+        <span id="pipe-caption"><strong>Clique sur un bloc ci-dessus</strong> pour ouvrir sa bulle explicative animée.</span>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn" data-goto="1">← 2. Vectorisation</button>
           <button type="button" class="btn btn-primary" data-goto="4">4. Découvrir l'ontologie →</button>
@@ -1450,22 +1592,176 @@
     });
     selectGps(0);
 
-    /* ---------- Écran 3 : Animation 5 stations (libellés mis à jour) ---------- */
+    /* ---------- Écran 3 : Animation 5 stations + Bulles explicatives cliquables ---------- */
     const PIPE_X = [116, 340, 559, 780, 1005];
+    const PIPE_ARROW_PCT = ['10.4%', '30.4%', '49.9%', '69.6%', '89.7%'];
     const PIPE_CAPS = [
-      '<strong>01 · Découpage :</strong> les mots vides sont écartés, seuls les mots porteurs continuent.',
-      '<strong>02 · Interprétation :</strong> identifie votre intention et relie vos mots aux concepts clés.',
-      '<strong>03 · Correspondance :</strong> applique les règles métier et écarte explicitement le hors rôle.',
-      '<strong>04 · Représentation graphique :</strong> relie vos actifs, menaces, lois et parades sur le graphe.',
-      '<strong>05 · Vérification :</strong> rédige en français clair sous liste blanche anti-hallucination.',
+      '<strong>01 · Découpage :</strong> clique sur un bloc pour ouvrir son explication animée.',
+      '<strong>02 · Interprétation :</strong> clique sur un bloc pour ouvrir son explication animée.',
+      '<strong>03 · Correspondance :</strong> clique sur un bloc pour ouvrir son explication animée.',
+      '<strong>04 · Représentation graphique :</strong> clique sur un bloc pour ouvrir son explication animée.',
+      '<strong>05 · Vérification :</strong> clique sur un bloc pour ouvrir son explication animée.',
     ];
+    const PIPE_DETAILS = [
+      {
+        num: '01', titre: 'Découpage', violet: false,
+        lead: 'Nettoie la demande brute pour ne conserver que les éléments porteurs de sens.',
+        points: [
+          ['Sécurité en amont', 'Neutralise les tentatives de détournement et contrôle le périmètre avant toute analyse.'],
+          ['Filtrage lexical', 'Écarte les mots purement grammaticaux et isole les termes métier significatifs.'],
+          ['Multi-support en RAM', 'Accepte du texte libre ou un schéma d’architecture sans jamais rien stocker sur disque.'],
+        ],
+        svg: `
+          <svg viewBox="0 0 210 118" aria-hidden="true">
+            <rect x="8" y="38" width="44" height="42" rx="8" fill="#171D17" stroke="#394438"/>
+            <text x="30" y="63" text-anchor="middle" fill="#D4DBD3" font-size="10.5" font-weight="700">Input</text>
+            <line x1="52" y1="59" x2="92" y2="59" stroke="#89BD57" stroke-width="2" class="flow-dash"/>
+            <!-- Tamis -->
+            <rect x="94" y="22" width="22" height="74" rx="6" fill="#171D17" stroke="#89BD57" stroke-width="1.6"/>
+            <line x1="99" y1="36" x2="111" y2="36" stroke="#89BD57" stroke-width="1.5"/>
+            <line x1="99" y1="52" x2="111" y2="52" stroke="#89BD57" stroke-width="1.5"/>
+            <line x1="99" y1="68" x2="111" y2="68" stroke="#89BD57" stroke-width="1.5"/>
+            <line x1="99" y1="84" x2="111" y2="84" stroke="#89BD57" stroke-width="1.5"/>
+            <!-- Mots gardés -->
+            <path d="M116,44 L156,44" stroke="#89BD57" stroke-width="2" class="flow-dash"/>
+            <circle r="3.5" fill="#89BD57"><animateMotion dur="1.5s" repeatCount="indefinite" path="M52,59 L156,44"/></circle>
+            <rect x="158" y="30" width="44" height="26" rx="7" fill="rgba(137,189,87,0.22)" stroke="#89BD57"/>
+            <text x="180" y="47" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">Gardés</text>
+            <!-- Mots barrés -->
+            <path d="M116,76 L156,88" stroke="#5C665B" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <rect x="158" y="74" width="44" height="24" rx="7" fill="transparent" stroke="#394438" stroke-dasharray="3 2"/>
+            <text x="180" y="90" text-anchor="middle" fill="#687267" font-size="9.5" text-decoration="line-through">Bruit</text>
+          </svg>`,
+      },
+      {
+        num: '02', titre: 'Interprétation', violet: false,
+        lead: 'Traduit les mots retenus en intention claire et en concepts compréhensibles par la carte.',
+        points: [
+          ['Intention', 'Identifie ce que l’utilisateur cherche en priorité : risques, obligations, mesures ou échéances.'],
+          ['Ancrage sémantique', 'Relie les expressions du langage courant (et leurs synonymes) aux concepts métier.'],
+          ['Structuration', 'Construit une fiche synthétique des rôles, composants et contrôles déjà présents.'],
+        ],
+        svg: `
+          <svg viewBox="0 0 210 118" aria-hidden="true">
+            <circle cx="136" cy="59" r="40" fill="rgba(152,130,185,0.10)" stroke="#6A4F9B" stroke-dasharray="4 3"/>
+            <circle cx="136" cy="59" r="22" fill="rgba(137,189,87,0.16)" stroke="#89BD57" stroke-width="1.6"/>
+            <circle cx="136" cy="59" r="22" fill="none" stroke="#89BD57" class="pulse-ring"/>
+            <circle cx="136" cy="59" r="6" fill="#FFFFFF"/>
+            <path d="M22,30 L128,54" stroke="#9882B9" stroke-width="1.8" class="flow-dash"/>
+            <path d="M22,59 L126,59" stroke="#89BD57" stroke-width="1.8" class="flow-dash"/>
+            <path d="M22,88 L128,64" stroke="#B6D1A7" stroke-width="1.8" class="flow-dash"/>
+            <circle r="3.5" fill="#9882B9"><animateMotion dur="1.8s" repeatCount="indefinite" path="M22,30 L128,54"/></circle>
+            <circle r="3.5" fill="#89BD57"><animateMotion dur="1.8s" begin="0.3s" repeatCount="indefinite" path="M22,59 L126,59"/></circle>
+            <circle r="3.5" fill="#B6D1A7"><animateMotion dur="1.8s" begin="0.6s" repeatCount="indefinite" path="M22,88 L128,64"/></circle>
+            <text x="136" y="111" text-anchor="middle" fill="#C7B5D8" font-family="monospace" font-size="9.5">INTENTION + CONCEPTS</text>
+          </svg>`,
+      },
+      {
+        num: '03', titre: 'Correspondance', violet: false,
+        lead: 'Croise les concepts identifiés avec les règles métier exactes pour séparer le pertinent du hors sujet.',
+        points: [
+          ['Règles par rôle', 'Sélectionne uniquement les exigences applicables au rôle exact et aux actifs concernés.'],
+          ['Exclusions tracées', 'Écarte explicitement les textes qui ne s’appliquent pas, en indiquant pourquoi.'],
+          ['Détection des angles morts', 'Repère les risques résiduels non couverts par les contrôles déjà en place.'],
+        ],
+        svg: `
+          <svg viewBox="0 0 210 118" aria-hidden="true">
+            <path d="M16,59 L74,59" stroke="#D4DBD3" stroke-width="2.2"/>
+            <polygon points="94,39 114,59 94,79 74,59" fill="#171D17" stroke="#89BD57" stroke-width="1.8"/>
+            <path d="M114,53 C136,53 136,34 156,34" fill="none" stroke="#89BD57" stroke-width="2.4" class="flow-dash"/>
+            <path d="M114,65 C136,65 136,84 156,84" fill="none" stroke="#E8743B" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <circle r="4" fill="#89BD57"><animateMotion dur="1.6s" repeatCount="indefinite" path="M16,59 L74,59 L114,53 C136,53 136,34 156,34"/></circle>
+            <circle r="3.5" fill="#E8743B"><animateMotion dur="2s" begin="0.6s" repeatCount="indefinite" path="M16,59 L74,59 L114,65 C136,65 136,84 156,84"/></circle>
+            <rect x="158" y="20" width="44" height="28" rx="8" fill="rgba(137,189,87,0.22)" stroke="#89BD57"/>
+            <text x="180" y="38" text-anchor="middle" fill="#89BD57" font-size="11" font-weight="700">✓</text>
+            <rect x="158" y="70" width="44" height="28" rx="8" fill="rgba(232,116,59,0.12)" stroke="#E8743B" stroke-dasharray="3 2"/>
+            <text x="180" y="88" text-anchor="middle" fill="#E8743B" font-size="11" font-weight="700">✕</text>
+          </svg>`,
+      },
+      {
+        num: '04', titre: 'Représentation graphique', violet: false,
+        lead: 'Parcourt les relations typées de l’ontologie pour relier les éléments entre eux de façon visuelle.',
+        points: [
+          ['Parcours sur 1 à 2 sauts', 'Part des points d’entrée et suit uniquement les liens prouvés (menace, atténue, prescrit).'],
+          ['Lecture par familles', 'Distingue d’un coup d’œil Acteurs, Actifs, Événements redoutés, Mesures, Socle et Pilotage.'],
+          ['Traçabilité interactive', 'Chaque nœud affiché donne accès à ses propriétés, ses relations et sa source officielle.'],
+        ],
+        svg: `
+          <svg viewBox="0 0 210 118" aria-hidden="true">
+            <line x1="42" y1="60" x2="105" y2="34" stroke="#9882B9" stroke-width="2" class="flow-dash"/>
+            <line x1="42" y1="60" x2="105" y2="86" stroke="#5D9A54" stroke-width="2" class="flow-dash"/>
+            <line x1="105" y1="34" x2="168" y2="60" stroke="#89BD57" stroke-width="2" class="flow-dash"/>
+            <line x1="105" y1="86" x2="168" y2="60" stroke="#89BD57" stroke-width="2" class="flow-dash"/>
+            <circle r="3.5" fill="#9882B9"><animateMotion dur="1.8s" repeatCount="indefinite" path="M42,60 L105,34 L168,60"/></circle>
+            <circle r="3.5" fill="#89BD57"><animateMotion dur="1.8s" begin="0.5s" repeatCount="indefinite" path="M42,60 L105,86 L168,60"/></circle>
+            <polygon points="42,46 54,53 54,67 42,74 30,67 30,53" fill="#B6D1A7" stroke="#FFFFFF" stroke-width="1.4"/>
+            <polygon points="105,19 118,43 92,43" fill="#9882B9"/>
+            <polygon points="94,76 116,76 121,81 121,91 116,96 94,96 89,91 89,81" fill="#5D9A54"/>
+            <rect x="155" y="49" width="26" height="22" rx="6" fill="#89BD57"/>
+          </svg>`,
+      },
+      {
+        num: '05', titre: 'Vérification', violet: true,
+        lead: 'Met en forme la réponse en français clair tout en empêchant toute citation inventée.',
+        points: [
+          ['Rédaction encadrée', 'Le modèle local ne reçoit que le dossier factuel issu des étapes précédentes.'],
+          ['Contrôle par liste blanche', 'Chaque référence ou code cité dans le texte est confronté aux faits présents sur la carte.'],
+          ['Zéro fuite externe', 'L’ensemble du traitement reste local et éphémère en mémoire vive.'],
+        ],
+        svg: `
+          <svg viewBox="0 0 210 118" aria-hidden="true">
+            <rect x="12" y="38" width="52" height="42" rx="8" fill="rgba(152,130,185,0.18)" stroke="#9882B9"/>
+            <text x="38" y="63" text-anchor="middle" fill="#DECEE7" font-size="10.5" font-weight="700">Texte</text>
+            <path d="M64,59 L100,59" stroke="#9882B9" stroke-width="2" class="flow-dash"/>
+            <path d="M124,26 L148,36 L148,58 C148,73 137,83 124,90 C111,83 100,73 100,58 L100,36 Z" fill="rgba(4,98,1,0.28)" stroke="#89BD57" stroke-width="2"/>
+            <path d="M114,58 L121,65 L135,50" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="124" cy="58" r="22" fill="none" stroke="#89BD57" class="pulse-ring"/>
+            <path d="M148,59 L174,59" stroke="#89BD57" stroke-width="2.2" class="flow-dash"/>
+            <circle r="3.8" fill="#89BD57"><animateMotion dur="1.7s" repeatCount="indefinite" path="M64,59 L174,59"/></circle>
+            <circle cx="186" cy="59" r="12" fill="#89BD57"/>
+            <text x="186" y="63" text-anchor="middle" fill="#0A0D0A" font-size="12" font-weight="700">✓</text>
+          </svg>`,
+      },
+    ];
+
     let pipeTimer = null;
+    let openPipeIdx = -1;
+
+    function openPipeBubble(k) {
+      const box = $('#pipe-bubble');
+      if (openPipeIdx === k && !box.hidden) {
+        box.hidden = true;
+        openPipeIdx = -1;
+        return;
+      }
+      openPipeIdx = k;
+      const d = PIPE_DETAILS[k];
+      box.className = `pipe-bubble${d.violet ? ' violet' : ''}`;
+      box.style.setProperty('--arrow-x', PIPE_ARROW_PCT[k]);
+      box.innerHTML = `
+        <button type="button" class="pb-close" aria-label="Fermer">&times;</button>
+        <div class="pb-anim">${d.svg}</div>
+        <div class="pb-body">
+          <h3><span style="font-family:var(--mono);font-size:12px;color:${d.violet ? 'var(--violet-300)' : 'var(--green-400)'};margin-right:6px;">${d.num}</span>${d.titre}</h3>
+          <p class="pb-lead">${d.lead}</p>
+          <ul class="pb-list">
+            ${d.points.map(([k, v]) => `<li><strong>${k} :</strong> ${v}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+      box.hidden = false;
+      box.querySelector('.pb-close').addEventListener('click', () => {
+        box.hidden = true;
+        openPipeIdx = -1;
+      });
+    }
+
     function focusPipe(k) {
       const ball = $('#pipe-ball');
       ball.setAttribute('cx', PIPE_X[k]);
       ball.setAttribute('fill', k === 4 ? '#9882B9' : '#89BD57');
       $$('.pipe-node').forEach((g, idx) => {
-        g.style.opacity = idx === k ? '1' : (idx < k ? '0.88' : '0.42');
+        g.style.opacity = idx === k ? '1' : (idx < k ? '0.88' : '0.45');
         const r = g.querySelector('rect');
         if (r) r.setAttribute('stroke', idx === k ? (k === 4 ? '#C7B5D8' : '#89BD57') : '#394438');
       });
@@ -1473,18 +1769,22 @@
     }
     function startPipeAnim() {
       if (pipeTimer) clearInterval(pipeTimer);
+      $('#pipe-bubble').hidden = true;
+      openPipeIdx = -1;
       let k = 0;
       focusPipe(0);
       pipeTimer = setInterval(() => {
         k++;
         if (k >= 5) { clearInterval(pipeTimer); pipeTimer = null; return; }
         focusPipe(k);
-      }, 1250);
+      }, 1150);
     }
     $('#btn-replay-pipe').addEventListener('click', startPipeAnim);
     $$('.pipe-node').forEach(g => g.addEventListener('click', () => {
       if (pipeTimer) { clearInterval(pipeTimer); pipeTimer = null; }
-      focusPipe(+g.dataset.pstep);
+      const idx = +g.dataset.pstep;
+      focusPipe(idx);
+      openPipeBubble(idx);
     }));
 
     /* ---------- Écran 4 : Ontologie conceptuelle organisée & simplifiée ---------- */
